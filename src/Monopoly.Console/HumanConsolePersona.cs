@@ -5,6 +5,8 @@ namespace Monopoly.ConsoleApp;
 
 public sealed class HumanConsolePersona(string name, string token) : IPlayerPersona
 {
+    private string? _activeSubmenu;
+
     public string Name { get; } = name;
     public string Token { get; } = token;
 
@@ -53,21 +55,31 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         while (true)
         {
-            Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
-            Console.WriteLine("  [1] Continue / Roll dice");
-            for (var i = 0; i < groups.Count; i++)
+            var selectedGroup = _activeSubmenu is not null
+                ? groups.FirstOrDefault(g => g.Label == _activeSubmenu)
+                : default;
+
+            if (selectedGroup.Actions is null)
             {
-                Console.WriteLine($"  [{i + 2}] {groups[i].Label} ({groups[i].Actions.Count})");
+                _activeSubmenu = null;
+                Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
+                Console.WriteLine("  [1] Continue / Roll dice");
+                for (var i = 0; i < groups.Count; i++)
+                {
+                    Console.WriteLine($"  [{i + 2}] {groups[i].Label} ({groups[i].Actions.Count})");
+                }
+
+                var choice = ReadChoice(1, groups.Count + 1);
+                if (choice == 1)
+                {
+                    return endMgmt;
+                }
+
+                selectedGroup = groups[choice - 2];
+                _activeSubmenu = selectedGroup.Label;
             }
 
-            var choice = ReadChoice(1, groups.Count + 1);
-            if (choice == 1)
-            {
-                return endMgmt;
-            }
-
-            var selectedGroup = groups[choice - 2];
-            Console.WriteLine($"\n--- {selectedGroup.Label} ---");
+            Console.WriteLine($"\n--- {selectedGroup.Label} (£{me.Cash}) ---");
             Console.WriteLine("  [0] Back");
             for (var i = 0; i < selectedGroup.Actions.Count; i++)
             {
@@ -75,10 +87,13 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             }
 
             var subChoice = ReadChoice(0, selectedGroup.Actions.Count);
-            if (subChoice > 0)
+            if (subChoice == 0)
             {
-                return selectedGroup.Actions[subChoice - 1];
+                _activeSubmenu = null;
+                continue;
             }
+
+            return selectedGroup.Actions[subChoice - 1];
         }
     }
 

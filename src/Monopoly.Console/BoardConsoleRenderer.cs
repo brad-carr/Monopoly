@@ -5,7 +5,7 @@ namespace Monopoly.ConsoleApp;
 
 public sealed class BoardConsoleRenderer : IGameRenderer
 {
-    private const int CellWidth = 9;
+    private const int CellWidth = 10;
     private const int GridSize = 11;
     private const int MaxLogLines = 8;
 
@@ -160,10 +160,33 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private static string FormatTileCell(Tile tile, int pos, Dictionary<int, List<PlayerSnapshot>> playersByPos)
     {
         var label = ShortName(tile);
-        var color = AnsiColor(tile.ColorGroup);
+        var color = StreetBannerColor(tile.ColorGroup);
         var reset = color.Length > 0 ? "\x1b[0m" : "";
-        var padded = label.Length > CellWidth ? label[..CellWidth] : label.PadRight(CellWidth);
+        var width = VisualWidth(label);
+        var padded = width >= CellWidth ? label : label + new string(' ', CellWidth - width);
         return $"{color}{padded}{reset}";
+    }
+
+    private static int VisualWidth(string text)
+    {
+        var width = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                width += 2;
+                i++;
+            }
+            else if (text[i] == '⚡')
+            {
+                width += 2;
+            }
+            else
+            {
+                width += 1;
+            }
+        }
+        return width;
     }
 
     private static string PlayerMarker(int index) => (index + 1).ToString();
@@ -172,6 +195,56 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
     private static string FormatOwnerCell(int pos, GameView view)
     {
+        var tile = view.Tiles[pos];
+        var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
+        var parts = new List<string>();
+        var rawLen = 0;
+
+        string? centerIcon = tile.Type switch
+        {
+            TileType.Station => "🚆",
+            TileType.Chance => "\x1b[93m?\x1b[0m",
+            TileType.CommunityChest => "📦",
+            _ when tile.Id == "electric_company" => "⚡",
+            _ when tile.Id == "water_works" => "💧",
+            _ => null
+        };
+        var centerIconWidth = tile.Type == TileType.Chance ? 1 : 2;
+
+        if (tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is PlayerId ownerId)
+        {
+            var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == ownerId);
+            if (ownerIdx >= 0)
+            {
+                var marker = PlayerMarker(ownerIdx);
+                parts.Add($"{PlayerColor(ownerIdx)}{marker}\x1b[0m");
+                rawLen += marker.Length;
+            }
+        }
+
+        string rightPart = "";
+        var rightLen = 0;
+        if (prop is not null && prop.Houses > 0)
+        {
+            if (prop.Houses == 5)
+            {
+                // Red hotel icon + count (1), right-aligned
+                rightPart = "\x1b[91m⌂1\x1b[0m";
+                rightLen = 2;
+            }
+            else
+            {
+                // Green house icon + count (1..4), right-aligned
+                rightPart = $"\x1b[92m⌂{prop.Houses}\x1b[0m";
+                rightLen = 2;
+            }
+        }
+        else if (prop?.IsMortgaged == true)
+        {
+            rightPart = "\x1b[90mM\x1b[0m";
+            rightLen = 1;
+        }
+
         var tokenChars = new List<string>();
         var rawTokenLen = 0;
         for (var i = 0; i < view.Players.Count; i++)
@@ -185,21 +258,42 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             }
         }
 
-        var ownerId = view.Properties.FirstOrDefault(p => p.Position == pos)?.OwnerId;
-        var ownerTag = " ";
-        if (ownerId is not null)
+        if (tokenChars.Count > 0)
         {
-            var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == ownerId.Value);
-            if (ownerIdx >= 0)
+            if (parts.Count > 0)
             {
-                ownerTag = $"{PlayerColor(ownerIdx)}{PlayerMarker(ownerIdx)}\x1b[0m";
+                parts.Add(" ");
+                rawLen += 1;
             }
+            parts.Add($"[{string.Concat(tokenChars)}]");
+            rawLen += rawTokenLen + 2;
         }
 
-        var rawLen = 1 + 1 + (tokenChars.Count > 0 ? rawTokenLen + 2 : 0);
-        var tokenStr = tokenChars.Count > 0 ? $"[{string.Concat(tokenChars)}]" : "";
-        var pad = Math.Max(0, CellWidth - rawLen);
-        return $"{ownerTag} {tokenStr}{new string(' ', pad)}";
+        string content;
+        if (centerIcon is not null && tokenChars.Count == 0 && rightPart.Length == 0)
+        {
+            var leftPad = Math.Max(0, ((CellWidth - centerIconWidth) / 2) - rawLen);
+            var rightPad = Math.Max(0, CellWidth - rawLen - leftPad - centerIconWidth);
+            content = $"{string.Concat(parts)}{new string(' ', leftPad)}{centerIcon}{new string(' ', rightPad)}";
+        }
+        else if (centerIcon is not null && rightPart.Length == 0)
+        {
+            var gap = Math.Max(0, CellWidth - rawLen - centerIconWidth);
+            content = $"{string.Concat(parts)}{centerIcon}{new string(' ', gap)}";
+        }
+        else
+        {
+            var pad = Math.Max(0, CellWidth - rawLen - rightLen);
+            content = $"{string.Concat(parts)}{new string(' ', pad)}{rightPart}";
+        }
+
+        var currentPlayer = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId && !p.IsBankrupt);
+        if (currentPlayer is not null && currentPlayer.Position == pos)
+        {
+            return $"\x1b[48;5;238m{content}\x1b[0m";
+        }
+
+        return content;
     }
 
     private static string ShortName(Tile tile) => tile.Id switch
@@ -238,21 +332,21 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         "park_lane" => "Park Lane",
         "super_tax" => "Super Tax",
         "mayfair" => "Mayfair",
-        _ when tile.Type == TileType.Chance => "Chance ?",
-        _ when tile.Type == TileType.CommunityChest => "Chest",
+        _ when tile.Type == TileType.Chance => "Chance",
+        _ when tile.Type == TileType.CommunityChest => "Community",
         _ => tile.Name[..Math.Min(CellWidth, tile.Name.Length)]
     };
 
-    private static string AnsiColor(ColorGroup group) => group switch
+    private static string StreetBannerColor(ColorGroup group) => group switch
     {
-        ColorGroup.Brown => "\x1b[38;5;130m",
-        ColorGroup.LightBlue => "\x1b[96m",
-        ColorGroup.Pink => "\x1b[95m",
-        ColorGroup.Orange => "\x1b[38;5;208m",
-        ColorGroup.Red => "\x1b[91m",
-        ColorGroup.Yellow => "\x1b[93m",
-        ColorGroup.Green => "\x1b[92m",
-        ColorGroup.DarkBlue => "\x1b[94m",
+        ColorGroup.Brown => "\x1b[48;5;94;97m",          // Brown bg, white text
+        ColorGroup.LightBlue => "\x1b[48;5;117;38;5;16m", // Light blue bg, pure black text
+        ColorGroup.Pink => "\x1b[48;5;205;38;5;16m",      // Pink bg, pure black text
+        ColorGroup.Orange => "\x1b[48;5;208;38;5;16m",    // Orange bg, pure black text
+        ColorGroup.Red => "\x1b[48;5;196;97m",            // Red bg, white text
+        ColorGroup.Yellow => "\x1b[48;5;226;38;5;16m",    // Yellow bg, pure black text
+        ColorGroup.Green => "\x1b[48;5;34;38;5;16m",      // Green bg, pure black text
+        ColorGroup.DarkBlue => "\x1b[48;5;18;97m",        // Dark blue bg, white text
         _ => ""
     };
 

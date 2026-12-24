@@ -5,6 +5,12 @@ using Monopoly.Core.Engine;
 using Monopoly.Core.Model;
 using Monopoly.Core.Players;
 
+if (args.Contains("--train", StringComparer.OrdinalIgnoreCase))
+{
+    await Trainer.RunAsync();
+    return;
+}
+
 Console.Write("Enter your name (default: You): ");
 var playerName = Console.ReadLine()?.Trim();
 if (string.IsNullOrEmpty(playerName))

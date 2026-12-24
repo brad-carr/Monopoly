@@ -1,2 +1,5 @@
 bin
 obj
+
+# Training data logs
+data/training/

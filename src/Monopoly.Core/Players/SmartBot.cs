@@ -1,0 +1,188 @@
+using System.Text.Json;
+using Monopoly.Core.Abstractions;
+using Monopoly.Core.Model;
+
+namespace Monopoly.Core.Players;
+
+public sealed record SmartBotWeights(
+    double MinCashReserve = 200,
+    double BuyValueMultiplier = 1.0,
+    double CompleteMonopolyBonus = 1.8,
+    double BlockMonopolyBonus = 1.5,
+    double MaxAuctionBidRatio = 1.1,
+    double BuildCashBuffer = 150,
+    double JailExitCashThreshold = 600)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
+
+    public static SmartBotWeights FromJson(string json) =>
+        JsonSerializer.Deserialize<SmartBotWeights>(json, JsonOptions)
+        ?? throw new InvalidOperationException("Failed to deserialize SmartBotWeights.");
+
+    public SmartBotWeights Mutate(Random rng, double strength = 0.25)
+    {
+        double Jitter(double value, double min, double max) =>
+            Math.Clamp(value * (1.0 + ((rng.NextDouble() * 2.0 - 1.0) * strength)), min, max);
+
+        return new SmartBotWeights(
+            MinCashReserve: Jitter(MinCashReserve, 0, 800),
+            BuyValueMultiplier: Jitter(BuyValueMultiplier, 0.3, 2.5),
+            CompleteMonopolyBonus: Jitter(CompleteMonopolyBonus, 1.0, 4.0),
+            BlockMonopolyBonus: Jitter(BlockMonopolyBonus, 1.0, 3.5),
+            MaxAuctionBidRatio: Jitter(MaxAuctionBidRatio, 0.5, 2.5),
+            BuildCashBuffer: Jitter(BuildCashBuffer, 0, 700),
+            JailExitCashThreshold: Jitter(JailExitCashThreshold, 100, 1500));
+    }
+}
+
+public sealed class SmartBot(string name, string token, SmartBotWeights? weights = null) : IPlayerPersona
+{
+    public string Name { get; } = name;
+    public string Token { get; } = token;
+    public SmartBotWeights Weights { get; } = weights ?? new SmartBotWeights();
+
+    public Task<GameAction> ChooseActionAsync(
+        GameView view,
+        IReadOnlyList<GameAction> validActions,
+        CancellationToken ct = default)
+    {
+        var me = view.GetPlayer(view.CurrentPlayerId);
+
+        // 1. Auction bidding
+        var pass = validActions.OfType<GameAction.PassAuction>().FirstOrDefault();
+        if (pass is not null)
+        {
+            var bid = validActions.OfType<GameAction.PlaceBid>().FirstOrDefault();
+            if (bid is not null)
+            {
+                var tile = view.Tiles[bid.Position];
+                var valueFactor = EvaluateStrategicFactor(view, me, tile);
+                var maxBid = tile.Price * Weights.MaxAuctionBidRatio * valueFactor;
+                if (bid.Amount <= maxBid && me.Cash - bid.Amount >= Weights.MinCashReserve * 0.5)
+                {
+                    return Task.FromResult<GameAction>(bid);
+                }
+            }
+            return Task.FromResult<GameAction>(pass);
+        }
+
+        // 2. Buying unowned property
+        var buy = validActions.OfType<GameAction.BuyProperty>().FirstOrDefault();
+        if (buy is not null)
+        {
+            var tile = view.Tiles[buy.Position];
+            var valueFactor = EvaluateStrategicFactor(view, me, tile) * Weights.BuyValueMultiplier;
+            var keepReserve = valueFactor >= 1.4 ? Weights.MinCashReserve * 0.25 : Weights.MinCashReserve;
+            if (me.Cash - tile.Price >= keepReserve)
+            {
+                return Task.FromResult<GameAction>(buy);
+            }
+
+            var decline = validActions.OfType<GameAction.DeclineProperty>().FirstOrDefault();
+            if (decline is not null)
+            {
+                return Task.FromResult<GameAction>(decline);
+            }
+        }
+
+        // 3. Income tax choice (if classic 10% enabled)
+        var taxFlat = validActions.OfType<GameAction.PayIncomeTaxFlat>().FirstOrDefault();
+        var taxPct = validActions.OfType<GameAction.PayIncomeTaxPercent>().FirstOrDefault();
+        if (taxFlat is not null && taxPct is not null)
+        {
+            return Task.FromResult<GameAction>(taxPct.Amount < taxFlat.Amount ? taxPct : taxFlat);
+        }
+
+        // 4. Jail decisions
+        var useCard = validActions.OfType<GameAction.UseGetOutOfJailFreeCard>().FirstOrDefault();
+        if (useCard is not null)
+        {
+            return Task.FromResult<GameAction>(useCard);
+        }
+
+        var payJail = validActions.OfType<GameAction.PayJailFine>().FirstOrDefault();
+        if (payJail is not null && me.Cash >= Weights.JailExitCashThreshold)
+        {
+            return Task.FromResult<GameAction>(payJail);
+        }
+
+        var rollJail = validActions.OfType<GameAction.RollForJailDouble>().FirstOrDefault();
+        if (rollJail is not null)
+        {
+            return Task.FromResult<GameAction>(rollJail);
+        }
+
+        // 5. Turn management (build houses / unmortgage)
+        var endMgmt = validActions.OfType<GameAction.EndTurnManagement>().FirstOrDefault();
+        if (endMgmt is not null)
+        {
+            var build = validActions.OfType<GameAction.BuildHouse>()
+                .OrderByDescending(b => view.Tiles[b.Position].Price)
+                .FirstOrDefault(b => me.Cash - view.Tiles[b.Position].HouseCost >= Weights.BuildCashBuffer);
+            if (build is not null)
+            {
+                return Task.FromResult<GameAction>(build);
+            }
+
+            var unmortgage = validActions.OfType<GameAction.UnmortgageProperty>()
+                .FirstOrDefault(u =>
+                    me.Cash - (int)Math.Ceiling(view.Tiles[u.Position].MortgageValue * 1.1) >= Weights.BuildCashBuffer * 1.2);
+            if (unmortgage is not null)
+            {
+                return Task.FromResult<GameAction>(unmortgage);
+            }
+
+            return Task.FromResult<GameAction>(endMgmt);
+        }
+
+        // 6. Debt liquidation (mortgage singles first, then sell houses)
+        var mortgage = validActions.OfType<GameAction.MortgageProperty>()
+            .OrderBy(m => EvaluateStrategicFactor(view, me, view.Tiles[m.Position]))
+            .FirstOrDefault();
+        if (mortgage is not null)
+        {
+            return Task.FromResult<GameAction>(mortgage);
+        }
+
+        var sell = validActions.OfType<GameAction.SellHouse>().FirstOrDefault();
+        if (sell is not null)
+        {
+            return Task.FromResult<GameAction>(sell);
+        }
+
+        return Task.FromResult(validActions.First());
+    }
+
+    private double EvaluateStrategicFactor(GameView view, PlayerSnapshot me, Tile tile)
+    {
+        if (tile.ColorGroup == ColorGroup.None)
+        {
+            return 1.0;
+        }
+
+        var group = view.Tiles.Where(t => t.ColorGroup == tile.ColorGroup).ToList();
+        var others = group.Where(t => t.Position != tile.Position).ToList();
+        var ownedByMe = others.Count(t => view.GetProperty(t.Position).OwnerId == me.Id);
+        var ownedBySameOpponent = others
+            .Select(t => view.GetProperty(t.Position).OwnerId)
+            .Where(id => id is not null && id != me.Id)
+            .GroupBy(id => id)
+            .Select(g => g.Count())
+            .DefaultIfEmpty(0)
+            .Max();
+
+        var factor = 1.0;
+        if (ownedByMe == others.Count)
+        {
+            factor *= Weights.CompleteMonopolyBonus;
+        }
+        else if (ownedBySameOpponent == others.Count)
+        {
+            factor *= Weights.BlockMonopolyBonus;
+        }
+
+        return factor;
+    }
+}
