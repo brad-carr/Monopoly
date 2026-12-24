@@ -45,6 +45,8 @@ public sealed record SmartBotWeights(
 
 public sealed class SmartBot(string name, string token, SmartBotWeights? weights = null) : IPlayerPersona
 {
+    private readonly HashSet<(PlayerId TargetId, int Position)> _proposedTrades = [];
+
     public string Name { get; } = name;
     public string Token { get; } = token;
     public SmartBotWeights Weights { get; } = weights ?? new SmartBotWeights();
@@ -149,6 +151,12 @@ public sealed class SmartBot(string name, string token, SmartBotWeights? weights
                 return Task.FromResult<GameAction>(unmortgage);
             }
 
+            var trade = TryBuildMonopolyTrade(view, me);
+            if (trade is not null)
+            {
+                return Task.FromResult<GameAction>(trade);
+            }
+
             return Task.FromResult<GameAction>(endMgmt);
         }
 
@@ -199,5 +207,45 @@ public sealed class SmartBot(string name, string token, SmartBotWeights? weights
         }
 
         return factor;
+    }
+
+    private GameAction.ProposeTrade? TryBuildMonopolyTrade(GameView view, PlayerSnapshot me)
+    {
+        var colorGroups = view.Tiles
+            .Where(t => t.ColorGroup != ColorGroup.None)
+            .GroupBy(t => t.ColorGroup);
+
+        foreach (var group in colorGroups)
+        {
+            var tiles = group.ToList();
+            var missing = tiles.Where(t => view.GetProperty(t.Position).OwnerId != me.Id).ToList();
+            if (missing.Count != 1)
+                continue;
+
+            var targetTile = missing[0];
+            var targetProp = view.GetProperty(targetTile.Position);
+            if (targetProp.OwnerId is not PlayerId ownerId || ownerId == me.Id || targetProp.Houses > 0)
+                continue;
+
+            if (_proposedTrades.Contains((ownerId, targetTile.Position)))
+                continue;
+
+            var maxOffer = (int)Math.Min(
+                me.Cash - Weights.MinCashReserve,
+                targetTile.Price * Weights.TradeMonopolyMultiplier * 0.8);
+
+            if (maxOffer < targetTile.Price)
+                continue;
+
+            _proposedTrades.Add((ownerId, targetTile.Position));
+            return new GameAction.ProposeTrade(
+                ownerId,
+                OfferedCash: maxOffer,
+                RequestedCash: 0,
+                OfferedPositions: [],
+                RequestedPositions: [targetTile.Position]);
+        }
+
+        return null;
     }
 }
