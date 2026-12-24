@@ -62,17 +62,42 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             if (selectedGroup.Actions is null)
             {
                 _activeSubmenu = null;
+                var tradeTargets = view.Players
+                    .Where(p => p.Id != me.Id && !p.IsBankrupt)
+                    .ToList();
+                var canTrade = tradeTargets.Count > 0 &&
+                    (me.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0) ||
+                     tradeTargets.Any(t => t.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0)));
+
                 Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
                 Console.WriteLine("  [1] Continue / Roll dice");
+                var nextIdx = 2;
                 for (var i = 0; i < groups.Count; i++)
                 {
-                    Console.WriteLine($"  [{i + 2}] {groups[i].Label} ({groups[i].Actions.Count})");
+                    Console.WriteLine($"  [{nextIdx++}] {groups[i].Label} ({groups[i].Actions.Count})");
                 }
 
-                var choice = ReadChoice(1, groups.Count + 1);
+                int? tradeOptionIdx = null;
+                if (canTrade)
+                {
+                    tradeOptionIdx = nextIdx;
+                    Console.WriteLine($"  [{nextIdx++}] Propose trade");
+                }
+
+                var choice = ReadChoice(1, nextIdx - 1);
                 if (choice == 1)
                 {
                     return endMgmt;
+                }
+
+                if (tradeOptionIdx is int tIdx && choice == tIdx)
+                {
+                    var proposal = BuildTradeProposal(me, tradeTargets, view);
+                    if (proposal is not null)
+                    {
+                        return proposal;
+                    }
+                    continue;
                 }
 
                 selectedGroup = groups[choice - 2];
@@ -95,6 +120,82 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
             return selectedGroup.Actions[subChoice - 1];
         }
+    }
+
+    private static GameAction.ProposeTrade? BuildTradeProposal(
+        PlayerSnapshot me,
+        List<PlayerSnapshot> targets,
+        GameView view)
+    {
+        Console.WriteLine("\n--- Propose Trade ---");
+        Console.WriteLine("  [0] Cancel");
+        for (var i = 0; i < targets.Count; i++)
+        {
+            Console.WriteLine($"  [{i + 1}] {targets[i].Name} (£{targets[i].Cash}, {targets[i].OwnedPositions.Count} props)");
+        }
+
+        var tChoice = ReadChoice(0, targets.Count);
+        if (tChoice == 0)
+        {
+            return null;
+        }
+
+        var target = targets[tChoice - 1];
+        var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
+        var theirTradeable = target.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
+
+        var offeredProps = PickProperties("Your property to offer", myTradeable, view);
+        var requestedProps = PickProperties($"{target.Name}'s property to request", theirTradeable, view);
+
+        Console.Write($"Cash to offer (0-{me.Cash}): ");
+        var offeredCash = int.TryParse(Console.ReadLine()?.Trim(), out var oc) ? Math.Clamp(oc, 0, me.Cash) : 0;
+
+        Console.Write($"Cash to request (0-{target.Cash}): ");
+        var requestedCash = int.TryParse(Console.ReadLine()?.Trim(), out var rc) ? Math.Clamp(rc, 0, target.Cash) : 0;
+
+        if (offeredProps.Count == 0 && requestedProps.Count == 0 && offeredCash == 0 && requestedCash == 0)
+        {
+            Console.WriteLine("Trade cancelled (empty proposal).");
+            return null;
+        }
+
+        return new GameAction.ProposeTrade(target.Id, offeredCash, requestedCash, offeredProps, requestedProps);
+    }
+
+    private static List<int> PickProperties(string prompt, List<int> positions, GameView view)
+    {
+        var chosen = new List<int>();
+        if (positions.Count == 0)
+        {
+            return chosen;
+        }
+
+        Console.WriteLine($"\n{prompt} (comma-separated numbers, or Enter for none):");
+        for (var i = 0; i < positions.Count; i++)
+        {
+            var tile = view.Tiles[positions[i]];
+            Console.WriteLine($"  [{i + 1}] {tile.Name} (£{tile.Price})");
+        }
+
+        var input = Console.ReadLine()?.Trim();
+        if (string.IsNullOrEmpty(input))
+        {
+            return chosen;
+        }
+
+        foreach (var part in input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (int.TryParse(part, out var idx) && idx >= 1 && idx <= positions.Count)
+            {
+                var pos = positions[idx - 1];
+                if (!chosen.Contains(pos))
+                {
+                    chosen.Add(pos);
+                }
+            }
+        }
+
+        return chosen;
     }
 
     private static int ReadChoice(int min, int max)

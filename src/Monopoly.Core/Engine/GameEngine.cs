@@ -488,7 +488,7 @@ public sealed class GameEngine
                     actions.Add(new GameAction.MortgageProperty(pos));
             }
 
-            if (actions.Count == 0)
+            if (actions.Count == 0 && !CanProposeAnyTrade(player))
                 return;
 
             actions.Add(new GameAction.EndTurnManagement());
@@ -608,10 +608,17 @@ public sealed class GameEngine
         return true;
     }
 
+    private bool CanProposeAnyTrade(MutablePlayerState player) =>
+        _players.Any(p => p.Id != player.Id && !p.IsBankrupt &&
+            (p.OwnedPositions.Any(pos => _properties[pos].Houses == 0) || player.OwnedPositions.Any(pos => _properties[pos].Houses == 0)));
+
     private async Task ApplyManagementActionAsync(MutablePlayerState player, GameAction action, CancellationToken ct)
     {
         switch (action)
         {
+            case GameAction.ProposeTrade trade:
+                await ProposeTradeAsync(player.Id, trade, ct);
+                break;
             case GameAction.BuildHouse b when CanBuildHouse(player, b.Position):
             {
                 var tile = _board.GetTile(b.Position);

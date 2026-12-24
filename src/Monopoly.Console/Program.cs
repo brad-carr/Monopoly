@@ -30,6 +30,14 @@ var candidateBotNames = new[] { "Alice", "Bob", "Charlie", "Diana", "Edward", "F
     .Take(2)
     .ToArray();
 
+var rsiWeightsPath = Path.Combine(AppContext.BaseDirectory, "personas", "smartbot.rsi.json");
+var fallbackRsiPath = Path.Combine(Directory.GetCurrentDirectory(), "src", "Monopoly.Core", "Data", "personas", "smartbot.rsi.json");
+var smartWeights = File.Exists(rsiWeightsPath)
+    ? SmartBotWeights.FromJson(File.ReadAllText(rsiWeightsPath))
+    : File.Exists(fallbackRsiPath)
+        ? SmartBotWeights.FromJson(File.ReadAllText(fallbackRsiPath))
+        : new SmartBotWeights();
+
 var rng = Random.Shared;
 var engine = new GameEngine(
     UkEditionLoader.LoadBoard(),
@@ -37,8 +45,8 @@ var engine = new GameEngine(
     new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), rng),
     [
         new HumanConsolePersona(playerName, "Battleship"),
-        new AlwaysBuyBot(candidateBotNames[0], "Top Hat"),
-        new CautiousBot(candidateBotNames[1], "Car", minCashReserve: 250)
+        new SmartBot(candidateBotNames[0], "Top Hat", smartWeights),
+        new AlwaysBuyBot(candidateBotNames[1], "Car")
     ],
     new RandomDiceRoller(rng),
     new BoardConsoleRenderer(delayMs: 0));

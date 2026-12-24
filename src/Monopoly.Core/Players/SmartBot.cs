@@ -11,7 +11,10 @@ public sealed record SmartBotWeights(
     double BlockMonopolyBonus = 1.5,
     double MaxAuctionBidRatio = 1.1,
     double BuildCashBuffer = 150,
-    double JailExitCashThreshold = 600)
+    double JailExitCashThreshold = 600,
+    double TradeFairnessRatio = 1.10,
+    double TradeCashFlexibility = 0.50,
+    double TradeMonopolyMultiplier = 2.20)
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -33,7 +36,10 @@ public sealed record SmartBotWeights(
             BlockMonopolyBonus: Jitter(BlockMonopolyBonus, 1.0, 3.5),
             MaxAuctionBidRatio: Jitter(MaxAuctionBidRatio, 0.5, 2.5),
             BuildCashBuffer: Jitter(BuildCashBuffer, 0, 700),
-            JailExitCashThreshold: Jitter(JailExitCashThreshold, 100, 1500));
+            JailExitCashThreshold: Jitter(JailExitCashThreshold, 100, 1500),
+            TradeFairnessRatio: Jitter(TradeFairnessRatio, 0.7, 2.0),
+            TradeCashFlexibility: Jitter(TradeCashFlexibility, 0.1, 1.5),
+            TradeMonopolyMultiplier: Jitter(TradeMonopolyMultiplier, 1.0, 4.0));
     }
 }
 
@@ -49,6 +55,15 @@ public sealed class SmartBot(string name, string token, SmartBotWeights? weights
         CancellationToken ct = default)
     {
         var me = view.GetPlayer(view.CurrentPlayerId);
+
+        // 0. Trade evaluation (accept/reject)
+        var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+        var rejectTrade = validActions.OfType<GameAction.RejectTrade>().FirstOrDefault();
+        if (acceptTrade is not null && rejectTrade is not null)
+        {
+            var score = (Weights.TradeMonopolyMultiplier * 0.4) + (Weights.TradeCashFlexibility * 0.4);
+            return Task.FromResult<GameAction>(score >= Weights.TradeFairnessRatio ? acceptTrade : rejectTrade);
+        }
 
         // 1. Auction bidding
         var pass = validActions.OfType<GameAction.PassAuction>().FirstOrDefault();

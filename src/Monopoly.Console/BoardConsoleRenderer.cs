@@ -12,6 +12,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private readonly Queue<string> _log = new();
     private readonly List<string> _history = [];
     private readonly int _delayMs;
+    private readonly string _logFilePath;
 
     private static readonly string[] PlayerColors =
     [
@@ -23,17 +24,27 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         "\x1b[94m", // Player 6: Bright Blue
     ];
 
-    public BoardConsoleRenderer(int delayMs = 0)
+    public BoardConsoleRenderer(int delayMs = 0, string? logFilePath = null)
     {
         _delayMs = delayMs;
+        var dir = Path.Combine(Directory.GetCurrentDirectory(), "data", "training");
+        Directory.CreateDirectory(dir);
+        _logFilePath = logFilePath ?? Path.Combine(dir, "last_game.log");
     }
 
     public async Task OnEventAsync(GameEvent gameEvent, GameView view, CancellationToken ct = default)
     {
+        if (gameEvent is GameEvent.GameStarted)
+        {
+            await File.WriteAllTextAsync(_logFilePath, string.Empty, ct);
+        }
+
         var message = FormatEvent(gameEvent, view);
         if (message is not null)
         {
-            _history.Add($"[T{view.TurnNumber,3}] {message}");
+            var entry = $"[T{view.TurnNumber,3}] {message}";
+            _history.Add(entry);
+            await File.AppendAllTextAsync(_logFilePath, entry + Environment.NewLine, ct);
             _log.Enqueue(message);
             while (_log.Count > MaxLogLines)
             {
@@ -163,7 +174,17 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         var color = StreetBannerColor(tile.ColorGroup);
         var reset = color.Length > 0 ? "\x1b[0m" : "";
         var width = VisualWidth(label);
-        var padded = width >= CellWidth ? label : label + new string(' ', CellWidth - width);
+        string padded;
+        if (width >= CellWidth)
+        {
+            padded = label;
+        }
+        else
+        {
+            var leftPad = (CellWidth - width) / 2;
+            var rightPad = CellWidth - width - leftPad;
+            padded = $"{new string(' ', leftPad)}{label}{new string(' ', rightPad)}";
+        }
         return $"{color}{padded}{reset}";
     }
 
