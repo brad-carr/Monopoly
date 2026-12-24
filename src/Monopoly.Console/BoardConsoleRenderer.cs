@@ -52,7 +52,16 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             }
         }
 
-        if (gameEvent is GameEvent.GameStarted or GameEvent.PlayerMoved or GameEvent.PropertyPurchased
+        if (gameEvent is GameEvent.TradeAccepted accepted)
+        {
+            Console.WriteLine($"\x1b[92m  ✓ Trade accepted between {view.GetPlayer(accepted.FromPlayerId).Name} and {view.GetPlayer(accepted.ToPlayerId).Name}!\x1b[0m");
+            Render(view);
+        }
+        else if (gameEvent is GameEvent.TradeRejected rejected)
+        {
+            Console.WriteLine($"\x1b[91m  ✗ {view.GetPlayer(rejected.ToPlayerId).Name} rejected the trade proposal from {view.GetPlayer(rejected.FromPlayerId).Name}.\x1b[0m");
+        }
+        else if (gameEvent is GameEvent.GameStarted or GameEvent.PlayerMoved or GameEvent.PropertyPurchased
             or GameEvent.RentPaid or GameEvent.TaxPaid or GameEvent.SentToJail or GameEvent.PlayerBankrupt
             or GameEvent.GameEnded)
         {

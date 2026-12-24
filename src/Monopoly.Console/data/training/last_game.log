@@ -1,0 +1,3274 @@
+[T  0] Started: Brad, Alice, Charlie
+[T  1] Brad rolled 1+5
+[T  1] Brad -> The Angel Islington
+[T  1] Brad bought The Angel Islington (£100)
+[T  2] Alice rolled 6+1
+[T  2] Alice -> Chance
+[T  2] Alice Chance: Make general repairs on all your property: £25 per house, £100 per hotel.
+[T  3] Charlie rolled 6+3
+[T  3] Charlie -> Pentonville Road
+[T  3] Charlie bought Pentonville Road (£120)
+[T  4] Brad rolled 5+3
+[T  4] Brad -> Northumberland Avenue
+[T  4] Brad bought Northumberland Avenue (£160)
+[T  5] Alice rolled 2+5
+[T  5] Alice -> Northumberland Avenue
+[T  5] Alice paid £12 rent to Brad
+[T  6] Charlie rolled 2+4
+[T  6] Charlie -> Marylebone Station
+[T  6] Charlie bought Marylebone Station (£200)
+[T  7] Brad rolled 1+3
+[T  7] Brad -> Marlborough Street
+[T  7] Brad bought Marlborough Street (£180)
+[T  8] Alice rolled 3+3 (double)
+[T  8] Alice -> Free Parking
+[T  8] Alice rolled 4+1
+[T  8] Alice -> Fenchurch St. Station
+[T  8] Alice bought Fenchurch St. Station (£200)
+[T  9] Charlie rolled 5+1
+[T  9] Charlie -> Strand
+[T  9] Charlie bought Strand (£220)
+[T 10] Brad rolled 6+2
+[T 10] Brad -> Leicester Square
+[T 10] Brad bought Leicester Square (£260)
+[T 11] Alice rolled 3+6
+[T 11] Alice -> Bond Street
+[T 11] Alice bought Bond Street (£320)
+[T 12] Charlie rolled 3+5
+[T 12] Charlie -> Piccadilly
+[T 12] Charlie bought Piccadilly (£280)
+[T 13] Brad rolled 2+5
+[T 13] Brad -> Community Chest
+[T 13] Brad CommunityChest: Income tax refund. Collect £20.
+[T 14] Alice rolled 6+3
+[T 14] Alice -> Whitechapel Road (+£200)
+[T 14] Alice bought Whitechapel Road (£60)
+[T 15] Charlie rolled 5+1
+[T 15] Charlie -> Liverpool St. Station
+[T 15] Charlie bought Liverpool St. Station (£200)
+[T 16] Brad rolled 1+5
+[T 16] Brad -> Mayfair
+[T 16] Brad bought Mayfair (£400)
+[T 17] Alice rolled 2+1
+[T 17] Alice -> The Angel Islington
+[T 17] Alice paid £6 rent to Brad
+[T 18] Charlie rolled 1+2
+[T 18] Charlie -> Super Tax
+[T 18] Charlie paid £100 (Super Tax)
+[T 19] Brad rolled 5+1
+[T 19] Brad -> King's Cross Station (+£200)
+[T 19] Brad declined King's Cross Station
+[T 19] Auction started for King's Cross Station
+[T 19] Alice bid £10
+[T 19] Charlie bid £20
+[T 19] Alice bid £30
+[T 19] Charlie bid £40
+[T 19] Alice bid £50
+[T 19] Charlie bid £60
+[T 19] Alice bid £70
+[T 19] Charlie bid £80
+[T 19] Alice bid £90
+[T 19] Charlie bid £100
+[T 19] Alice bid £110
+[T 19] Charlie bid £120
+[T 19] Alice bid £130
+[T 19] Charlie bid £140
+[T 19] Alice bid £150
+[T 19] Charlie bid £160
+[T 19] Alice bid £170
+[T 19] Charlie bid £180
+[T 19] Alice bid £190
+[T 19] Charlie bid £200
+[T 19] Alice bid £210
+[T 19] Alice won King's Cross Station auction for £210
+[T 20] Alice rolled 3+5
+[T 20] Alice -> Northumberland Avenue
+[T 20] Alice paid £12 rent to Brad
+[T 21] Charlie rolled 2+3
+[T 21] Charlie -> Whitechapel Road (+£200)
+[T 21] Charlie paid £4 rent to Alice
+[T 22] Brad rolled 5+2
+[T 22] Brad -> Electric Company
+[T 22] Brad declined Electric Company
+[T 22] Auction started for Electric Company
+[T 22] Alice bid £10
+[T 22] Charlie bid £20
+[T 22] Alice bid £30
+[T 22] Charlie bid £40
+[T 22] Alice bid £50
+[T 22] Charlie bid £60
+[T 22] Alice bid £70
+[T 22] Charlie bid £80
+[T 22] Alice bid £90
+[T 22] Charlie bid £100
+[T 22] Alice bid £110
+[T 22] Charlie bid £120
+[T 22] Alice bid £130
+[T 22] Charlie bid £140
+[T 22] Alice bid £150
+[T 22] Alice won Electric Company auction for £150
+[T 23] Alice rolled 6+2
+[T 23] Alice -> Chance
+[T 23] Alice Chance: Advance to Trafalgar Square. If you pass Go, collect £200.
+[T 23] Alice -> Trafalgar Square
+[T 23] Alice bought Trafalgar Square (£240)
+[T 24] Charlie rolled 4+1
+[T 24] Charlie -> Euston Road
+[T 24] Charlie bought Euston Road (£100)
+[T 25] Brad rolled 1+2
+[T 25] Brad -> Marylebone Station
+[T 25] Brad paid £50 rent to Charlie
+[T 26] Alice rolled 6+6 (double)
+[T 26] Alice -> Chance
+[T 26] Alice Chance: Advance to Mayfair.
+[T 26] Alice -> Mayfair
+[T 26] Alice paid £50 rent to Brad
+[T 26] Alice rolled 1+6
+[T 26] Alice -> The Angel Islington (+£200)
+[T 26] Alice paid £6 rent to Brad
+[T 27] Charlie rolled 6+4
+[T 27] Charlie -> Marlborough Street
+[T 27] Charlie paid £14 rent to Brad
+[T 28] Brad rolled 4+1
+[T 28] Brad -> Free Parking
+[T 29] Alice rolled 4+5
+[T 29] Alice -> Marylebone Station
+[T 29] Alice paid £50 rent to Charlie
+[T 30] Charlie rolled 1+4
+[T 30] Charlie -> Fleet Street
+[T 30] Charlie bought Fleet Street (£220)
+[T 31] Brad rolled 5+4
+[T 31] Brad -> Piccadilly
+[T 31] Brad paid £24 rent to Charlie
+[T 32] Alice rolled 5+5 (double)
+[T 32] Alice -> Fenchurch St. Station
+[T 32] Alice rolled 4+4 (double)
+[T 32] Alice -> Community Chest
+[T 32] Alice CommunityChest: Get Out of Jail Free. This card may be kept until needed or sold.
+[T 32] Alice rolled 6+1
+[T 32] Alice -> Go (+£200)
+[T 33] Charlie rolled 2+1
+[T 33] Charlie -> Leicester Square
+[T 33] Charlie paid £22 rent to Brad
+[T 34] Brad rolled 3+2
+[T 34] Brad -> Bond Street
+[T 34] Brad paid £28 rent to Alice
+[T 35] Alice rolled 6+4
+[T 35] Alice -> Jail / Just Visiting
+[T 36] Charlie rolled 6+2
+[T 36] Charlie -> Bond Street
+[T 36] Charlie paid £28 rent to Alice
+[T 37] Brad rolled 5+2
+[T 37] Brad -> Old Kent Road (+£200)
+[T 37] Brad bought Old Kent Road (£60)
+[T 38] Alice rolled 3+3 (double)
+[T 38] Alice -> Bow Street
+[T 38] Alice bought Bow Street (£180)
+[T 38] Alice rolled 5+6
+[T 38] Alice -> Coventry Street
+[T 38] Alice bought Coventry Street (£260)
+[T 39] Charlie rolled 2+4
+[T 39] Charlie -> Go (+£200)
+[T 40] Brad rolled 5+1
+[T 40] Brad -> Chance
+[T 40] Brad Chance: Drunk in charge fine £20.
+[T 41] Alice rolled 5+2
+[T 41] Alice -> Bond Street
+[T 42] Charlie rolled 5+4
+[T 42] Charlie -> Pentonville Road
+[T 43] Brad rolled 2+1
+[T 43] Brad -> Jail / Just Visiting
+[T 44] Alice rolled 2+5
+[T 44] Alice -> Old Kent Road (+£200)
+[T 44] Alice paid £2 rent to Brad
+[T 45] Charlie rolled 4+1
+[T 45] Charlie -> Northumberland Avenue
+[T 45] Charlie paid £12 rent to Brad
+[T 46] Brad rolled 6+3
+[T 46] Brad -> Vine Street
+[T 46] Brad bought Vine Street (£200)
+[T 47] Alice rolled 4+6
+[T 47] Alice -> Pall Mall
+[T 47] Alice bought Pall Mall (£140)
+[T 48] Charlie rolled 5+4
+[T 48] Charlie -> Fleet Street
+[T 49] Alice rejected trade from Brad
+[T 49] Alice rejected trade from Brad
+[T 49] Brad rolled 5+4
+[T 49] Brad -> Water Works
+[T 49] Brad declined Water Works
+[T 49] Auction started for Water Works
+[T 49] Alice bid £10
+[T 49] Charlie bid £20
+[T 49] Alice bid £30
+[T 49] Charlie bid £40
+[T 49] Alice bid £50
+[T 49] Charlie bid £60
+[T 49] Alice bid £70
+[T 49] Charlie bid £80
+[T 49] Alice bid £90
+[T 49] Charlie bid £100
+[T 49] Alice bid £110
+[T 49] Charlie bid £120
+[T 49] Alice bid £130
+[T 49] Charlie bid £140
+[T 49] Alice bid £150
+[T 49] Alice won Water Works auction for £150
+[T 50] Alice rolled 6+2
+[T 50] Alice -> Vine Street
+[T 50] Alice paid £16 rent to Brad
+[T 51] Charlie rolled 1+5
+[T 51] Charlie -> Piccadilly
+[T 52] Brad rolled 5+1
+[T 52] Brad -> Bond Street
+[T 52] Brad paid £28 rent to Alice
+[T 53] Alice rolled 3+4
+[T 53] Alice -> Leicester Square
+[T 53] Alice paid £22 rent to Brad
+[T 54] Charlie rolled 6+2
+[T 54] Charlie -> Park Lane
+[T 54] Charlie bought Park Lane (£350)
+[T 55] Brad rolled 1+2
+[T 55] Brad -> Park Lane
+[T 55] Brad paid £35 rent to Charlie
+[T 56] Alice rolled 4+4 (double)
+[T 56] Alice -> Bond Street
+[T 56] Alice rolled 6+4
+[T 56] Alice -> Income Tax (+£200)
+[T 56] Alice paid £200 (Income Tax)
+[T 57] Charlie rolled 4+6
+[T 57] Charlie -> Chance (+£200)
+[T 57] Charlie Chance: Advance to Pall Mall. If you pass Go, collect £200.
+[T 57] Charlie -> Pall Mall
+[T 57] Charlie paid £10 rent to Alice
+[T 58] Brad rolled 4+3
+[T 58] Brad -> Income Tax (+£200)
+[T 58] Brad paid £200 (Income Tax)
+[T 59] Alice rolled 3+1
+[T 59] Alice -> Euston Road
+[T 59] Alice paid £6 rent to Charlie
+[T 60] Charlie rolled 2+5
+[T 60] Charlie -> Marlborough Street
+[T 60] Charlie paid £14 rent to Brad
+[T 61] Brad rolled 4+5
+[T 61] Brad -> Whitehall
+[T 61] Brad bought Whitehall (£140)
+[T 62] Alice rolled 3+5
+[T 62] Alice -> Bow Street
+[T 63] Charlie rolled 6+2
+[T 63] Charlie -> Leicester Square
+[T 63] Charlie paid £22 rent to Brad
+[T 64] Brad rolled 4+4 (double)
+[T 64] Brad -> Strand
+[T 64] Brad paid £18 rent to Charlie
+[T 64] Brad rolled 1+4
+[T 64] Brad -> Leicester Square
+[T 65] Alice rolled 5+3
+[T 65] Alice -> Trafalgar Square
+[T 66] Charlie rolled 2+6
+[T 66] Charlie -> Bond Street
+[T 66] Charlie paid £28 rent to Alice
+[T 67] Brad rolled 3+4
+[T 67] Brad -> Community Chest
+[T 67] Brad CommunityChest: Doctor's fee. Pay £50.
+[T 68] Alice rolled 2+2 (double)
+[T 68] Alice -> Water Works
+[T 68] Alice rolled 6+1
+[T 68] Alice -> Liverpool St. Station
+[T 68] Alice paid £50 rent to Charlie
+[T 69] Charlie rolled 6+5
+[T 69] Charlie -> King's Cross Station (+£200)
+[T 69] Charlie paid £50 rent to Alice
+[T 70] Brad rolled 4+1
+[T 70] Brad -> Super Tax
+[T 70] Brad paid £100 (Super Tax)
+[T 71] Alice rolled 4+5
+[T 71] Alice -> Income Tax (+£200)
+[T 71] Alice paid £200 (Income Tax)
+[T 72] Charlie rolled 6+5
+[T 72] Charlie -> Bow Street
+[T 72] Charlie paid £14 rent to Alice
+[T 73] Brad rolled 6+1
+[T 73] Brad -> King's Cross Station (+£200)
+[T 73] Brad paid £50 rent to Alice
+[T 74] Alice rolled 3+1
+[T 74] Alice -> Euston Road
+[T 74] Alice paid £6 rent to Charlie
+[T 75] Charlie rolled 5+1
+[T 75] Charlie -> Chance
+[T 75] Charlie Chance: Advance to Go (Collect £200).
+[T 75] Charlie -> Go (+£200)
+[T 76] Brad rolled 4+5
+[T 76] Brad -> Northumberland Avenue
+[T 77] Alice rolled 4+4 (double)
+[T 77] Alice -> Bow Street
+[T 77] Alice rolled 3+1
+[T 77] Alice -> Free Parking
+[T 78] Charlie rolled 6+5
+[T 78] Charlie -> Pall Mall
+[T 78] Charlie paid £10 rent to Alice
+[T 79] Brad rolled 4+5
+[T 79] Brad -> Fleet Street
+[T 79] Brad paid £18 rent to Charlie
+[T 80] Alice rolled 6+2
+[T 80] Alice -> Water Works
+[T 81] Charlie rolled 3+5
+[T 81] Charlie -> Vine Street
+[T 81] Charlie paid £16 rent to Brad
+[T 82] Brad rolled 2+4
+[T 82] Brad -> Piccadilly
+[T 82] Brad paid £24 rent to Charlie
+[T 83] Alice rolled 1+3
+[T 83] Alice -> Oxford Street
+[T 83] Alice declined Oxford Street
+[T 83] Auction started for Oxford Street
+[T 83] Brad bid £10
+[T 83] Alice bid £20
+[T 83] Charlie bid £30
+[T 83] Brad bid £40
+[T 83] Alice bid £50
+[T 83] Charlie bid £60
+[T 83] Brad bid £70
+[T 83] Alice bid £80
+[T 83] Charlie bid £90
+[T 83] Brad bid £100
+[T 83] Alice bid £110
+[T 83] Charlie bid £120
+[T 83] Brad bid £130
+[T 83] Alice bid £140
+[T 83] Charlie bid £150
+[T 83] Brad bid £160
+[T 83] Alice bid £170
+[T 83] Charlie bid £180
+[T 83] Brad bid £190
+[T 83] Alice bid £200
+[T 83] Charlie bid £210
+[T 83] Brad bid £220
+[T 83] Alice bid £230
+[T 83] Charlie bid £240
+[T 83] Brad bid £250
+[T 83] Alice bid £260
+[T 83] Charlie bid £270
+[T 83] Brad bid £280
+[T 83] Alice bid £290
+[T 83] Charlie bid £300
+[T 83] Brad bid £310
+[T 83] Brad won Oxford Street auction for £310
+[T 84] Charlie rolled 2+5
+[T 84] Charlie -> Leicester Square
+[T 84] Charlie paid £22 rent to Brad
+[T 85] Brad rolled 2+6
+[T 85] Brad -> Park Lane
+[T 85] Brad paid £35 rent to Charlie
+[T 86] Alice rolled 2+3
+[T 86] Alice -> Park Lane
+[T 86] Alice paid £35 rent to Charlie
+[T 87] Charlie rolled 4+3
+[T 87] Charlie -> Community Chest
+[T 87] Charlie CommunityChest: Grand Opera Night. Collect £50 from every player for opening night seats.
+[T 88] Brad rolled 4+3
+[T 88] Brad -> Income Tax (+£200)
+[T 88] Brad paid £200 (Income Tax)
+[T 89] Alice rolled 5+3
+[T 89] Alice -> King's Cross Station (+£200)
+[T 90] Charlie rolled 5+1
+[T 90] Charlie -> Mayfair
+[T 90] Charlie paid £50 rent to Brad
+[T 91] Brad rolled 4+1
+[T 91] Brad -> Pentonville Road
+[T 91] Brad paid £8 rent to Charlie
+[T 92] Alice rolled 6+2
+[T 92] Alice -> Whitehall
+[T 92] Alice paid £10 rent to Brad
+[T 93] Charlie rolled 5+2
+[T 93] Charlie -> The Angel Islington (+£200)
+[T 93] Charlie paid £6 rent to Brad
+[T 94] Brad rolled 4+3
+[T 94] Brad -> Bow Street
+[T 94] Brad paid £14 rent to Alice
+[T 95] Alice rolled 5+4
+[T 95] Alice -> Chance
+[T 95] Alice Chance: Take a trip to King's Cross Station. If you pass Go, collect £200.
+[T 95] Alice -> King's Cross Station (+£200)
+[T 96] Charlie rolled 6+1
+[T 96] Charlie -> Whitehall
+[T 96] Charlie paid £10 rent to Brad
+[T 97] Brad rolled 4+2
+[T 97] Brad -> Chance
+[T 97] Brad Chance: Pay school fees of £150.
+[T 97] Brad mortgaged Marlborough Street (+£90)
+[T 98] Alice rolled 4+5
+[T 98] Alice -> Northumberland Avenue
+[T 98] Alice paid £12 rent to Brad
+[T 99] Charlie rolled 3+1
+[T 99] Charlie -> Community Chest
+[T 99] Charlie CommunityChest: Bank error in your favour. Collect £200.
+[T100] Brad rolled 1+4
+[T100] Brad -> Coventry Street
+[T100] Brad paid £22 rent to Alice
+[T101] Alice rolled 6+5
+[T101] Alice -> Fenchurch St. Station
+[T102] Charlie rolled 2+6
+[T102] Charlie -> Fenchurch St. Station
+[T102] Charlie paid £50 rent to Alice
+[T103] Brad rolled 5+2
+[T103] Brad -> Bond Street
+[T103] Brad paid £28 rent to Alice
+[T103] Brad mortgaged Old Kent Road (+£30)
+[T104] Alice rolled 1+3
+[T104] Alice -> Piccadilly
+[T104] Alice paid £24 rent to Charlie
+[T105] Charlie rolled 3+2
+[T105] Charlie -> Go To Jail
+[T105] Charlie sent to Jail!
+[T106] Brad rolled 1+3
+[T106] Brad -> Super Tax
+[T106] Brad paid £100 (Super Tax)
+[T106] Brad mortgaged The Angel Islington (+£50)
+[T106] Brad mortgaged Whitehall (+£70)
+[T107] Alice rolled 6+4
+[T107] Alice -> Mayfair
+[T107] Alice paid £50 rent to Brad
+[T108] Charlie rolled 1+3
+[T109] Brad rolled 1+4
+[T109] Brad -> Whitechapel Road (+£200)
+[T109] Brad paid £4 rent to Alice
+[T110] Alice rolled 6+5
+[T110] Alice -> Jail / Just Visiting (+£200)
+[T111] Charlie rolled 4+4 (double)
+[T111] Charlie left Jail (Rolled a double)
+[T111] Charlie -> Marlborough Street
+[T112] Brad rolled 6+4
+[T112] Brad -> Whitehall
+[T113] Alice rolled 3+4
+[T113] Alice -> Community Chest
+[T113] Alice CommunityChest: You are assessed for street repairs: £40 per house, £115 per hotel.
+[T114] Charlie rolled 3+1
+[T114] Charlie -> Chance
+[T114] Charlie Chance: Get Out of Jail Free. This card may be kept until needed or sold.
+[T115] Brad rolled 1+5
+[T115] Brad -> Vine Street
+[T116] Alice rolled 6+4
+[T116] Alice -> Coventry Street
+[T117] Charlie rolled 2+5
+[T117] Charlie -> Piccadilly
+[T118] Brad rolled 6+6 (double)
+[T118] Brad -> Regent Street
+[T118] Brad declined Regent Street
+[T118] Auction started for Regent Street
+[T118] Brad bid £10
+[T118] Alice bid £20
+[T118] Charlie bid £30
+[T118] Brad bid £40
+[T118] Alice bid £50
+[T118] Charlie bid £60
+[T118] Brad bid £70
+[T118] Alice bid £80
+[T118] Charlie bid £90
+[T118] Brad bid £100
+[T118] Alice bid £110
+[T118] Charlie bid £120
+[T118] Brad bid £130
+[T118] Alice bid £140
+[T118] Charlie bid £150
+[T118] Brad bid £160
+[T118] Alice bid £170
+[T118] Charlie bid £180
+[T118] Brad bid £190
+[T118] Charlie bid £200
+[T118] Brad bid £210
+[T118] Charlie bid £220
+[T118] Brad bid £230
+[T118] Charlie bid £240
+[T118] Brad bid £250
+[T118] Charlie bid £260
+[T118] Brad bid £270
+[T118] Charlie bid £280
+[T118] Charlie won Regent Street auction for £280
+[T118] Brad rolled 2+3
+[T118] Brad -> Chance
+[T118] Brad Chance: Go back three spaces.
+[T118] Brad -> Community Chest
+[T118] Brad CommunityChest: Advance to Go (Collect £200).
+[T118] Brad -> Go (+£200)
+[T119] Alice rolled 4+2
+[T119] Alice -> Community Chest
+[T119] Alice CommunityChest: Hospital fees. Pay £100.
+[T120] Charlie rolled 2+2 (double)
+[T120] Charlie -> Community Chest
+[T120] Charlie CommunityChest: Receive interest on 7% preference shares: £25.
+[T120] Charlie rolled 3+4
+[T120] Charlie -> Go (+£200)
+[T121] Brad rolled 1+2
+[T121] Brad -> Whitechapel Road
+[T121] Brad paid £4 rent to Alice
+[T122] Alice rolled 3+5
+[T122] Alice -> Old Kent Road (+£200)
+[T123] Charlie rolled 6+2
+[T123] Charlie -> Euston Road
+[T124] Brad rolled 3+5
+[T124] Brad -> Pall Mall
+[T124] Brad paid £10 rent to Alice
+[T125] Alice rolled 1+3
+[T125] Alice -> King's Cross Station
+[T126] Charlie rolled 2+3
+[T126] Charlie -> Whitehall
+[T127] Brad rolled 2+6
+[T127] Brad -> Vine Street
+[T128] Alice rolled 4+3
+[T128] Alice -> Electric Company
+[T129] Charlie rolled 1+3
+[T129] Charlie -> Community Chest
+[T129] Charlie CommunityChest: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T129] Charlie sent to Jail!
+[T130] Brad rolled 6+3
+[T130] Brad -> Water Works
+[T130] Brad paid £90 rent to Alice
+[T131] Alice rolled 3+3 (double)
+[T131] Alice -> Marlborough Street
+[T131] Alice rolled 6+2
+[T131] Alice -> Leicester Square
+[T131] Alice paid £22 rent to Brad
+[T132] Charlie left Jail (Used Get Out of Jail Free card)
+[T132] Charlie rolled 2+5
+[T132] Charlie -> Community Chest
+[T132] Charlie CommunityChest: Annuity matures. Collect £100.
+[T133] Brad unmortgaged Old Kent Road (-£33)
+[T133] Brad unmortgaged The Angel Islington (-£56)
+[T133] Brad unmortgaged Whitehall (-£77)
+[T133] Brad unmortgaged Marlborough Street (-£100)
+[T133] Brad rolled 1+4
+[T133] Brad -> Community Chest
+[T133] Brad CommunityChest: You have won second prize in a beauty contest. Collect £10.
+[T134] Alice rolled 5+6
+[T134] Alice -> Park Lane
+[T134] Alice paid £35 rent to Charlie
+[T135] Charlie rolled 5+3
+[T135] Charlie -> Fenchurch St. Station
+[T135] Charlie paid £50 rent to Alice
+[T136] Brad rolled 2+2 (double)
+[T136] Brad -> Park Lane
+[T136] Brad paid £35 rent to Charlie
+[T136] Brad rolled 1+5
+[T136] Brad -> Whitechapel Road (+£200)
+[T136] Brad paid £4 rent to Alice
+[T137] Alice rolled 6+1
+[T137] Alice -> Income Tax (+£200)
+[T137] Alice paid £200 (Income Tax)
+[T138] Charlie rolled 5+6
+[T138] Charlie -> Chance
+[T138] Charlie Chance: Speeding fine £15.
+[T139] Brad rolled 3+1
+[T139] Brad -> Chance
+[T139] Brad Chance: Your building loan matures. Receive £150.
+[T140] Alice rolled 1+1 (double)
+[T140] Alice -> The Angel Islington
+[T140] Alice paid £6 rent to Brad
+[T140] Alice rolled 4+4 (double)
+[T140] Alice -> Northumberland Avenue
+[T140] Alice paid £12 rent to Brad
+[T140] Alice rolled 3+6
+[T140] Alice -> Fleet Street
+[T140] Alice paid £18 rent to Charlie
+[T141] Charlie rolled 5+6
+[T141] Charlie -> Chance (+£200)
+[T141] Charlie Chance: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T141] Charlie sent to Jail!
+[T142] Brad rolled 6+4
+[T142] Brad -> Community Chest
+[T142] Brad CommunityChest: It is your birthday. Collect £10 from every player.
+[T143] Alice rolled 4+1
+[T143] Alice -> Water Works
+[T144] Charlie rolled 6+3
+[T145] Brad rolled 6+6 (double)
+[T145] Brad -> Piccadilly
+[T145] Brad paid £24 rent to Charlie
+[T145] Brad rolled 2+5
+[T145] Brad -> Chance
+[T145] Brad Chance: You have won a crossword competition. Collect £100.
+[T146] Alice rolled 6+5
+[T146] Alice -> Mayfair
+[T146] Alice paid £50 rent to Brad
+[T147] Charlie rolled 1+3
+[T148] Brad rolled 6+4
+[T148] Brad -> The Angel Islington (+£200)
+[T149] Alice rolled 1+3
+[T149] Alice -> Whitechapel Road (+£200)
+[T150] Charlie rolled 3+4
+[T150] Charlie left Jail (Paid £50 after 3 turns)
+[T150] Charlie -> Community Chest
+[T150] Charlie CommunityChest: You inherit £100.
+[T151] Brad rolled 4+2
+[T151] Brad -> Electric Company
+[T151] Brad paid £60 rent to Alice
+[T152] Alice rolled 3+4
+[T152] Alice -> Jail / Just Visiting
+[T153] Charlie rolled 5+1
+[T153] Charlie -> Fleet Street
+[T154] Brad rolled 5+1
+[T154] Brad -> Marlborough Street
+[T155] Alice rolled 3+1
+[T155] Alice -> Northumberland Avenue
+[T155] Alice paid £12 rent to Brad
+[T156] Charlie rolled 3+3 (double)
+[T156] Charlie -> Piccadilly
+[T156] Charlie rolled 5+4
+[T156] Charlie -> Super Tax
+[T156] Charlie paid £100 (Super Tax)
+[T157] Alice rejected trade from Brad
+[T157] Alice rejected trade from Brad
+[T157] Alice rejected trade from Brad
+[T157] Brad rolled 1+4
+[T157] Brad -> Fleet Street
+[T157] Brad paid £18 rent to Charlie
+[T158] Alice rolled 1+3
+[T158] Alice -> Marlborough Street
+[T158] Alice paid £14 rent to Brad
+[T159] Charlie rolled 5+6
+[T159] Charlie -> Pentonville Road (+£200)
+[T160] Brad rolled 6+1
+[T160] Brad -> Go To Jail
+[T160] Brad sent to Jail!
+[T161] Alice rolled 5+2
+[T161] Alice -> Fenchurch St. Station
+[T162] Charlie rolled 3+5
+[T162] Charlie -> Community Chest
+[T162] Charlie CommunityChest: Pay your insurance premium £50.
+[T163] Brad rolled 4+6
+[T164] Alice rolled 2+5
+[T164] Alice -> Oxford Street
+[T164] Alice paid £26 rent to Brad
+[T165] Charlie rolled 5+4
+[T165] Charlie -> Leicester Square
+[T165] Charlie paid £22 rent to Brad
+[T166] Brad rolled 6+5
+[T167] Alice rolled 5+3
+[T167] Alice -> Go (+£200)
+[T168] Charlie rolled 4+3
+[T168] Charlie -> Community Chest
+[T168] Charlie CommunityChest: From sale of stock you get £50.
+[T169] Brad rolled 3+4
+[T169] Brad left Jail (Paid £50 after 3 turns)
+[T169] Brad -> Community Chest
+[T169] Brad CommunityChest: Income tax refund. Collect £20.
+[T170] Alice rolled 4+5
+[T170] Alice -> Pentonville Road
+[T170] Alice paid £8 rent to Charlie
+[T171] Charlie rolled 4+5
+[T171] Charlie -> Community Chest (+£200)
+[T171] Charlie CommunityChest: Doctor's fee. Pay £50.
+[T172] Brad rolled 2+4
+[T172] Brad -> Fleet Street
+[T172] Brad paid £18 rent to Charlie
+[T173] Alice rolled 6+3
+[T173] Alice -> Marlborough Street
+[T173] Alice paid £14 rent to Brad
+[T174] Charlie rolled 2+4
+[T174] Charlie -> Euston Road
+[T175] Brad rolled 4+2
+[T175] Brad -> Piccadilly
+[T175] Brad paid £24 rent to Charlie
+[T176] Alice rolled 2+2 (double)
+[T176] Alice -> Chance
+[T176] Alice Chance: You have been elected Chairman of the Board. Pay each player £50.
+[T176] Alice rolled 4+1
+[T176] Alice -> Coventry Street
+[T177] Charlie rolled 5+2
+[T177] Charlie -> Marylebone Station
+[T178] Brad rolled 3+3 (double)
+[T178] Brad -> Liverpool St. Station
+[T178] Brad paid £50 rent to Charlie
+[T178] Brad rolled 1+4
+[T178] Brad -> Go (+£200)
+[T179] Alice rolled 1+4
+[T179] Alice -> Oxford Street
+[T179] Alice paid £26 rent to Brad
+[T180] Charlie rolled 2+5
+[T180] Charlie -> Chance
+[T180] Charlie Chance: Bank pays you dividend of £50.
+[T181] Brad rolled 5+4
+[T181] Brad -> Pentonville Road
+[T181] Brad paid £8 rent to Charlie
+[T182] Alice rolled 3+5
+[T182] Alice -> Go (+£200)
+[T183] Charlie rolled 5+2
+[T183] Charlie -> Piccadilly
+[T184] Brad rolled 4+3
+[T184] Brad -> Bow Street
+[T184] Brad paid £14 rent to Alice
+[T185] Alice rolled 1+1 (double)
+[T185] Alice -> Community Chest
+[T185] Alice CommunityChest: Grand Opera Night. Collect £50 from every player for opening night seats.
+[T185] Alice rolled 4+5
+[T185] Alice -> Pall Mall
+[T186] Charlie rolled 5+1
+[T186] Charlie -> Liverpool St. Station
+[T187] Brad rolled 6+1
+[T187] Brad -> Fleet Street
+[T187] Brad paid £18 rent to Charlie
+[T188] Alice rolled 1+4
+[T188] Alice -> Bow Street
+[T189] Charlie rolled 4+1
+[T189] Charlie -> Go (+£200)
+[T190] Brad rolled 4+1
+[T190] Brad -> Water Works
+[T190] Brad paid £50 rent to Alice
+[T191] Alice rolled 2+6
+[T191] Alice -> Trafalgar Square
+[T192] Charlie rolled 5+5 (double)
+[T192] Charlie -> Jail / Just Visiting
+[T192] Charlie rolled 4+6
+[T192] Charlie -> Free Parking
+[T193] Brad rolled 1+6
+[T193] Brad -> Liverpool St. Station
+[T193] Brad paid £50 rent to Charlie
+[T194] Alice rolled 5+4
+[T194] Alice -> Community Chest
+[T194] Alice CommunityChest: Bank error in your favour. Collect £200.
+[T195] Charlie rolled 1+3
+[T195] Charlie -> Trafalgar Square
+[T195] Charlie paid £20 rent to Alice
+[T196] Brad rolled 1+3
+[T196] Brad -> Mayfair
+[T197] Alice rolled 1+2
+[T197] Alice -> Chance
+[T197] Alice Chance: Make general repairs on all your property: £25 per house, £100 per hotel.
+[T198] Charlie rolled 3+6
+[T198] Charlie -> Community Chest
+[T198] Charlie CommunityChest: You are assessed for street repairs: £40 per house, £115 per hotel.
+[T199] Brad rolled 5+2
+[T199] Brad -> The Angel Islington (+£200)
+[T200] Alice rolled 4+3
+[T200] Alice -> Whitechapel Road (+£200)
+[T201] Charlie rolled 6+6 (double)
+[T201] Charlie -> King's Cross Station (+£200)
+[T201] Charlie paid £50 rent to Alice
+[T201] Charlie rolled 4+2
+[T201] Charlie -> Pall Mall
+[T201] Charlie paid £10 rent to Alice
+[T202] Brad rolled 5+4
+[T202] Brad -> Marylebone Station
+[T202] Brad paid £50 rent to Charlie
+[T203] Alice rolled 5+3
+[T203] Alice -> Pall Mall
+[T204] Charlie rolled 3+6
+[T204] Charlie -> Free Parking
+[T205] Brad rolled 5+3
+[T205] Brad -> Fleet Street
+[T205] Brad paid £18 rent to Charlie
+[T206] Alice rolled 3+6
+[T206] Alice -> Free Parking
+[T207] Charlie rolled 5+1
+[T207] Charlie -> Leicester Square
+[T207] Charlie paid £22 rent to Brad
+[T208] Brad rolled 6+1
+[T208] Brad -> Go To Jail
+[T208] Brad sent to Jail!
+[T209] Alice rolled 6+1
+[T209] Alice -> Coventry Street
+[T210] Charlie rolled 5+2
+[T210] Charlie -> Community Chest
+[T210] Charlie CommunityChest: Advance to Go (Collect £200).
+[T210] Charlie -> Go (+£200)
+[T211] Brad rolled 5+1
+[T212] Alice rolled 4+5
+[T212] Alice -> Chance
+[T212] Alice Chance: Advance to Trafalgar Square. If you pass Go, collect £200.
+[T212] Alice -> Trafalgar Square (+£200)
+[T213] Charlie rolled 5+2
+[T213] Charlie -> Chance
+[T213] Charlie Chance: Advance to Mayfair.
+[T213] Charlie -> Mayfair
+[T213] Charlie paid £50 rent to Brad
+[T214] Brad rolled 5+5 (double)
+[T214] Brad left Jail (Rolled a double)
+[T214] Brad -> Free Parking
+[T215] Alice rolled 4+1
+[T215] Alice -> Piccadilly
+[T215] Alice paid £24 rent to Charlie
+[T216] Charlie rolled 1+5
+[T216] Charlie -> King's Cross Station (+£200)
+[T216] Charlie paid £50 rent to Alice
+[T217] Brad rolled 5+6
+[T217] Brad -> Regent Street
+[T217] Brad paid £26 rent to Charlie
+[T218] Alice rolled 5+1
+[T218] Alice -> Liverpool St. Station
+[T218] Alice paid £50 rent to Charlie
+[T219] Charlie rolled 2+6
+[T219] Charlie -> Whitehall
+[T219] Charlie paid £10 rent to Brad
+[T220] Brad rolled 1+6
+[T220] Brad -> Super Tax
+[T220] Brad paid £100 (Super Tax)
+[T221] Alice rolled 4+5
+[T221] Alice -> Income Tax (+£200)
+[T221] Alice paid £200 (Income Tax)
+[T222] Charlie rolled 3+2
+[T222] Charlie -> Marlborough Street
+[T222] Charlie paid £14 rent to Brad
+[T223] Brad rolled 1+2
+[T223] Brad -> Old Kent Road (+£200)
+[T224] Alice rolled 3+3 (double)
+[T224] Alice -> Jail / Just Visiting
+[T224] Alice rolled 2+6
+[T224] Alice -> Marlborough Street
+[T224] Alice paid £14 rent to Brad
+[T225] Charlie rolled 5+4
+[T225] Charlie -> Coventry Street
+[T225] Charlie paid £22 rent to Alice
+[T226] Brad rolled 2+6
+[T226] Brad -> Pentonville Road
+[T226] Brad paid £8 rent to Charlie
+[T227] Alice rolled 4+3
+[T227] Alice -> Fenchurch St. Station
+[T228] Charlie rolled 1+6
+[T228] Charlie -> Bond Street
+[T228] Charlie paid £28 rent to Alice
+[T229] Brad rolled 3+5
+[T229] Brad -> Community Chest
+[T229] Brad CommunityChest: Hospital fees. Pay £100.
+[T230] Alice rolled 2+1
+[T230] Alice -> Water Works
+[T231] Charlie rolled 1+5
+[T231] Charlie -> Go (+£200)
+[T232] Brad rolled 1+6
+[T232] Brad -> Trafalgar Square
+[T232] Brad paid £20 rent to Alice
+[T233] Alice rolled 1+4
+[T233] Alice -> Community Chest
+[T233] Alice CommunityChest: Receive interest on 7% preference shares: £25.
+[T234] Charlie rolled 1+3
+[T234] Charlie -> Income Tax
+[T234] Charlie paid £200 (Income Tax)
+[T235] Brad rolled 6+1
+[T235] Brad -> Regent Street
+[T235] Brad paid £26 rent to Charlie
+[T236] Alice rolled 2+3
+[T236] Alice -> Super Tax
+[T236] Alice paid £100 (Super Tax)
+[T237] Charlie rolled 4+6
+[T237] Charlie -> Northumberland Avenue
+[T237] Charlie paid £12 rent to Brad
+[T238] Brad rolled 3+3 (double)
+[T238] Brad -> Park Lane
+[T238] Brad paid £35 rent to Charlie
+[T238] Brad rolled 5+6
+[T238] Brad -> Euston Road (+£200)
+[T238] Brad paid £6 rent to Charlie
+[T239] Alice rolled 3+3 (double)
+[T239] Alice -> Income Tax (+£200)
+[T239] Alice paid £200 (Income Tax)
+[T239] Alice rolled 6+1
+[T239] Alice -> Pall Mall
+[T240] Charlie rolled 1+5
+[T240] Charlie -> Free Parking
+[T241] Brad rolled 6+1
+[T241] Brad -> Marylebone Station
+[T241] Brad paid £50 rent to Charlie
+[T242] Alice rolled 1+5
+[T242] Alice -> Community Chest
+[T242] Alice CommunityChest: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T242] Alice sent to Jail!
+[T243] Charlie rolled 2+2 (double)
+[T243] Charlie -> Trafalgar Square
+[T243] Charlie paid £20 rent to Alice
+[T243] Charlie rolled 6+6 (double)
+[T243] Charlie -> Chance
+[T243] Charlie Chance: Drunk in charge fine £20.
+[T243] Charlie rolled 3+1
+[T243] Charlie -> Go (+£200)
+[T244] Brad rolled 3+1
+[T244] Brad -> Vine Street
+[T245] Alice left Jail (Used Get Out of Jail Free card)
+[T245] Alice rolled 5+1
+[T245] Alice -> Bow Street
+[T246] Charlie rolled 4+4 (double)
+[T246] Charlie -> Euston Road
+[T246] Charlie rolled 6+2
+[T246] Charlie -> Bow Street
+[T246] Charlie paid £14 rent to Alice
+[T247] Brad rolled 5+6
+[T247] Brad -> Go To Jail
+[T247] Brad sent to Jail!
+[T248] Alice rolled 6+5
+[T248] Alice -> Coventry Street
+[T249] Charlie rolled 2+2 (double)
+[T249] Charlie -> Free Parking
+[T249] Charlie rolled 2+1
+[T249] Charlie -> Fleet Street
+[T250] Brad rolled 1+4
+[T251] Alice rolled 3+4
+[T251] Alice -> Bond Street
+[T252] Charlie rolled 6+2
+[T252] Charlie -> Regent Street
+[T253] Brad rolled 1+6
+[T254] Alice rolled 6+6 (double)
+[T254] Alice -> The Angel Islington (+£200)
+[T254] Alice paid £6 rent to Brad
+[T254] Alice rolled 1+3
+[T254] Alice -> Jail / Just Visiting
+[T255] Charlie rolled 5+2
+[T255] Charlie -> Super Tax
+[T255] Charlie paid £100 (Super Tax)
+[T256] Brad rolled 5+2
+[T256] Brad left Jail (Paid £50 after 3 turns)
+[T256] Brad -> Community Chest
+[T256] Brad CommunityChest: Annuity matures. Collect £100.
+[T257] Alice rolled 1+4
+[T257] Alice -> Marylebone Station
+[T257] Alice paid £50 rent to Charlie
+[T258] Charlie rolled 3+6
+[T258] Charlie -> Chance (+£200)
+[T258] Charlie Chance: Advance to Pall Mall. If you pass Go, collect £200.
+[T258] Charlie -> Pall Mall
+[T258] Charlie paid £10 rent to Alice
+[T259] Brad rolled 2+1
+[T259] Brad -> Free Parking
+[T260] Alice rolled 3+5
+[T260] Alice -> Fleet Street
+[T260] Alice paid £18 rent to Charlie
+[T261] Charlie rolled 2+2 (double)
+[T261] Charlie -> Marylebone Station
+[T261] Charlie rolled 4+5
+[T261] Charlie -> Trafalgar Square
+[T261] Charlie paid £20 rent to Alice
+[T262] Brad rolled 2+3
+[T262] Brad -> Fenchurch St. Station
+[T262] Brad paid £50 rent to Alice
+[T263] Alice rolled 2+5
+[T263] Alice -> Go To Jail
+[T263] Alice sent to Jail!
+[T264] Charlie rolled 6+4
+[T264] Charlie -> Bond Street
+[T264] Charlie paid £28 rent to Alice
+[T265] Brad rolled 1+6
+[T265] Brad -> Oxford Street
+[T266] Alice left Jail (Paid £50 fine)
+[T266] Alice rolled 1+3
+[T266] Alice -> Northumberland Avenue
+[T266] Alice paid £12 rent to Brad
+[T267] Charlie rolled 6+3
+[T267] Charlie -> Whitechapel Road (+£200)
+[T267] Charlie paid £4 rent to Alice
+[T268] Brad rolled 4+5
+[T268] Brad -> Old Kent Road (+£200)
+[T269] Alice rolled 5+1
+[T269] Alice -> Free Parking
+[T270] Charlie rolled 1+4
+[T270] Charlie -> Euston Road
+[T271] Brad rolled 4+3
+[T271] Brad -> Euston Road
+[T271] Brad paid £6 rent to Charlie
+[T272] Alice rolled 1+1 (double)
+[T272] Alice -> Chance
+[T272] Alice Chance: Advance to Go (Collect £200).
+[T272] Alice -> Go (+£200)
+[T272] Alice rolled 6+4
+[T272] Alice -> Jail / Just Visiting
+[T273] Charlie rolled 5+2
+[T273] Charlie -> Marylebone Station
+[T274] Brad rolled 4+4 (double)
+[T274] Brad -> Bow Street
+[T274] Brad paid £14 rent to Alice
+[T274] Brad rolled 1+3
+[T274] Brad -> Free Parking
+[T275] Alice rolled 5+3
+[T275] Alice -> Marlborough Street
+[T275] Alice paid £14 rent to Brad
+[T276] Charlie rolled 6+4
+[T276] Charlie -> Fenchurch St. Station
+[T276] Charlie paid £50 rent to Alice
+[T277] Brad rolled 2+1
+[T277] Brad -> Fleet Street
+[T277] Brad paid £18 rent to Charlie
+[T278] Alice rolled 3+2
+[T278] Alice -> Fleet Street
+[T278] Alice paid £18 rent to Charlie
+[T279] Charlie rolled 5+3
+[T279] Charlie -> Community Chest
+[T279] Charlie CommunityChest: You have won second prize in a beauty contest. Collect £10.
+[T280] Brad rolled 1+1 (double)
+[T280] Brad -> Fenchurch St. Station
+[T280] Brad paid £50 rent to Alice
+[T280] Brad rolled 1+5
+[T280] Brad -> Regent Street
+[T280] Brad paid £26 rent to Charlie
+[T281] Alice rolled 6+4
+[T281] Alice -> Community Chest
+[T281] Alice CommunityChest: It is your birthday. Collect £10 from every player.
+[T282] Charlie rolled 6+2
+[T282] Charlie -> Old Kent Road (+£200)
+[T282] Charlie paid £2 rent to Brad
+[T283] Brad rolled 5+3
+[T283] Brad -> Mayfair
+[T284] Alice rolled 4+4 (double)
+[T284] Alice -> Old Kent Road (+£200)
+[T284] Alice paid £2 rent to Brad
+[T284] Alice rolled 3+3 (double)
+[T284] Alice -> Chance
+[T284] Alice Chance: Take a trip to King's Cross Station. If you pass Go, collect £200.
+[T284] Alice -> King's Cross Station (+£200)
+[T284] Alice rolled 2+2 (double)
+[T284] Alice sent to Jail!
+[T285] Charlie rolled 3+2
+[T285] Charlie -> The Angel Islington
+[T285] Charlie paid £6 rent to Brad
+[T286] Brad rolled 1+6
+[T286] Brad -> The Angel Islington (+£200)
+[T287] Alice left Jail (Paid £50 fine)
+[T287] Alice rolled 5+5 (double)
+[T287] Alice -> Free Parking
+[T287] Alice rolled 5+4
+[T287] Alice -> Piccadilly
+[T287] Alice paid £24 rent to Charlie
+[T288] Charlie rolled 4+2
+[T288] Charlie -> Electric Company
+[T288] Charlie paid £60 rent to Alice
+[T289] Brad rolled 4+4 (double)
+[T289] Brad -> Northumberland Avenue
+[T289] Brad rolled 4+2
+[T289] Brad -> Free Parking
+[T290] Alice rolled 2+5
+[T290] Alice -> Chance
+[T290] Alice Chance: Pay school fees of £150.
+[T291] Charlie rolled 2+2 (double)
+[T291] Charlie -> Bow Street
+[T291] Charlie paid £14 rent to Alice
+[T291] Charlie rolled 4+4 (double)
+[T291] Charlie -> Trafalgar Square
+[T291] Charlie paid £20 rent to Alice
+[T291] Charlie rolled 2+5
+[T291] Charlie -> Regent Street
+[T292] Brad rolled 4+3
+[T292] Brad -> Coventry Street
+[T292] Brad paid £22 rent to Alice
+[T293] Alice rolled 6+3
+[T293] Alice -> King's Cross Station (+£200)
+[T294] Charlie rolled 5+3
+[T294] Charlie -> Mayfair
+[T294] Charlie paid £50 rent to Brad
+[T295] Brad rolled 4+5
+[T295] Brad -> Chance
+[T295] Brad Chance: Go back three spaces.
+[T295] Brad -> Community Chest
+[T295] Brad CommunityChest: You inherit £100.
+[T296] Alice rolled 6+1
+[T296] Alice -> Electric Company
+[T297] Charlie rolled 6+1
+[T297] Charlie -> The Angel Islington (+£200)
+[T297] Charlie paid £6 rent to Brad
+[T298] Brad rolled 2+4
+[T298] Brad -> Mayfair
+[T299] Alice rolled 2+1
+[T299] Alice -> Marylebone Station
+[T299] Alice paid £50 rent to Charlie
+[T300] Charlie rolled 4+3
+[T300] Charlie -> Whitehall
+[T300] Charlie paid £10 rent to Brad
+[T301] Brad rolled 1+5
+[T301] Brad -> King's Cross Station (+£200)
+[T301] Brad paid £50 rent to Alice
+[T302] Alice rolled 2+6
+[T302] Alice -> Fleet Street
+[T302] Alice paid £18 rent to Charlie
+[T303] Charlie rolled 4+2
+[T303] Charlie -> Vine Street
+[T303] Charlie paid £16 rent to Brad
+[T304] Brad rolled 4+3
+[T304] Brad -> Electric Company
+[T304] Brad paid £70 rent to Alice
+[T305] Alice rolled 6+5
+[T305] Alice -> Bond Street
+[T306] Charlie rolled 4+5
+[T306] Charlie -> Water Works
+[T306] Charlie paid £90 rent to Alice
+[T307] Brad rolled 1+3
+[T307] Brad -> Bow Street
+[T307] Brad paid £14 rent to Alice
+[T308] Alice rolled 4+2
+[T308] Alice -> Go (+£200)
+[T309] Charlie rolled 1+1 (double)
+[T309] Charlie -> Go To Jail
+[T309] Charlie sent to Jail!
+[T310] Brad rolled 2+5
+[T310] Brad -> Fleet Street
+[T310] Brad paid £18 rent to Charlie
+[T311] Alice rolled 4+5
+[T311] Alice -> Pentonville Road
+[T311] Alice paid £8 rent to Charlie
+[T312] Charlie rolled 4+3
+[T313] Brad rolled 4+5
+[T313] Brad -> Oxford Street
+[T314] Alice rolled 3+2
+[T314] Alice -> Northumberland Avenue
+[T314] Alice paid £12 rent to Brad
+[T315] Charlie rolled 5+2
+[T316] Brad rolled 5+5 (double)
+[T316] Brad -> Community Chest (+£200)
+[T316] Brad CommunityChest: Pay your insurance premium £50.
+[T316] Brad rolled 5+3
+[T316] Brad -> Jail / Just Visiting
+[T317] Alice rolled 1+1 (double)
+[T317] Alice -> Bow Street
+[T317] Alice rolled 4+5
+[T317] Alice -> Fenchurch St. Station
+[T318] Charlie rolled 1+2
+[T318] Charlie left Jail (Paid £50 after 3 turns)
+[T318] Charlie -> Whitehall
+[T318] Charlie paid £10 rent to Brad
+[T319] Brad rolled 4+4 (double)
+[T319] Brad -> Marlborough Street
+[T319] Brad rolled 4+3
+[T319] Brad -> Fenchurch St. Station
+[T319] Brad paid £50 rent to Alice
+[T320] Alice rolled 6+2
+[T320] Alice -> Community Chest
+[T320] Alice CommunityChest: From sale of stock you get £50.
+[T321] Charlie rolled 3+5
+[T321] Charlie -> Strand
+[T322] Brad rolled 1+3
+[T322] Brad -> Piccadilly
+[T322] Brad paid £24 rent to Charlie
+[T323] Alice rolled 5+1
+[T323] Alice -> Mayfair
+[T323] Alice paid £50 rent to Brad
+[T324] Charlie rolled 2+4
+[T324] Charlie -> Coventry Street
+[T324] Charlie paid £22 rent to Alice
+[T325] Brad rolled 1+6
+[T325] Brad -> Chance
+[T325] Brad Chance: Speeding fine £15.
+[T326] Alice rolled 2+6
+[T326] Alice -> Chance (+£200)
+[T326] Alice Chance: Your building loan matures. Receive £150.
+[T327] Charlie rolled 2+5
+[T327] Charlie -> Bond Street
+[T327] Charlie paid £28 rent to Alice
+[T328] Brad rolled 6+5
+[T328] Brad -> Chance (+£200)
+[T328] Brad Chance: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T328] Brad sent to Jail!
+[T329] Alice rolled 2+1
+[T329] Alice -> Jail / Just Visiting
+[T330] Charlie rolled 2+4
+[T330] Charlie -> Go (+£200)
+[T331] Brad rolled 6+4
+[T332] Alice rolled 1+4
+[T332] Alice -> Marylebone Station
+[T332] Alice paid £50 rent to Charlie
+[T333] Charlie rolled 1+5
+[T333] Charlie -> The Angel Islington
+[T333] Charlie paid £6 rent to Brad
+[T334] Brad rolled 3+4
+[T335] Alice rolled 2+2 (double)
+[T335] Alice -> Vine Street
+[T335] Alice paid £16 rent to Brad
+[T335] Alice rolled 4+1
+[T335] Alice -> Trafalgar Square
+[T336] Charlie rolled 6+4
+[T336] Charlie -> Bow Street
+[T336] Charlie paid £14 rent to Alice
+[T337] Brad rolled 6+1
+[T337] Brad left Jail (Paid £50 after 3 turns)
+[T337] Brad -> Community Chest
+[T337] Brad CommunityChest: Income tax refund. Collect £20.
+[T338] Alice rolled 5+3
+[T338] Alice -> Oxford Street
+[T338] Alice paid £26 rent to Brad
+[T339] Charlie rolled 2+1
+[T339] Charlie -> Vine Street
+[T339] Charlie paid £16 rent to Brad
+[T340] Brad rolled 6+1
+[T340] Brad -> Trafalgar Square
+[T340] Brad paid £20 rent to Alice
+[T341] Alice rolled 2+2 (double)
+[T341] Alice -> Chance
+[T341] Alice Chance: You have won a crossword competition. Collect £100.
+[T341] Alice rolled 1+4
+[T341] Alice -> Old Kent Road (+£200)
+[T341] Alice paid £2 rent to Brad
+[T342] Charlie rolled 1+5
+[T342] Charlie -> Fenchurch St. Station
+[T342] Charlie paid £50 rent to Alice
+[T343] Brad rolled 4+3
+[T343] Brad -> Regent Street
+[T343] Brad paid £26 rent to Charlie
+[T344] Alice rolled 5+6
+[T344] Alice -> Electric Company
+[T345] Charlie rolled 3+1
+[T345] Charlie -> Piccadilly
+[T346] Brad rolled 5+3
+[T346] Brad -> Mayfair
+[T347] Alice rolled 5+4
+[T347] Alice -> Strand
+[T347] Alice paid £18 rent to Charlie
+[T348] Charlie rolled 3+5
+[T348] Charlie -> Park Lane
+[T349] Brad rolled 5+2
+[T349] Brad -> The Angel Islington (+£200)
+[T350] Alice rolled 2+1
+[T350] Alice -> Trafalgar Square
+[T351] Charlie rolled 2+5
+[T351] Charlie -> Income Tax (+£200)
+[T351] Charlie paid £200 (Income Tax)
+[T352] Brad rolled 2+1
+[T352] Brad -> Pentonville Road
+[T352] Brad paid £8 rent to Charlie
+[T353] Alice rolled 6+6 (double)
+[T353] Alice -> Chance
+[T353] Alice Chance: You have been elected Chairman of the Board. Pay each player £50.
+[T353] Alice rolled 3+6
+[T353] Alice -> King's Cross Station (+£200)
+[T354] Charlie rolled 5+1
+[T354] Charlie -> Jail / Just Visiting
+[T355] Brad rolled 2+6
+[T355] Brad -> Community Chest
+[T355] Brad CommunityChest: Doctor's fee. Pay £50.
+[T356] Alice rolled 2+5
+[T356] Alice -> Electric Company
+[T357] Charlie rolled 2+1
+[T357] Charlie -> Whitehall
+[T357] Charlie paid £10 rent to Brad
+[T358] Brad rolled 4+5
+[T358] Brad -> Leicester Square
+[T359] Alice rolled 4+3
+[T359] Alice -> Vine Street
+[T359] Alice paid £16 rent to Brad
+[T360] Charlie rolled 2+5
+[T360] Charlie -> Free Parking
+[T361] Brad rolled 2+5
+[T361] Brad -> Community Chest
+[T361] Brad CommunityChest: Grand Opera Night. Collect £50 from every player for opening night seats.
+[T362] Alice rolled 3+2
+[T362] Alice -> Trafalgar Square
+[T363] Charlie rolled 3+2
+[T363] Charlie -> Fenchurch St. Station
+[T363] Charlie paid £50 rent to Alice
+[T364] Brad rolled 2+6
+[T364] Brad -> Old Kent Road (+£200)
+[T365] Alice rolled 2+2 (double)
+[T365] Alice -> Water Works
+[T365] Alice rolled 3+1
+[T365] Alice -> Oxford Street
+[T365] Alice paid £26 rent to Brad
+[T366] Charlie rolled 2+2 (double)
+[T366] Charlie -> Piccadilly
+[T366] Charlie rolled 1+4
+[T366] Charlie -> Bond Street
+[T366] Charlie paid £28 rent to Alice
+[T367] Brad rolled 6+6 (double)
+[T367] Brad -> Whitehall
+[T367] Brad rolled 2+2 (double)
+[T367] Brad -> Community Chest
+[T367] Brad CommunityChest: Bank error in your favour. Collect £200.
+[T367] Brad rolled 1+5
+[T367] Brad -> Fleet Street
+[T367] Brad paid £18 rent to Charlie
+[T368] Alice rolled 1+2
+[T368] Alice -> Liverpool St. Station
+[T368] Alice paid £50 rent to Charlie
+[T369] Charlie rolled 6+2
+[T369] Charlie -> Community Chest (+£200)
+[T369] Charlie CommunityChest: You are assessed for street repairs: £40 per house, £115 per hotel.
+[T370] Brad rolled 6+3
+[T370] Brad -> Oxford Street
+[T371] Alice rolled 4+3
+[T371] Alice -> Community Chest (+£200)
+[T371] Alice CommunityChest: Advance to Go (Collect £200).
+[T371] Alice -> Go (+£200)
+[T372] Charlie rolled 3+5
+[T372] Charlie -> Jail / Just Visiting
+[T373] Brad rolled 6+5
+[T373] Brad -> Whitechapel Road (+£200)
+[T373] Brad paid £4 rent to Alice
+[T374] Alice rolled 2+2 (double)
+[T374] Alice -> Income Tax
+[T374] Alice paid £200 (Income Tax)
+[T374] Alice rolled 6+1
+[T374] Alice -> Pall Mall
+[T375] Charlie rolled 3+4
+[T375] Charlie -> Community Chest
+[T375] Charlie CommunityChest: Hospital fees. Pay £100.
+[T376] Brad rolled 2+1
+[T376] Brad -> The Angel Islington
+[T377] Alice rolled 4+4 (double)
+[T377] Alice -> Vine Street
+[T377] Alice paid £16 rent to Brad
+[T377] Alice rolled 5+4
+[T377] Alice -> Water Works
+[T378] Charlie rolled 5+3
+[T378] Charlie -> Fenchurch St. Station
+[T378] Charlie paid £50 rent to Alice
+[T379] Brad rolled 6+6 (double)
+[T379] Brad -> Marlborough Street
+[T379] Brad rolled 1+3
+[T379] Brad -> Chance
+[T379] Brad Chance: Bank pays you dividend of £50.
+[T380] Alice rolled 3+4
+[T380] Alice -> Liverpool St. Station
+[T380] Alice paid £50 rent to Charlie
+[T381] Charlie rolled 1+1 (double)
+[T381] Charlie -> Coventry Street
+[T381] Charlie paid £22 rent to Alice
+[T381] Charlie rolled 5+4
+[T381] Charlie -> Chance
+[T381] Charlie Chance: Make general repairs on all your property: £25 per house, £100 per hotel.
+[T382] Brad rolled 5+6
+[T382] Brad -> Community Chest
+[T382] Brad CommunityChest: Receive interest on 7% preference shares: £25.
+[T383] Alice rolled 3+4
+[T383] Alice -> Community Chest (+£200)
+[T383] Alice CommunityChest: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T383] Alice sent to Jail!
+[T384] Charlie rolled 2+3
+[T384] Charlie -> Old Kent Road (+£200)
+[T384] Charlie paid £2 rent to Brad
+[T385] Brad rolled 6+2
+[T385] Brad -> Old Kent Road (+£200)
+[T386] Alice left Jail (Paid £50 fine)
+[T386] Alice rolled 2+5
+[T386] Alice -> Community Chest
+[T386] Alice CommunityChest: Annuity matures. Collect £100.
+[T387] Charlie rolled 6+6 (double)
+[T387] Charlie -> Whitehall
+[T387] Charlie paid £10 rent to Brad
+[T387] Charlie rolled 2+3
+[T387] Charlie -> Marlborough Street
+[T387] Charlie paid £14 rent to Brad
+[T388] Brad rolled 3+3 (double)
+[T388] Brad -> Chance
+[T388] Brad Chance: Advance to Trafalgar Square. If you pass Go, collect £200.
+[T388] Brad -> Trafalgar Square
+[T388] Brad paid £20 rent to Alice
+[T388] Brad rolled 2+3
+[T388] Brad -> Piccadilly
+[T388] Brad paid £24 rent to Charlie
+[T389] Alice rolled 6+3
+[T389] Alice -> Leicester Square
+[T389] Alice paid £22 rent to Brad
+[T390] Charlie rolled 5+3
+[T390] Charlie -> Leicester Square
+[T390] Charlie paid £22 rent to Brad
+[T391] Brad rolled 6+2
+[T391] Brad -> Park Lane
+[T391] Brad paid £35 rent to Charlie
+[T392] Alice rolled 5+4
+[T392] Alice -> Liverpool St. Station
+[T392] Alice paid £50 rent to Charlie
+[T393] Charlie rolled 3+1
+[T393] Charlie -> Go To Jail
+[T393] Charlie sent to Jail!
+[T394] Brad rolled 6+3
+[T394] Brad -> The Angel Islington (+£200)
+[T395] Alice rolled 5+6
+[T395] Alice -> The Angel Islington (+£200)
+[T395] Alice paid £6 rent to Brad
+[T396] Charlie rolled 4+2
+[T397] Brad rolled 3+1
+[T397] Brad -> Jail / Just Visiting
+[T398] Alice rolled 6+4
+[T398] Alice -> Bow Street
+[T399] Charlie rolled 6+3
+[T400] Brad rolled 5+1
+[T400] Brad -> Bow Street
+[T400] Brad paid £14 rent to Alice
+[T401] Alice rolled 6+4
+[T401] Alice -> Leicester Square
+[T401] Alice paid £22 rent to Brad
+[T402] Charlie rolled 3+5
+[T402] Charlie left Jail (Paid £50 after 3 turns)
+[T402] Charlie -> Marlborough Street
+[T402] Charlie paid £14 rent to Brad
+[T403] Brad rolled 3+1
+[T403] Brad -> Free Parking
+[T404] Alice rolled 5+6
+[T404] Alice -> Park Lane
+[T404] Alice paid £35 rent to Charlie
+[T405] Charlie rolled 4+3
+[T405] Charlie -> Fenchurch St. Station
+[T405] Charlie paid £50 rent to Alice
+[T406] Brad rolled 3+5
+[T406] Brad -> Water Works
+[T406] Brad paid £80 rent to Alice
+[T407] Alice rolled 3+1
+[T407] Alice -> Old Kent Road (+£200)
+[T407] Alice paid £2 rent to Brad
+[T408] Charlie rolled 6+4
+[T408] Charlie -> Liverpool St. Station
+[T409] Brad rolled 4+4 (double)
+[T409] Brad -> Chance
+[T409] Brad Chance: Advance to Mayfair.
+[T409] Brad -> Mayfair
+[T409] Brad rolled 5+1
+[T409] Brad -> King's Cross Station (+£200)
+[T409] Brad paid £50 rent to Alice
+[T410] Alice rolled 2+4
+[T410] Alice -> Chance
+[T410] Alice Chance: Drunk in charge fine £20.
+[T411] Charlie rolled 3+1
+[T411] Charlie -> Mayfair
+[T411] Charlie paid £50 rent to Brad
+[T412] Brad rolled 4+6
+[T412] Brad -> Marylebone Station
+[T412] Brad paid £50 rent to Charlie
+[T413] Alice rolled 3+3 (double)
+[T413] Alice -> Whitehall
+[T413] Alice paid £10 rent to Brad
+[T413] Alice rolled 3+1
+[T413] Alice -> Community Chest
+[T413] Alice CommunityChest: You have won second prize in a beauty contest. Collect £10.
+[T414] Charlie rolled 2+4
+[T414] Charlie -> King's Cross Station (+£200)
+[T414] Charlie paid £50 rent to Alice
+[T415] Brad rolled 4+6
+[T415] Brad -> Fenchurch St. Station
+[T415] Brad paid £50 rent to Alice
+[T416] Alice rolled 3+2
+[T416] Alice -> Chance
+[T416] Alice Chance: Advance to Pall Mall. If you pass Go, collect £200.
+[T416] Alice -> Pall Mall (+£200)
+[T417] Charlie rolled 2+3
+[T417] Charlie -> Jail / Just Visiting
+[T418] Alice rejected trade from Brad
+[T418] Brad rolled 4+5
+[T418] Brad -> Bond Street
+[T418] Brad paid £28 rent to Alice
+[T419] Alice rolled 1+6
+[T419] Alice -> Marlborough Street
+[T419] Alice paid £14 rent to Brad
+[T420] Charlie rolled 5+1
+[T420] Charlie -> Bow Street
+[T420] Charlie paid £14 rent to Alice
+[T421] Brad rolled 6+4
+[T421] Brad -> Income Tax (+£200)
+[T421] Brad paid £200 (Income Tax)
+[T422] Alice rolled 5+3
+[T422] Alice -> Leicester Square
+[T422] Alice paid £22 rent to Brad
+[T423] Charlie rolled 4+2
+[T423] Charlie -> Chance
+[T423] Charlie Chance: Advance to Go (Collect £200).
+[T423] Charlie -> Go (+£200)
+[T424] Brad rolled 6+6 (double)
+[T424] Brad -> Bow Street
+[T424] Brad paid £14 rent to Alice
+[T424] Brad rolled 4+3
+[T424] Brad -> Fleet Street
+[T424] Brad paid £18 rent to Charlie
+[T425] Alice rolled 1+4
+[T425] Alice -> Regent Street
+[T425] Alice paid £26 rent to Charlie
+[T426] Charlie rolled 6+4
+[T426] Charlie -> Jail / Just Visiting
+[T427] Brad rolled 2+3
+[T427] Brad -> Water Works
+[T427] Brad paid £50 rent to Alice
+[T428] Alice rolled 5+1
+[T428] Alice -> Park Lane
+[T428] Alice paid £35 rent to Charlie
+[T429] Charlie rolled 6+3
+[T429] Charlie -> Vine Street
+[T429] Charlie paid £16 rent to Brad
+[T430] Brad rolled 3+2
+[T430] Brad -> Community Chest
+[T430] Brad CommunityChest: It is your birthday. Collect £10 from every player.
+[T431] Alice rolled 4+5
+[T431] Alice -> The Angel Islington (+£200)
+[T431] Alice paid £6 rent to Brad
+[T432] Charlie rolled 1+3
+[T432] Charlie -> Fleet Street
+[T433] Brad rolled 4+1
+[T433] Brad -> Super Tax
+[T433] Brad paid £100 (Super Tax)
+[T434] Alice rolled 6+5
+[T434] Alice -> Community Chest
+[T434] Alice CommunityChest: You inherit £100.
+[T435] Charlie rolled 3+4
+[T435] Charlie -> Go To Jail
+[T435] Charlie sent to Jail!
+[T436] Brad rolled 2+3
+[T436] Brad -> Whitechapel Road (+£200)
+[T436] Brad paid £4 rent to Alice
+[T437] Alice rolled 6+6 (double)
+[T437] Alice -> Piccadilly
+[T437] Alice paid £24 rent to Charlie
+[T437] Alice rolled 5+3
+[T437] Alice -> Park Lane
+[T437] Alice paid £35 rent to Charlie
+[T438] Charlie rolled 6+4
+[T439] Brad rolled 5+2
+[T439] Brad -> Jail / Just Visiting
+[T440] Alice rolled 5+4
+[T440] Alice -> The Angel Islington (+£200)
+[T440] Alice paid £6 rent to Brad
+[T441] Charlie rolled 2+3
+[T442] Brad rolled 2+2 (double)
+[T442] Brad -> Northumberland Avenue
+[T442] Brad rolled 4+5
+[T442] Brad -> Fleet Street
+[T442] Brad paid £18 rent to Charlie
+[T443] Alice rolled 5+6
+[T443] Alice -> Community Chest
+[T443] Alice CommunityChest: Pay your insurance premium £50.
+[T444] Charlie rolled 2+4
+[T444] Charlie left Jail (Paid £50 after 3 turns)
+[T444] Charlie -> Bow Street
+[T444] Charlie paid £14 rent to Alice
+[T445] Brad rolled 3+5
+[T445] Brad -> Regent Street
+[T445] Brad paid £26 rent to Charlie
+[T446] Alice rolled 1+6
+[T446] Alice -> Trafalgar Square
+[T447] Charlie rolled 3+5
+[T447] Charlie -> Trafalgar Square
+[T447] Charlie paid £20 rent to Alice
+[T448] Brad rolled 1+3
+[T448] Brad -> Liverpool St. Station
+[T448] Brad paid £50 rent to Charlie
+[T449] Alice rolled 2+6
+[T449] Alice -> Oxford Street
+[T449] Alice paid £26 rent to Brad
+[T450] Charlie rolled 2+4
+[T450] Charlie -> Go To Jail
+[T450] Charlie sent to Jail!
+[T451] Brad rolled 3+6
+[T451] Brad -> Income Tax (+£200)
+[T451] Brad paid £200 (Income Tax)
+[T452] Alice rolled 3+3 (double)
+[T452] Alice -> Super Tax
+[T452] Alice paid £100 (Super Tax)
+[T452] Alice rolled 4+4 (double)
+[T452] Alice -> The Angel Islington (+£200)
+[T452] Alice paid £6 rent to Brad
+[T452] Alice rolled 5+5 (double)
+[T452] Alice sent to Jail!
+[T453] Charlie rolled 4+5
+[T454] Brad rolled 3+4
+[T454] Brad -> Pall Mall
+[T454] Brad paid £10 rent to Alice
+[T455] Alice left Jail (Paid £50 fine)
+[T455] Alice rolled 3+1
+[T455] Alice -> Northumberland Avenue
+[T455] Alice paid £12 rent to Brad
+[T456] Charlie rolled 1+5
+[T457] Brad rolled 3+3 (double)
+[T457] Brad -> Community Chest
+[T457] Brad CommunityChest: From sale of stock you get £50.
+[T457] Brad rolled 3+6
+[T457] Brad -> Leicester Square
+[T458] Alice rolled 2+2 (double)
+[T458] Alice -> Marlborough Street
+[T458] Alice paid £14 rent to Brad
+[T458] Alice rolled 3+5
+[T458] Alice -> Leicester Square
+[T458] Alice paid £22 rent to Brad
+[T459] Charlie rolled 1+1 (double)
+[T459] Charlie left Jail (Rolled a double)
+[T459] Charlie -> Electric Company
+[T459] Charlie paid £20 rent to Alice
+[T460] Brad rolled 1+6
+[T460] Brad -> Community Chest
+[T460] Brad CommunityChest: Income tax refund. Collect £20.
+[T461] Alice rolled 4+5
+[T461] Alice -> Liverpool St. Station
+[T461] Alice paid £50 rent to Charlie
+[T462] Charlie rolled 5+5 (double)
+[T462] Charlie -> Chance
+[T462] Charlie Chance: Take a trip to King's Cross Station. If you pass Go, collect £200.
+[T462] Charlie -> King's Cross Station (+£200)
+[T462] Charlie paid £50 rent to Alice
+[T462] Charlie rolled 3+3 (double)
+[T462] Charlie -> Pall Mall
+[T462] Charlie paid £10 rent to Alice
+[T462] Charlie rolled 3+3 (double)
+[T462] Charlie sent to Jail!
+[T463] Brad rolled 3+2
+[T463] Brad -> Super Tax
+[T463] Brad paid £100 (Super Tax)
+[T464] Alice rolled 6+5
+[T464] Alice -> The Angel Islington (+£200)
+[T464] Alice paid £6 rent to Brad
+[T465] Charlie rolled 3+5
+[T466] Brad rolled 4+3
+[T466] Brad -> King's Cross Station (+£200)
+[T466] Brad paid £50 rent to Alice
+[T467] Alice rolled 2+5
+[T467] Alice -> Whitehall
+[T467] Alice paid £10 rent to Brad
+[T468] Charlie rolled 3+2
+[T469] Brad rolled 4+2
+[T469] Brad -> Pall Mall
+[T469] Brad paid £10 rent to Alice
+[T470] Alice rolled 5+3
+[T470] Alice -> Strand
+[T470] Alice paid £18 rent to Charlie
+[T471] Charlie rolled 2+1
+[T471] Charlie left Jail (Paid £50 after 3 turns)
+[T471] Charlie -> Whitehall
+[T471] Charlie paid £10 rent to Brad
+[T472] Brad rolled 3+4
+[T472] Brad -> Marlborough Street
+[T473] Alice rolled 5+4
+[T473] Alice -> Go To Jail
+[T473] Alice sent to Jail!
+[T474] Charlie rolled 5+5 (double)
+[T474] Charlie -> Fleet Street
+[T474] Charlie rolled 6+1
+[T474] Charlie -> Go To Jail
+[T474] Charlie sent to Jail!
+[T475] Brad rolled 5+2
+[T475] Brad -> Fenchurch St. Station
+[T475] Brad paid £50 rent to Alice
+[T476] Alice left Jail (Paid £50 fine)
+[T476] Alice rolled 3+3 (double)
+[T476] Alice -> Bow Street
+[T476] Alice rolled 1+2
+[T476] Alice -> Vine Street
+[T476] Alice paid £16 rent to Brad
+[T477] Charlie rolled 6+3
+[T478] Brad rolled 4+6
+[T478] Brad -> Liverpool St. Station
+[T478] Brad paid £50 rent to Charlie
+[T479] Alice rolled 4+5
+[T479] Alice -> Water Works
+[T480] Charlie rolled 5+1
+[T481] Brad rolled 5+6
+[T481] Brad -> The Angel Islington (+£200)
+[T482] Alice rolled 5+5 (double)
+[T482] Alice -> Super Tax
+[T482] Alice paid £100 (Super Tax)
+[T482] Alice rolled 6+4
+[T482] Alice -> Euston Road (+£200)
+[T482] Alice paid £6 rent to Charlie
+[T483] Charlie rolled 2+1
+[T483] Charlie left Jail (Paid £50 after 3 turns)
+[T483] Charlie -> Whitehall
+[T483] Charlie paid £10 rent to Brad
+[T484] Brad rolled 5+6
+[T484] Brad -> Community Chest
+[T484] Brad CommunityChest: Doctor's fee. Pay £50.
+[T485] Alice rolled 5+6
+[T485] Alice -> Vine Street
+[T485] Alice paid £16 rent to Brad
+[T486] Charlie rolled 1+5
+[T486] Charlie -> Vine Street
+[T486] Charlie paid £16 rent to Brad
+[T487] Brad rolled 2+1
+[T487] Brad -> Free Parking
+[T488] Alice rolled 1+4
+[T488] Alice -> Trafalgar Square
+[T489] Charlie rolled 5+4
+[T489] Charlie -> Water Works
+[T489] Charlie paid £90 rent to Alice
+[T490] Brad rolled 5+1
+[T490] Brad -> Leicester Square
+[T491] Alice rolled 3+2
+[T491] Alice -> Piccadilly
+[T491] Alice paid £24 rent to Charlie
+[T492] Charlie rolled 1+2
+[T492] Charlie -> Regent Street
+[T493] Brad rolled 4+1
+[T493] Brad -> Regent Street
+[T493] Brad paid £26 rent to Charlie
+[T494] Alice rolled 3+6
+[T494] Alice -> Super Tax
+[T494] Alice paid £100 (Super Tax)
+[T495] Charlie rolled 3+2
+[T495] Charlie -> Chance
+[T495] Charlie Chance: Pay school fees of £150.
+[T496] Brad rolled 3+1
+[T496] Brad -> Liverpool St. Station
+[T496] Brad paid £50 rent to Charlie
+[T497] Alice rolled 6+1
+[T497] Alice -> King's Cross Station (+£200)
+[T498] Charlie rolled 4+4 (double)
+[T498] Charlie -> Income Tax (+£200)
+[T498] Charlie paid £200 (Income Tax)
+[T498] Charlie rolled 2+5
+[T498] Charlie -> Pall Mall
+[T498] Charlie paid £10 rent to Alice
+[T499] Brad rolled 6+5
+[T499] Brad -> The Angel Islington (+£200)
+[T500] Alice rolled 1+6
+[T500] Alice -> Electric Company
+[T501] Charlie rolled 3+5
+[T501] Charlie -> Vine Street
+[T501] Charlie paid £16 rent to Brad
+[T502] Brad rolled 3+2
+[T502] Brad -> Pall Mall
+[T502] Brad paid £10 rent to Alice
+[T503] Alice rolled 6+5
+[T503] Alice -> Fleet Street
+[T503] Alice paid £18 rent to Charlie
+[T504] Charlie rolled 2+5
+[T504] Charlie -> Leicester Square
+[T504] Charlie paid £22 rent to Brad
+[T505] Brad rolled 5+2
+[T505] Brad -> Marlborough Street
+[T506] Alice rolled 6+5
+[T506] Alice -> Bond Street
+[T507] Charlie rolled 5+5 (double)
+[T507] Charlie -> Chance
+[T507] Charlie Chance: Go back three spaces.
+[T507] Charlie -> Community Chest
+[T507] Charlie CommunityChest: Grand Opera Night. Collect £50 from every player for opening night seats.
+[T507] Charlie rolled 4+5
+[T507] Charlie -> Community Chest (+£200)
+[T507] Charlie CommunityChest: Bank error in your favour. Collect £200.
+[T508] Brad rolled 6+2
+[T508] Brad -> Leicester Square
+[T509] Alice rolled 2+4
+[T509] Alice -> Go (+£200)
+[T510] Charlie rolled 5+1
+[T510] Charlie -> Euston Road
+[T511] Brad rolled 2+6
+[T511] Brad -> Bond Street
+[T511] Brad paid £28 rent to Alice
+[T512] Alice rolled 6+2
+[T512] Alice -> Euston Road
+[T512] Alice paid £6 rent to Charlie
+[T513] Charlie rolled 2+4
+[T513] Charlie -> Northumberland Avenue
+[T513] Charlie paid £12 rent to Brad
+[T514] Brad rolled 2+5
+[T514] Brad -> Old Kent Road (+£200)
+[T515] Alice rolled 5+6
+[T515] Alice -> Vine Street
+[T515] Alice paid £16 rent to Brad
+[T516] Charlie rolled 5+6
+[T516] Charlie -> Fenchurch St. Station
+[T516] Charlie paid £50 rent to Alice
+[T517] Brad rolled 1+1 (double)
+[T517] Brad -> Whitechapel Road
+[T517] Brad paid £4 rent to Alice
+[T517] Brad rolled 3+1
+[T517] Brad -> Chance
+[T517] Brad Chance: Speeding fine £15.
+[T518] Alice rolled 6+6 (double)
+[T518] Alice -> Regent Street
+[T518] Alice paid £26 rent to Charlie
+[T518] Alice rolled 5+2
+[T518] Alice -> Super Tax
+[T518] Alice paid £100 (Super Tax)
+[T519] Charlie rolled 2+6
+[T519] Charlie -> Community Chest
+[T519] Charlie CommunityChest: You are assessed for street repairs: £40 per house, £115 per hotel.
+[T520] Brad rolled 3+5
+[T520] Brad -> Marylebone Station
+[T520] Brad paid £50 rent to Charlie
+[T521] Alice rolled 2+2 (double)
+[T521] Alice -> Community Chest (+£200)
+[T521] Alice CommunityChest: Advance to Go (Collect £200).
+[T521] Alice -> Go (+£200)
+[T521] Alice rolled 3+6
+[T521] Alice -> Pentonville Road
+[T521] Alice paid £8 rent to Charlie
+[T522] Charlie rolled 2+2 (double)
+[T522] Charlie -> Park Lane
+[T522] Charlie rolled 4+4 (double)
+[T522] Charlie -> King's Cross Station (+£200)
+[T522] Charlie paid £50 rent to Alice
+[T522] Charlie rolled 6+4
+[T522] Charlie -> Marylebone Station
+[T523] Brad rolled 2+6
+[T523] Brad -> Fleet Street
+[T523] Brad paid £18 rent to Charlie
+[T524] Alice rolled 3+5
+[T524] Alice -> Community Chest
+[T524] Alice CommunityChest: Hospital fees. Pay £100.
+[T525] Charlie rolled 6+1
+[T525] Charlie -> Chance
+[T525] Charlie Chance: Your building loan matures. Receive £150.
+[T526] Brad rolled 6+3
+[T526] Brad -> Oxford Street
+[T527] Alice rolled 6+2
+[T527] Alice -> Fenchurch St. Station
+[T528] Charlie rolled 1+6
+[T528] Charlie -> Piccadilly
+[T529] Brad rolled 4+2
+[T529] Brad -> Super Tax
+[T529] Brad paid £100 (Super Tax)
+[T530] Alice rolled 5+5 (double)
+[T530] Alice -> Liverpool St. Station
+[T530] Alice paid £50 rent to Charlie
+[T530] Alice rolled 6+1
+[T530] Alice -> Community Chest (+£200)
+[T530] Alice CommunityChest: Receive interest on 7% preference shares: £25.
+[T531] Charlie rolled 5+3
+[T531] Charlie -> Park Lane
+[T532] Brad rolled 3+2
+[T532] Brad -> Whitechapel Road (+£200)
+[T532] Brad paid £4 rent to Alice
+[T533] Alice rolled 5+3
+[T533] Alice -> Jail / Just Visiting
+[T534] Charlie rolled 3+4
+[T534] Charlie -> Income Tax (+£200)
+[T534] Charlie paid £200 (Income Tax)
+[T535] Brad rolled 3+3 (double)
+[T535] Brad -> Pentonville Road
+[T535] Brad paid £8 rent to Charlie
+[T535] Brad rolled 4+2
+[T535] Brad -> Marylebone Station
+[T535] Brad paid £50 rent to Charlie
+[T536] Alice rolled 3+1
+[T536] Alice -> Northumberland Avenue
+[T536] Alice paid £12 rent to Brad
+[T537] Charlie rolled 6+6 (double)
+[T537] Charlie -> Bow Street
+[T537] Charlie paid £14 rent to Alice
+[T537] Charlie rolled 6+2
+[T537] Charlie -> Trafalgar Square
+[T537] Charlie paid £20 rent to Alice
+[T538] Brad rolled 2+4
+[T538] Brad -> Strand
+[T538] Brad paid £18 rent to Charlie
+[T539] Alice rolled 6+3
+[T539] Alice -> Fleet Street
+[T539] Alice paid £18 rent to Charlie
+[T540] Charlie rolled 1+2
+[T540] Charlie -> Coventry Street
+[T540] Charlie paid £22 rent to Alice
+[T541] Brad rolled 1+5
+[T541] Brad -> Coventry Street
+[T541] Brad paid £22 rent to Alice
+[T542] Alice rolled 1+6
+[T542] Alice -> Go To Jail
+[T542] Alice sent to Jail!
+[T543] Charlie rolled 1+2
+[T543] Charlie -> Go To Jail
+[T543] Charlie sent to Jail!
+[T544] Brad rolled 3+5
+[T544] Brad -> Liverpool St. Station
+[T544] Brad paid £50 rent to Charlie
+[T545] Alice left Jail (Paid £50 fine)
+[T545] Alice rolled 1+6
+[T545] Alice -> Community Chest
+[T545] Alice CommunityChest: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T545] Alice sent to Jail!
+[T546] Charlie rolled 5+4
+[T547] Brad rolled 5+3
+[T547] Brad -> Whitechapel Road (+£200)
+[T547] Brad paid £4 rent to Alice
+[T548] Alice left Jail (Paid £50 fine)
+[T548] Alice rolled 2+6
+[T548] Alice -> Marlborough Street
+[T548] Alice paid £14 rent to Brad
+[T549] Charlie rolled 5+6
+[T550] Brad rolled 4+1
+[T550] Brad -> Euston Road
+[T550] Brad paid £6 rent to Charlie
+[T551] Alice rolled 5+4
+[T551] Alice -> Coventry Street
+[T552] Charlie rolled 4+3
+[T552] Charlie left Jail (Paid £50 after 3 turns)
+[T552] Charlie -> Community Chest
+[T552] Charlie CommunityChest: Annuity matures. Collect £100.
+[T553] Brad rolled 4+2
+[T553] Brad -> Northumberland Avenue
+[T554] Alice rolled 6+3
+[T554] Alice -> Chance
+[T554] Alice Chance: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T554] Alice sent to Jail!
+[T555] Charlie rolled 3+5
+[T555] Charlie -> Fenchurch St. Station
+[T555] Charlie paid £50 rent to Alice
+[T556] Brad rolled 1+1 (double)
+[T556] Brad -> Bow Street
+[T556] Brad paid £14 rent to Alice
+[T556] Brad rolled 6+2
+[T556] Brad -> Trafalgar Square
+[T556] Brad paid £20 rent to Alice
+[T557] Alice left Jail (Paid £50 fine)
+[T557] Alice rolled 2+6
+[T557] Alice -> Marlborough Street
+[T557] Alice paid £14 rent to Brad
+[T558] Charlie rolled 6+1
+[T558] Charlie -> Oxford Street
+[T558] Charlie paid £26 rent to Brad
+[T559] Brad rolled 3+6
+[T559] Brad -> Community Chest
+[T559] Brad CommunityChest: You have won second prize in a beauty contest. Collect £10.
+[T560] Alice rolled 4+3
+[T560] Alice -> Fenchurch St. Station
+[T561] Charlie rolled 6+3
+[T561] Charlie -> Old Kent Road (+£200)
+[T561] Charlie paid £2 rent to Brad
+[T562] Brad rolled 3+2
+[T562] Brad -> Super Tax
+[T562] Brad paid £100 (Super Tax)
+[T563] Alice rolled 6+5
+[T563] Alice -> Chance
+[T563] Alice Chance: You have won a crossword competition. Collect £100.
+[T564] Charlie rolled 6+5
+[T564] Charlie -> Electric Company
+[T564] Charlie paid £110 rent to Alice
+[T565] Brad rolled 5+5 (double)
+[T565] Brad -> Euston Road (+£200)
+[T565] Brad paid £6 rent to Charlie
+[T565] Brad rolled 1+1 (double)
+[T565] Brad -> Jail / Just Visiting
+[T565] Brad rolled 5+2
+[T565] Brad -> Community Chest
+[T565] Brad CommunityChest: It is your birthday. Collect £10 from every player.
+[T566] Alice rolled 3+6
+[T566] Alice -> King's Cross Station (+£200)
+[T567] Charlie rolled 1+1 (double)
+[T567] Charlie -> Northumberland Avenue
+[T567] Charlie paid £12 rent to Brad
+[T567] Charlie rolled 4+4 (double)
+[T567] Charlie -> Chance
+[T567] Charlie Chance: You have been elected Chairman of the Board. Pay each player £50.
+[T567] Charlie rolled 2+5
+[T567] Charlie -> Piccadilly
+[T568] Brad rolled 1+5
+[T568] Brad -> Fleet Street
+[T568] Brad paid £18 rent to Charlie
+[T569] Alice rolled 2+3
+[T569] Alice -> Jail / Just Visiting
+[T570] Charlie rolled 6+5
+[T570] Charlie -> Go (+£200)
+[T571] Brad rolled 6+3
+[T571] Brad -> Oxford Street
+[T572] Alice rolled 3+3 (double)
+[T572] Alice -> Bow Street
+[T572] Alice rolled 6+1
+[T572] Alice -> Fleet Street
+[T572] Alice paid £18 rent to Charlie
+[T573] Charlie rolled 4+6
+[T573] Charlie -> Jail / Just Visiting
+[T574] Brad rolled 5+1
+[T574] Brad -> Super Tax
+[T574] Brad paid £100 (Super Tax)
+[T575] Alice rolled 4+4 (double)
+[T575] Alice -> Regent Street
+[T575] Alice paid £26 rent to Charlie
+[T575] Alice rolled 3+4
+[T575] Alice -> Super Tax
+[T575] Alice paid £100 (Super Tax)
+[T576] Charlie rolled 5+5 (double)
+[T576] Charlie -> Free Parking
+[T576] Charlie rolled 4+5
+[T576] Charlie -> Piccadilly
+[T577] Brad rolled 1+2
+[T577] Brad -> Old Kent Road (+£200)
+[T578] Alice rolled 1+4
+[T578] Alice -> Whitechapel Road (+£200)
+[T579] Charlie rolled 6+3
+[T579] Charlie -> Super Tax
+[T579] Charlie paid £100 (Super Tax)
+[T580] Brad rolled 5+6
+[T580] Brad -> Electric Company
+[T580] Brad paid £110 rent to Alice
+[T581] Alice rolled 1+3
+[T581] Alice -> Chance
+[T581] Alice Chance: Bank pays you dividend of £50.
+[T582] Charlie rolled 4+2
+[T582] Charlie -> Income Tax (+£200)
+[T582] Charlie paid £200 (Income Tax)
+[T583] Brad rolled 5+3
+[T583] Brad -> Free Parking
+[T584] Alice rolled 2+6
+[T584] Alice -> Marylebone Station
+[T584] Alice paid £50 rent to Charlie
+[T585] Charlie rolled 3+4
+[T585] Charlie -> Pall Mall
+[T585] Charlie paid £10 rent to Alice
+[T586] Brad rolled 5+4
+[T586] Brad -> Piccadilly
+[T586] Brad paid £24 rent to Charlie
+[T587] Alice rolled 3+4
+[T587] Alice -> Chance
+[T587] Alice Chance: Make general repairs on all your property: £25 per house, £100 per hotel.
+[T588] Charlie rolled 5+5 (double)
+[T588] Charlie -> Strand
+[T588] Charlie rolled 2+4
+[T588] Charlie -> Coventry Street
+[T588] Charlie paid £22 rent to Alice
+[T589] Brad rolled 1+2
+[T589] Brad -> Oxford Street
+[T590] Alice rolled 2+4
+[T590] Alice -> Water Works
+[T591] Charlie rolled 6+3
+[T591] Charlie -> Chance
+[T591] Charlie Chance: Advance to Trafalgar Square. If you pass Go, collect £200.
+[T591] Charlie -> Trafalgar Square (+£200)
+[T591] Charlie paid £20 rent to Alice
+[T592] Brad rolled 3+6
+[T592] Brad -> Old Kent Road (+£200)
+[T593] Alice rolled 3+6
+[T593] Alice -> Park Lane
+[T593] Alice paid £35 rent to Charlie
+[T594] Charlie rolled 6+4
+[T594] Charlie -> Bond Street
+[T594] Charlie paid £28 rent to Alice
+[T595] Brad rolled 6+4
+[T595] Brad -> Pall Mall
+[T595] Brad paid £10 rent to Alice
+[T596] Alice rolled 2+2 (double)
+[T596] Alice -> Old Kent Road (+£200)
+[T596] Alice paid £2 rent to Brad
+[T596] Alice rolled 5+2
+[T596] Alice -> Euston Road
+[T596] Alice paid £6 rent to Charlie
+[T597] Charlie rolled 1+2
+[T597] Charlie -> Park Lane
+[T598] Brad rolled 3+5
+[T598] Brad -> Vine Street
+[T599] Alice rolled 4+4 (double)
+[T599] Alice -> Bow Street
+[T599] Alice rolled 3+4
+[T599] Alice -> Fleet Street
+[T599] Alice paid £18 rent to Charlie
+[T600] Charlie rolled 6+1
+[T600] Charlie -> Income Tax (+£200)
+[T600] Charlie paid £200 (Income Tax)
+[T601] Brad rolled 5+2
+[T601] Brad -> Leicester Square
+[T602] Alice rolled 2+1
+[T602] Alice -> Leicester Square
+[T602] Alice paid £22 rent to Brad
+[T603] Charlie rolled 6+5
+[T603] Charlie -> Marylebone Station
+[T604] Brad rolled 2+5
+[T604] Brad -> Community Chest
+[T604] Brad CommunityChest: You inherit £100.
+[T605] Alice rolled 2+1
+[T605] Alice -> Piccadilly
+[T605] Alice paid £24 rent to Charlie
+[T606] Charlie rolled 2+6
+[T606] Charlie -> Fleet Street
+[T607] Brad rolled 4+2
+[T607] Brad -> Mayfair
+[T608] Alice rolled 2+1
+[T608] Alice -> Oxford Street
+[T608] Alice paid £26 rent to Brad
+[T609] Charlie rolled 1+5
+[T609] Charlie -> Piccadilly
+[T610] Brad rolled 5+3
+[T610] Brad -> Chance (+£200)
+[T610] Brad Chance: Advance to Mayfair.
+[T610] Brad -> Mayfair
+[T611] Alice rolled 5+6
+[T611] Alice -> Whitechapel Road (+£200)
+[T612] Charlie rolled 4+3
+[T612] Charlie -> Chance
+[T612] Charlie Chance: Drunk in charge fine £20.
+[T613] Brad rolled 4+5
+[T613] Brad -> Euston Road (+£200)
+[T613] Brad paid £6 rent to Charlie
+[T614] Alice rolled 2+1
+[T614] Alice -> The Angel Islington
+[T614] Alice paid £6 rent to Brad
+[T615] Charlie rolled 4+2
+[T615] Charlie -> Community Chest (+£200)
+[T615] Charlie CommunityChest: Pay your insurance premium £50.
+[T616] Brad rolled 6+2
+[T616] Brad -> Bow Street
+[T616] Brad paid £14 rent to Alice
+[T617] Alice rolled 3+4
+[T617] Alice -> Whitehall
+[T617] Alice paid £10 rent to Brad
+[T618] Charlie rolled 6+6 (double)
+[T618] Charlie -> Northumberland Avenue
+[T618] Charlie paid £12 rent to Brad
+[T618] Charlie rolled 4+5
+[T618] Charlie -> Fleet Street
+[T619] Brad rolled 1+2
+[T619] Brad -> Vine Street
+[T620] Alice rolled 6+2
+[T620] Alice -> Strand
+[T620] Alice paid £18 rent to Charlie
+[T621] Charlie rolled 5+4
+[T621] Charlie -> Oxford Street
+[T621] Charlie paid £26 rent to Brad
+[T622] Brad rolled 5+3
+[T622] Brad -> Coventry Street
+[T622] Brad paid £22 rent to Alice
+[T623] Alice rolled 5+1
+[T623] Alice -> Coventry Street
+[T624] Charlie rolled 6+6 (double)
+[T624] Charlie -> Income Tax (+£200)
+[T624] Charlie paid £200 (Income Tax)
+[T624] Charlie rolled 4+4 (double)
+[T624] Charlie -> Electric Company
+[T624] Charlie paid £80 rent to Alice
+[T624] Charlie rolled 1+1 (double)
+[T624] Charlie sent to Jail!
+[T625] Brad rolled 2+2 (double)
+[T625] Brad -> Regent Street
+[T625] Brad paid £26 rent to Charlie
+[T625] Brad rolled 3+2
+[T625] Brad -> Chance
+[T625] Brad Chance: Advance to Pall Mall. If you pass Go, collect £200.
+[T625] Brad -> Pall Mall (+£200)
+[T625] Brad paid £10 rent to Alice
+[T626] Alice rolled 6+2
+[T626] Alice -> Liverpool St. Station
+[T626] Alice paid £50 rent to Charlie
+[T627] Charlie rolled 4+4 (double)
+[T627] Charlie left Jail (Rolled a double)
+[T627] Charlie -> Marlborough Street
+[T627] Charlie paid £14 rent to Brad
+[T628] Brad rolled 6+5
+[T628] Brad -> Chance
+[T628] Brad Chance: Advance to Go (Collect £200).
+[T628] Brad -> Go (+£200)
+[T629] Alice rolled 5+3
+[T629] Alice -> Whitechapel Road (+£200)
+[T630] Charlie rolled 3+1
+[T630] Charlie -> Chance
+[T630] Charlie Chance: Take a trip to King's Cross Station. If you pass Go, collect £200.
+[T630] Charlie -> King's Cross Station (+£200)
+[T630] Charlie paid £50 rent to Alice
+[T631] Brad rolled 1+6
+[T631] Brad -> Chance
+[T631] Brad Chance: Pay school fees of £150.
+[T632] Alice rolled 3+5
+[T632] Alice -> Pall Mall
+[T633] Charlie rolled 3+2
+[T633] Charlie -> Jail / Just Visiting
+[T634] Brad rolled 6+3
+[T634] Brad -> Bow Street
+[T634] Brad paid £14 rent to Alice
+[T635] Alice rolled 4+1
+[T635] Alice -> Bow Street
+[T636] Charlie rolled 6+4
+[T636] Charlie -> Free Parking
+[T637] Brad rolled 5+4
+[T637] Brad -> Fenchurch St. Station
+[T637] Brad paid £50 rent to Alice
+[T638] Alice rolled 1+5
+[T638] Alice -> Chance
+[T638] Alice Chance: Go back three spaces.
+[T638] Alice -> Vine Street
+[T638] Alice paid £16 rent to Brad
+[T639] Charlie rolled 5+6
+[T639] Charlie -> Regent Street
+[T640] Brad rolled 2+3
+[T640] Brad -> Go To Jail
+[T640] Brad sent to Jail!
+[T641] Alice rolled 6+5
+[T641] Alice -> Go To Jail
+[T641] Alice sent to Jail!
+[T642] Charlie rolled 2+3
+[T642] Charlie -> Chance
+[T642] Charlie Chance: Speeding fine £15.
+[T643] Brad rolled 6+3
+[T644] Alice left Jail (Paid £50 fine)
+[T644] Alice rolled 5+5 (double)
+[T644] Alice -> Free Parking
+[T644] Alice rolled 1+4
+[T644] Alice -> Fenchurch St. Station
+[T645] Charlie rolled 2+1
+[T645] Charlie -> Mayfair
+[T645] Charlie paid £50 rent to Brad
+[T646] Brad rolled 6+6 (double)
+[T646] Brad left Jail (Rolled a double)
+[T646] Brad -> Chance
+[T646] Brad Chance: Your building loan matures. Receive £150.
+[T647] Alice rolled 5+4
+[T647] Alice -> Bond Street
+[T648] Charlie rolled 3+4
+[T648] Charlie -> The Angel Islington (+£200)
+[T648] Charlie paid £6 rent to Brad
+[T649] Brad rolled 4+5
+[T649] Brad -> Regent Street
+[T649] Brad paid £26 rent to Charlie
+[T650] Alice rolled 3+5
+[T650] Alice -> Community Chest (+£200)
+[T650] Alice CommunityChest: From sale of stock you get £50.
+[T651] Charlie rolled 6+3
+[T651] Charlie -> Marylebone Station
+[T652] Brad rolled 1+2
+[T652] Brad -> Bond Street
+[T652] Brad paid £28 rent to Alice
+[T653] Alice rolled 1+6
+[T653] Alice -> Pentonville Road
+[T653] Alice paid £8 rent to Charlie
+[T654] Charlie rolled 3+5
+[T654] Charlie -> Fleet Street
+[T655] Brad rolled 4+5
+[T655] Brad -> Whitechapel Road (+£200)
+[T655] Brad paid £4 rent to Alice
+[T656] Alice rolled 5+4
+[T656] Alice -> Marlborough Street
+[T656] Alice paid £14 rent to Brad
+[T657] Charlie rolled 6+2
+[T657] Charlie -> Regent Street
+[T658] Brad rolled 2+6
+[T658] Brad -> Pall Mall
+[T658] Brad paid £10 rent to Alice
+[T659] Alice rolled 3+3 (double)
+[T659] Alice -> Trafalgar Square
+[T659] Alice rolled 5+5 (double)
+[T659] Alice -> Bond Street
+[T659] Alice rolled 1+6
+[T659] Alice -> Old Kent Road (+£200)
+[T659] Alice paid £2 rent to Brad
+[T660] Charlie rolled 5+2
+[T660] Charlie -> Super Tax
+[T660] Charlie paid £100 (Super Tax)
+[T661] Brad rolled 5+6
+[T661] Brad -> Chance
+[T661] Brad Chance: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T661] Brad sent to Jail!
+[T662] Alice rolled 2+5
+[T662] Alice -> Euston Road
+[T662] Alice paid £6 rent to Charlie
+[T663] Charlie rolled 6+1
+[T663] Charlie -> King's Cross Station (+£200)
+[T663] Charlie paid £50 rent to Alice
+[T664] Brad rolled 6+3
+[T665] Alice rolled 6+6 (double)
+[T665] Alice -> Free Parking
+[T665] Alice rolled 4+1
+[T665] Alice -> Fenchurch St. Station
+[T666] Charlie rolled 4+4 (double)
+[T666] Charlie -> Whitehall
+[T666] Charlie paid £10 rent to Brad
+[T666] Charlie rolled 4+2
+[T666] Charlie -> Vine Street
+[T666] Charlie paid £16 rent to Brad
+[T667] Brad rolled 1+5
+[T668] Alice rolled 6+3
+[T668] Alice -> Bond Street
+[T669] Charlie rolled 3+1
+[T669] Charlie -> Fleet Street
+[T670] Brad rolled 1+6
+[T670] Brad left Jail (Paid £50 after 3 turns)
+[T670] Brad -> Community Chest
+[T670] Brad CommunityChest: Income tax refund. Collect £20.
+[T671] Alice rolled 2+2 (double)
+[T671] Alice -> Super Tax
+[T671] Alice paid £100 (Super Tax)
+[T671] Alice rolled 2+4
+[T671] Alice -> Income Tax (+£200)
+[T671] Alice paid £200 (Income Tax)
+[T672] Charlie rolled 3+3 (double)
+[T672] Charlie -> Piccadilly
+[T672] Charlie rolled 5+2
+[T672] Charlie -> Chance
+[T672] Charlie Chance: You have won a crossword competition. Collect £100.
+[T673] Brad rolled 4+5
+[T673] Brad -> Leicester Square
+[T674] Alice rolled 1+1 (double)
+[T674] Alice -> The Angel Islington
+[T674] Alice paid £6 rent to Brad
+[T674] Alice rolled 5+5 (double)
+[T674] Alice -> Bow Street
+[T674] Alice rolled 6+1
+[T674] Alice -> Fleet Street
+[T674] Alice paid £18 rent to Charlie
+[T675] Charlie rolled 4+6
+[T675] Charlie -> The Angel Islington (+£200)
+[T675] Charlie paid £6 rent to Brad
+[T676] Brad rolled 5+2
+[T676] Brad -> Community Chest
+[T676] Brad CommunityChest: Doctor's fee. Pay £50.
+[T677] Alice rolled 4+1
+[T677] Alice -> Water Works
+[T678] Charlie rolled 1+4
+[T678] Charlie -> Pall Mall
+[T678] Charlie paid £10 rent to Alice
+[T679] Brad rolled 2+2 (double)
+[T679] Brad -> Park Lane
+[T679] Brad paid £35 rent to Charlie
+[T679] Brad rolled 5+5 (double)
+[T679] Brad -> Chance (+£200)
+[T679] Brad Chance: You have been elected Chairman of the Board. Pay each player £50.
+[T679] Brad rolled 6+1
+[T679] Brad -> Northumberland Avenue
+[T680] Alice rolled 5+4
+[T680] Alice -> Park Lane
+[T680] Alice paid £35 rent to Charlie
+[T681] Charlie rolled 5+1
+[T681] Charlie -> Community Chest
+[T681] Charlie CommunityChest: Grand Opera Night. Collect £50 from every player for opening night seats.
+[T682] Brad rolled 1+4
+[T682] Brad -> Vine Street
+[T683] Alice rolled 3+6
+[T683] Alice -> The Angel Islington (+£200)
+[T683] Alice paid £6 rent to Brad
+[T684] Charlie rolled 3+3 (double)
+[T684] Charlie -> Fleet Street
+[T684] Charlie rolled 1+3
+[T684] Charlie -> Coventry Street
+[T684] Charlie paid £22 rent to Alice
+[T685] Brad rolled 1+1 (double)
+[T685] Brad -> Strand
+[T685] Brad paid £18 rent to Charlie
+[T685] Brad rolled 3+3 (double)
+[T685] Brad -> Coventry Street
+[T685] Brad paid £22 rent to Alice
+[T685] Brad rolled 5+3
+[T685] Brad -> Liverpool St. Station
+[T685] Brad paid £50 rent to Charlie
+[T686] Alice rolled 6+3
+[T686] Alice -> Marylebone Station
+[T686] Alice paid £50 rent to Charlie
+[T687] Charlie rolled 2+5
+[T687] Charlie -> Bond Street
+[T687] Charlie paid £28 rent to Alice
+[T688] Brad rolled 6+6 (double)
+[T688] Brad -> Chance (+£200)
+[T688] Brad Chance: Bank pays you dividend of £50.
+[T688] Brad rolled 1+5
+[T688] Brad -> Whitehall
+[T689] Alice rolled 3+4
+[T689] Alice -> Chance
+[T689] Alice Chance: Make general repairs on all your property: £25 per house, £100 per hotel.
+[T690] Charlie rolled 6+4
+[T690] Charlie -> Income Tax (+£200)
+[T690] Charlie paid £200 (Income Tax)
+[T691] Brad rolled 4+3
+[T691] Brad -> Free Parking
+[T692] Alice rolled 3+1
+[T692] Alice -> Leicester Square
+[T692] Alice paid £22 rent to Brad
+[T693] Charlie rolled 6+1
+[T693] Charlie -> Pall Mall
+[T693] Charlie paid £10 rent to Alice
+[T694] Brad rolled 6+2
+[T694] Brad -> Water Works
+[T694] Brad paid £80 rent to Alice
+[T695] Alice rolled 2+4
+[T695] Alice -> Oxford Street
+[T695] Alice paid £26 rent to Brad
+[T696] Charlie rolled 1+2
+[T696] Charlie -> Northumberland Avenue
+[T696] Charlie paid £12 rent to Brad
+[T697] Brad rolled 4+1
+[T697] Brad -> Community Chest
+[T697] Brad CommunityChest: Bank error in your favour. Collect £200.
+[T698] Alice rolled 4+5
+[T698] Alice -> Old Kent Road (+£200)
+[T698] Alice paid £2 rent to Brad
+[T699] Charlie rolled 4+6
+[T699] Charlie -> Trafalgar Square
+[T699] Charlie paid £20 rent to Alice
+[T700] Brad rolled 2+4
+[T700] Brad -> Mayfair
+[T701] Alice rolled 6+5
+[T701] Alice -> Electric Company
+[T702] Charlie rolled 5+6
+[T702] Charlie -> Liverpool St. Station
+[T703] Brad rolled 5+3
+[T703] Brad -> Chance (+£200)
+[T703] Brad Chance: Advance to Trafalgar Square. If you pass Go, collect £200.
+[T703] Brad -> Trafalgar Square
+[T703] Brad paid £20 rent to Alice
+[T704] Alice rolled 1+5
+[T704] Alice -> Marlborough Street
+[T704] Alice paid £14 rent to Brad
+[T705] Charlie rolled 3+1
+[T705] Charlie -> Mayfair
+[T705] Charlie paid £50 rent to Brad
+[T706] Brad rolled 1+1 (double)
+[T706] Brad -> Leicester Square
+[T706] Brad rolled 6+6 (double)
+[T706] Brad -> Super Tax
+[T706] Brad paid £100 (Super Tax)
+[T706] Brad rolled 6+3
+[T706] Brad -> Chance (+£200)
+[T706] Brad Chance: Advance to Mayfair.
+[T706] Brad -> Mayfair
+[T707] Alice rolled 6+6 (double)
+[T707] Alice -> Go To Jail
+[T707] Alice sent to Jail!
+[T708] Charlie rolled 6+1
+[T708] Charlie -> The Angel Islington (+£200)
+[T708] Charlie paid £6 rent to Brad
+[T709] Brad rolled 4+1
+[T709] Brad -> Income Tax (+£200)
+[T709] Brad paid £200 (Income Tax)
+[T710] Alice left Jail (Paid £50 fine)
+[T710] Alice rolled 1+2
+[T710] Alice -> Whitehall
+[T710] Alice paid £10 rent to Brad
+[T711] Charlie rolled 5+4
+[T711] Charlie -> Marylebone Station
+[T712] Brad rolled 6+2
+[T712] Brad -> Electric Company
+[T712] Brad paid £80 rent to Alice
+[T713] Alice rolled 3+3 (double)
+[T713] Alice -> Vine Street
+[T713] Alice paid £16 rent to Brad
+[T713] Alice rolled 2+3
+[T713] Alice -> Trafalgar Square
+[T714] Charlie rolled 3+3 (double)
+[T714] Charlie -> Strand
+[T714] Charlie rolled 2+5
+[T714] Charlie -> Water Works
+[T714] Charlie paid £70 rent to Alice
+[T715] Brad rolled 3+5
+[T715] Brad -> Free Parking
+[T716] Alice rolled 2+5
+[T716] Alice -> Regent Street
+[T716] Alice paid £26 rent to Charlie
+[T717] Charlie rolled 4+2
+[T717] Charlie -> Bond Street
+[T717] Charlie paid £28 rent to Alice
+[T718] Brad rolled 5+2
+[T718] Brad -> Coventry Street
+[T718] Brad paid £22 rent to Alice
+[T719] Alice rolled 4+5
+[T719] Alice -> Go (+£200)
+[T720] Charlie rolled 1+4
+[T720] Charlie -> Mayfair
+[T720] Charlie paid £50 rent to Brad
+[T721] Brad rolled 6+1
+[T721] Brad -> Bond Street
+[T721] Brad paid £28 rent to Alice
+[T722] Alice rolled 5+6
+[T722] Alice -> Pall Mall
+[T723] Charlie rolled 6+5
+[T723] Charlie -> Jail / Just Visiting (+£200)
+[T724] Brad rolled 4+2
+[T724] Brad -> Go (+£200)
+[T725] Alice rolled 2+6
+[T725] Alice -> Vine Street
+[T725] Alice paid £16 rent to Brad
+[T726] Charlie rolled 6+1
+[T726] Charlie -> Community Chest
+[T726] Charlie CommunityChest: You are assessed for street repairs: £40 per house, £115 per hotel.
+[T727] Brad rolled 1+6
+[T727] Brad -> Chance
+[T727] Brad Chance: Drunk in charge fine £20.
+[T728] Alice rolled 1+4
+[T728] Alice -> Trafalgar Square
+[T729] Charlie rolled 6+2
+[T729] Charlie -> Fenchurch St. Station
+[T729] Charlie paid £50 rent to Alice
+[T730] Brad rolled 1+4
+[T730] Brad -> Electric Company
+[T730] Brad paid £50 rent to Alice
+[T731] Alice rolled 5+5 (double)
+[T731] Alice -> Bond Street
+[T731] Alice rolled 4+4 (double)
+[T731] Alice -> Community Chest (+£200)
+[T731] Alice CommunityChest: Advance to Go (Collect £200).
+[T731] Alice -> Go (+£200)
+[T731] Alice rolled 2+1
+[T731] Alice -> Whitechapel Road
+[T732] Charlie rolled 2+1
+[T732] Charlie -> Water Works
+[T732] Charlie paid £30 rent to Alice
+[T733] Brad rolled 6+4
+[T733] Brad -> Chance
+[T733] Brad Chance: Advance to Pall Mall. If you pass Go, collect £200.
+[T733] Brad -> Pall Mall (+£200)
+[T733] Brad paid £10 rent to Alice
+[T734] Alice rolled 2+1
+[T734] Alice -> The Angel Islington
+[T734] Alice paid £6 rent to Brad
+[T735] Charlie rolled 4+6
+[T735] Charlie -> Super Tax
+[T735] Charlie paid £100 (Super Tax)
+[T736] Brad rolled 3+1
+[T736] Brad -> Marylebone Station
+[T736] Brad paid £50 rent to Charlie
+[T737] Alice rolled 5+3
+[T737] Alice -> Northumberland Avenue
+[T737] Alice paid £12 rent to Brad
+[T738] Charlie rolled 6+3
+[T738] Charlie -> Chance (+£200)
+[T738] Charlie Chance: Advance to Go (Collect £200).
+[T738] Charlie -> Go (+£200)
+[T739] Brad rolled 4+5
+[T739] Brad -> Trafalgar Square
+[T739] Brad paid £20 rent to Alice
+[T740] Alice rolled 6+3
+[T740] Alice -> Fleet Street
+[T740] Alice paid £18 rent to Charlie
+[T741] Charlie rolled 2+3
+[T741] Charlie -> King's Cross Station
+[T741] Charlie paid £50 rent to Alice
+[T742] Brad rolled 5+2
+[T742] Brad -> Regent Street
+[T742] Brad paid £26 rent to Charlie
+[T743] Alice rolled 2+5
+[T743] Alice -> Go To Jail
+[T743] Alice sent to Jail!
+[T744] Charlie rolled 4+2
+[T744] Charlie -> Pall Mall
+[T744] Charlie paid £10 rent to Alice
+[T745] Brad rolled 1+3
+[T745] Brad -> Liverpool St. Station
+[T745] Brad paid £50 rent to Charlie
+[T746] Alice left Jail (Paid £50 fine)
+[T746] Alice rolled 6+1
+[T746] Alice -> Community Chest
+[T746] Alice CommunityChest: Hospital fees. Pay £100.
+[T747] Charlie rolled 1+4
+[T747] Charlie -> Bow Street
+[T747] Charlie paid £14 rent to Alice
+[T748] Brad rolled 1+4
+[T748] Brad -> Go (+£200)
+[T749] Alice rolled 2+5
+[T749] Alice -> Trafalgar Square
+[T750] Charlie rolled 3+3 (double)
+[T750] Charlie -> Chance
+[T750] Charlie Chance: Take a trip to King's Cross Station. If you pass Go, collect £200.
+[T750] Charlie -> King's Cross Station (+£200)
+[T750] Charlie paid £50 rent to Alice
+[T750] Charlie rolled 2+2 (double)
+[T750] Charlie -> Pentonville Road
+[T750] Charlie rolled 2+1
+[T750] Charlie -> Electric Company
+[T750] Charlie paid £30 rent to Alice
+[T751] Brad rolled 6+1
+[T751] Brad -> Chance
+[T751] Brad Chance: Pay school fees of £150.
+[T752] Alice rolled 2+2 (double)
+[T752] Alice -> Water Works
+[T752] Alice rolled 2+2 (double)
+[T752] Alice -> Oxford Street
+[T752] Alice paid £26 rent to Brad
+[T752] Alice rolled 6+5
+[T752] Alice -> Whitechapel Road (+£200)
+[T753] Charlie rolled 5+3
+[T753] Charlie -> Free Parking
+[T754] Brad rolled 4+6
+[T754] Brad -> Community Chest
+[T754] Brad CommunityChest: Receive interest on 7% preference shares: £25.
+[T755] Alice rolled 3+4
+[T755] Alice -> Jail / Just Visiting
+[T756] Charlie rolled 4+2
+[T756] Charlie -> Leicester Square
+[T756] Charlie paid £22 rent to Brad
+[T757] Brad rolled 2+6
+[T757] Brad -> Fenchurch St. Station
+[T757] Brad paid £50 rent to Alice
+[T758] Alice rolled 6+6 (double)
+[T758] Alice -> Chance
+[T758] Alice Chance: Go back three spaces.
+[T758] Alice -> Vine Street
+[T758] Alice paid £16 rent to Brad
+[T758] Alice rolled 6+4
+[T758] Alice -> Piccadilly
+[T758] Alice paid £24 rent to Charlie
+[T759] Charlie rolled 4+1
+[T759] Charlie -> Regent Street
+[T760] Brad rolled 4+2
+[T760] Brad -> Regent Street
+[T760] Brad paid £26 rent to Charlie
+[T761] Alice rolled 4+4 (double)
+[T761] Alice -> Park Lane
+[T761] Alice paid £35 rent to Charlie
+[T761] Alice rolled 2+4
+[T761] Alice -> Whitechapel Road (+£200)
+[T762] Charlie rolled 2+1
+[T762] Charlie -> Bond Street
+[T762] Charlie paid £28 rent to Alice
+[T763] Brad rolled 6+2
+[T763] Brad -> Mayfair
+[T764] Alice rolled 6+3
+[T764] Alice -> Electric Company
+[T765] Charlie rolled 4+6
+[T765] Charlie -> Income Tax (+£200)
+[T765] Charlie paid £200 (Income Tax)
+[T766] Brad rolled 3+4
+[T766] Brad -> The Angel Islington (+£200)
+[T767] Alice rolled 1+1 (double)
+[T767] Alice -> Northumberland Avenue
+[T767] Alice paid £12 rent to Brad
+[T767] Alice rolled 2+1
+[T767] Alice -> Community Chest
+[T767] Alice CommunityChest: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T767] Alice sent to Jail!
+[T768] Charlie rolled 3+2
+[T768] Charlie -> Pentonville Road
+[T769] Brad rolled 3+1
+[T769] Brad -> Jail / Just Visiting
+[T770] Alice left Jail (Paid £50 fine)
+[T770] Alice rolled 6+3
+[T770] Alice -> Vine Street
+[T770] Alice paid £16 rent to Brad
+[T771] Charlie rolled 4+3
+[T771] Charlie -> Bow Street
+[T771] Charlie paid £14 rent to Alice
+[T772] Brad rolled 2+6
+[T772] Brad -> Marlborough Street
+[T773] Alice rolled 3+5
+[T773] Alice -> Coventry Street
+[T774] Charlie rolled 1+1 (double)
+[T774] Charlie -> Marlborough Street
+[T774] Charlie paid £14 rent to Brad
+[T774] Charlie rolled 6+3
+[T774] Charlie -> Coventry Street
+[T774] Charlie paid £22 rent to Alice
+[T775] Brad rolled 5+1
+[T775] Brad -> Trafalgar Square
+[T775] Brad paid £20 rent to Alice
+[T776] Alice rolled 1+2
+[T776] Alice -> Go To Jail
+[T776] Alice sent to Jail!
+[T777] Charlie rolled 2+3
+[T777] Charlie -> Oxford Street
+[T777] Charlie paid £26 rent to Brad
+[T778] Brad rolled 1+2
+[T778] Brad -> Coventry Street
+[T778] Brad paid £22 rent to Alice
+[T779] Alice left Jail (Paid £50 fine)
+[T779] Alice rolled 5+3
+[T779] Alice -> Marlborough Street
+[T779] Alice paid £14 rent to Brad
+[T780] Charlie rolled 6+5
+[T780] Charlie -> Whitechapel Road (+£200)
+[T780] Charlie paid £4 rent to Alice
+[T781] Brad rolled 3+2
+[T781] Brad -> Oxford Street
+[T782] Alice rolled 2+4
+[T782] Alice -> Trafalgar Square
+[T783] Charlie rolled 6+4
+[T783] Charlie -> Whitehall
+[T783] Charlie paid £10 rent to Brad
+[T784] Brad rolled 6+1
+[T784] Brad -> Mayfair
+[T785] Alice rolled 2+3
+[T785] Alice -> Piccadilly
+[T785] Alice paid £24 rent to Charlie
+[T786] Charlie rolled 6+3
+[T786] Charlie -> Chance
+[T786] Charlie Chance: Speeding fine £15.
+[T787] Brad rolled 3+6
+[T787] Brad -> Euston Road (+£200)
+[T787] Brad paid £6 rent to Charlie
+[T788] Alice rolled 5+6
+[T788] Alice -> Go (+£200)
+[T789] Charlie rolled 1+2
+[T789] Charlie -> Fenchurch St. Station
+[T789] Charlie paid £50 rent to Alice
+[T790] Brad rolled 4+1
+[T790] Brad -> Whitehall
+[T791] Alice rolled 6+4
+[T791] Alice -> Jail / Just Visiting
+[T792] Charlie rolled 6+2
+[T792] Charlie -> Community Chest
+[T792] Charlie CommunityChest: Annuity matures. Collect £100.
+[T793] Brad rolled 5+1
+[T793] Brad -> Vine Street
+[T794] Alice rolled 5+4
+[T794] Alice -> Vine Street
+[T794] Alice paid £16 rent to Brad
+[T795] Charlie rolled 3+3 (double)
+[T795] Charlie -> Mayfair
+[T795] Charlie paid £50 rent to Brad
+[T795] Charlie rolled 3+4
+[T795] Charlie -> The Angel Islington (+£200)
+[T795] Charlie paid £6 rent to Brad
+[T796] Brad rolled 3+5
+[T796] Brad -> Coventry Street
+[T796] Brad paid £22 rent to Alice
+[T797] Alice rolled 1+6
+[T797] Alice -> Leicester Square
+[T797] Alice paid £22 rent to Brad
+[T798] Charlie rolled 3+6
+[T798] Charlie -> Marylebone Station
+[T799] Brad rolled 1+2
+[T799] Brad -> Go To Jail
+[T799] Brad sent to Jail!
+[T800] Alice rolled 2+3
+[T800] Alice -> Regent Street
+[T800] Alice paid £26 rent to Charlie
+[T801] Charlie rolled 1+1 (double)
+[T801] Charlie -> Community Chest
+[T801] Charlie CommunityChest: You have won second prize in a beauty contest. Collect £10.
+[T801] Charlie rolled 1+6
+[T801] Charlie -> Trafalgar Square
+[T801] Charlie paid £20 rent to Alice
+[T802] Brad rolled 3+5
+[T803] Alice rolled 4+3
+[T803] Alice -> Super Tax
+[T803] Alice paid £100 (Super Tax)
+[T804] Charlie rolled 4+6
+[T804] Charlie -> Bond Street
+[T804] Charlie paid £28 rent to Alice
+[T805] Brad rolled 3+6
+[T806] Alice rolled 5+5 (double)
+[T806] Alice -> Euston Road (+£200)
+[T806] Alice paid £6 rent to Charlie
+[T806] Alice rolled 1+1 (double)
+[T806] Alice -> Jail / Just Visiting
+[T806] Alice rolled 5+3
+[T806] Alice -> Marlborough Street
+[T806] Alice paid £14 rent to Brad
+[T807] Charlie rolled 6+3
+[T807] Charlie -> Whitechapel Road (+£200)
+[T807] Charlie paid £4 rent to Alice
+[T808] Brad rolled 6+4
+[T808] Brad left Jail (Paid £50 after 3 turns)
+[T808] Brad -> Free Parking
+[T809] Alice rolled 1+6
+[T809] Alice -> Fenchurch St. Station
+[T810] Charlie rolled 6+2
+[T810] Charlie -> Pall Mall
+[T810] Charlie paid £10 rent to Alice
+[T811] Brad rolled 2+5
+[T811] Brad -> Coventry Street
+[T811] Brad paid £22 rent to Alice
+[T812] Alice rolled 1+6
+[T812] Alice -> Oxford Street
+[T812] Alice paid £26 rent to Brad
+[T813] Charlie rolled 1+6
+[T813] Charlie -> Marlborough Street
+[T813] Charlie paid £14 rent to Brad
+[T814] Brad rolled 5+6
+[T814] Brad -> Super Tax
+[T814] Brad paid £100 (Super Tax)
+[T815] Alice rolled 3+2
+[T815] Alice -> Park Lane
+[T815] Alice paid £35 rent to Charlie
+[T816] Charlie rolled 2+1
+[T816] Charlie -> Strand
+[T817] Brad rolled 1+4
+[T817] Brad -> Whitechapel Road (+£200)
+[T817] Brad paid £4 rent to Alice
+[T818] Alice rolled 5+3
+[T818] Alice -> King's Cross Station (+£200)
+[T819] Charlie rolled 6+4
+[T819] Charlie -> Regent Street
+[T820] Brad rolled 3+2
+[T820] Brad -> Euston Road
+[T820] Brad paid £6 rent to Charlie
+[T821] Alice rolled 4+6
+[T821] Alice -> Marylebone Station
+[T821] Alice paid £50 rent to Charlie
+[T822] Charlie rolled 4+5
+[T822] Charlie -> Go (+£200)
+[T823] Brad rolled 3+1
+[T823] Brad -> Electric Company
+[T823] Brad paid £40 rent to Alice
+[T824] Alice rolled 6+2
+[T824] Alice -> Fleet Street
+[T824] Alice paid £18 rent to Charlie
+[T825] Charlie rolled 2+6
+[T825] Charlie -> Euston Road
+[T826] Brad rolled 4+1
+[T826] Brad -> Community Chest
+[T826] Brad CommunityChest: It is your birthday. Collect £10 from every player.
+[T827] Alice rolled 1+5
+[T827] Alice -> Piccadilly
+[T827] Alice paid £24 rent to Charlie
+[T828] Charlie rolled 6+2
+[T828] Charlie -> Bow Street
+[T828] Charlie paid £14 rent to Alice
+[T829] Brad rolled 6+6 (double)
+[T829] Brad -> Piccadilly
+[T829] Brad paid £24 rent to Charlie
+[T829] Brad rolled 2+1
+[T829] Brad -> Oxford Street
+[T830] Alice rolled 3+3 (double)
+[T830] Alice -> Liverpool St. Station
+[T830] Alice paid £50 rent to Charlie
+[T830] Alice rolled 5+1
+[T830] Alice -> Old Kent Road (+£200)
+[T830] Alice paid £2 rent to Brad
+[T831] Charlie rolled 5+4
+[T831] Charlie -> Fenchurch St. Station
+[T831] Charlie paid £50 rent to Alice
+[T832] Brad rolled 2+3
+[T832] Brad -> Park Lane
+[T832] Brad paid £35 rent to Charlie
+[T833] Alice rolled 1+6
+[T833] Alice -> Euston Road
+[T833] Alice paid £6 rent to Charlie
+[T834] Charlie rolled 1+6
+[T834] Charlie -> Oxford Street
+[T834] Charlie paid £26 rent to Brad
+[T835] Brad rolled 5+4
+[T835] Brad -> The Angel Islington (+£200)
+[T836] Alice rolled 6+5
+[T836] Alice -> Vine Street
+[T836] Alice paid £16 rent to Brad
+[T837] Charlie rolled 3+1
+[T837] Charlie -> Chance
+[T837] Charlie Chance: Your building loan matures. Receive £150.
+[T838] Brad rolled 6+1
+[T838] Brad -> Whitehall
+[T839] Alice rolled 6+1
+[T839] Alice -> Leicester Square
+[T839] Alice paid £22 rent to Brad
+[T840] Charlie rolled 2+2 (double)
+[T840] Charlie -> Go (+£200)
+[T840] Charlie rolled 5+4
+[T840] Charlie -> Pentonville Road
+[T841] Brad rolled 5+6
+[T841] Brad -> Trafalgar Square
+[T841] Brad paid £20 rent to Alice
+[T842] Alice rolled 2+3
+[T842] Alice -> Regent Street
+[T842] Alice paid £26 rent to Charlie
+[T843] Charlie rolled 3+2
+[T843] Charlie -> Northumberland Avenue
+[T843] Charlie paid £12 rent to Brad
+[T844] Brad rolled 3+5
+[T844] Brad -> Oxford Street
+[T845] Alice rolled 4+5
+[T845] Alice -> Go (+£200)
+[T846] Charlie rolled 5+6
+[T846] Charlie -> Fenchurch St. Station
+[T846] Charlie paid £50 rent to Alice
+[T847] Brad rolled 4+3
+[T847] Brad -> Mayfair
+[T848] Alice rolled 3+4
+[T848] Alice -> Chance
+[T848] Alice Chance: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T848] Alice sent to Jail!
+[T849] Charlie rolled 5+1
+[T849] Charlie -> Regent Street
+[T850] Brad rolled 1+3
+[T850] Brad -> Whitechapel Road (+£200)
+[T850] Brad paid £4 rent to Alice
+[T851] Alice left Jail (Paid £50 fine)
+[T851] Alice rolled 6+3
+[T851] Alice -> Vine Street
+[T851] Alice paid £16 rent to Brad
+[T852] Charlie rolled 2+4
+[T852] Charlie -> Park Lane
+[T853] Brad rolled 5+4
+[T853] Brad -> Electric Company
+[T853] Brad paid £90 rent to Alice
+[T854] Alice rolled 4+3
+[T854] Alice -> Leicester Square
+[T854] Alice paid £22 rent to Brad
+[T855] Charlie rolled 6+3
+[T855] Charlie -> The Angel Islington (+£200)
+[T855] Charlie paid £6 rent to Brad
+[T856] Brad rolled 3+6
+[T856] Brad -> Strand
+[T856] Brad paid £18 rent to Charlie
+[T857] Alice rolled 5+2
+[T857] Alice -> Community Chest
+[T857] Alice CommunityChest: You inherit £100.
+[T858] Charlie rolled 6+4
+[T858] Charlie -> Bow Street
+[T858] Charlie paid £14 rent to Alice
+[T859] Brad rolled 3+4
+[T859] Brad -> Water Works
+[T859] Brad paid £70 rent to Alice
+[T860] Alice rolled 4+6
+[T860] Alice -> Whitechapel Road (+£200)
+[T861] Charlie rolled 5+4
+[T861] Charlie -> Fenchurch St. Station
+[T861] Charlie paid £50 rent to Alice
+[T862] Brad rolled 4+3
+[T862] Brad -> Liverpool St. Station
+[T862] Brad paid £50 rent to Charlie
+[T863] Alice rolled 4+1
+[T863] Alice -> Euston Road
+[T863] Alice paid £6 rent to Charlie
+[T864] Charlie rolled 3+2
+[T864] Charlie -> Go To Jail
+[T864] Charlie sent to Jail!
+[T865] Brad rolled 4+6
+[T865] Brad -> King's Cross Station (+£200)
+[T865] Brad paid £50 rent to Alice
+[T866] Alice rolled 2+5
+[T866] Alice -> Marylebone Station
+[T866] Alice paid £50 rent to Charlie
+[T867] Charlie rolled 1+2
+[T868] Brad rolled 5+1
+[T868] Brad -> Pall Mall
+[T868] Brad paid £10 rent to Alice
+[T869] Alice rolled 1+3
+[T869] Alice -> Vine Street
+[T869] Alice paid £16 rent to Brad
+[T870] Charlie rolled 1+2
+[T871] Brad rolled 6+4
+[T871] Brad -> Strand
+[T871] Brad paid £18 rent to Charlie
+[T872] Alice rolled 3+4
+[T872] Alice -> Leicester Square
+[T872] Alice paid £22 rent to Brad
+[T873] Charlie rolled 6+3
+[T873] Charlie left Jail (Paid £50 after 3 turns)
+[T873] Charlie -> Vine Street
+[T873] Charlie paid £16 rent to Brad
+[T874] Brad rolled 1+5
+[T874] Brad -> Coventry Street
+[T874] Brad paid £22 rent to Alice
+[T875] Alice rolled 1+2
+[T875] Alice -> Piccadilly
+[T875] Alice paid £24 rent to Charlie
+[T876] Charlie rolled 4+6
+[T876] Charlie -> Piccadilly
+[T877] Brad rolled 2+3
+[T877] Brad -> Oxford Street
+[T878] Alice rolled 3+1
+[T878] Alice -> Community Chest
+[T878] Alice CommunityChest: Pay your insurance premium £50.
+[T879] Charlie rolled 2+6
+[T879] Charlie -> Park Lane
+[T880] Brad rolled 1+2
+[T880] Brad -> Liverpool St. Station
+[T880] Brad paid £50 rent to Charlie
+[T881] Alice rolled 2+1
+[T881] Alice -> Chance
+[T881] Alice Chance: You have won a crossword competition. Collect £100.
+[T882] Charlie rolled 6+3
+[T882] Charlie -> The Angel Islington (+£200)
+[T882] Charlie paid £6 rent to Brad
+[T883] Brad rolled 3+3 (double)
+[T883] Brad -> Old Kent Road (+£200)
+[T883] Brad rolled 2+1
+[T883] Brad -> Income Tax
+[T883] Brad paid £200 (Income Tax)
+[T884] Alice rolled 1+3
+[T884] Alice -> Go (+£200)
+[T885] Charlie rolled 5+2
+[T885] Charlie -> Whitehall
+[T885] Charlie paid £10 rent to Brad
+[T886] Brad rolled 6+2
+[T886] Brad -> Electric Company
+[T886] Brad paid £80 rent to Alice
+[T887] Alice rolled 3+3 (double)
+[T887] Alice -> The Angel Islington
+[T887] Alice paid £6 rent to Brad
+[T887] Alice rolled 5+2
+[T887] Alice -> Whitehall
+[T887] Alice paid £10 rent to Brad
+[T888] Charlie rolled 6+6 (double)
+[T888] Charlie -> Fenchurch St. Station
+[T888] Charlie paid £50 rent to Alice
+[T888] Charlie rolled 6+1
+[T888] Charlie -> Oxford Street
+[T888] Charlie paid £26 rent to Brad
+[T889] Brad rolled 5+2
+[T889] Brad -> Vine Street
+[T890] Alice rolled 6+6 (double)
+[T890] Alice -> Fenchurch St. Station
+[T890] Alice rolled 4+2
+[T890] Alice -> Regent Street
+[T890] Alice paid £26 rent to Charlie
+[T891] Charlie rolled 2+6
+[T891] Charlie -> Go (+£200)
+[T892] Brad rolled 2+1
+[T892] Brad -> Chance
+[T892] Brad Chance: You have been elected Chairman of the Board. Pay each player £50.
+[T893] Alice rolled 5+1
+[T893] Alice -> Park Lane
+[T893] Alice paid £35 rent to Charlie
+[T894] Charlie rolled 2+6
+[T894] Charlie -> Euston Road
+[T895] Brad rolled 3+6
+[T895] Brad -> Regent Street
+[T895] Brad paid £26 rent to Charlie
+[T896] Alice rolled 6+3
+[T896] Alice -> The Angel Islington (+£200)
+[T896] Alice paid £6 rent to Brad
+[T897] Charlie rolled 4+6
+[T897] Charlie -> Marlborough Street
+[T897] Charlie paid £14 rent to Brad
+[T898] Brad rolled 6+3
+[T898] Brad -> Go (+£200)
+[T899] Alice rolled 6+6 (double)
+[T899] Alice -> Marlborough Street
+[T899] Alice paid £14 rent to Brad
+[T899] Alice rolled 6+5
+[T899] Alice -> Piccadilly
+[T899] Alice paid £24 rent to Charlie
+[T900] Charlie rolled 3+4
+[T900] Charlie -> Fenchurch St. Station
+[T900] Charlie paid £50 rent to Alice
+[T901] Brad rolled 1+4
+[T901] Brad -> King's Cross Station
+[T901] Brad paid £50 rent to Alice
+[T902] Alice rolled 4+2
+[T902] Alice -> Liverpool St. Station
+[T902] Alice paid £50 rent to Charlie
+[T903] Charlie rolled 2+3
+[T903] Charlie -> Go To Jail
+[T903] Charlie sent to Jail!
+[T904] Brad rolled 4+5
+[T904] Brad -> Northumberland Avenue
+[T905] Alice rolled 5+4
+[T905] Alice -> Income Tax (+£200)
+[T905] Alice paid £200 (Income Tax)
+[T906] Charlie rolled 4+2
+[T907] Brad rolled 3+6
+[T907] Brad -> Fleet Street
+[T907] Brad paid £18 rent to Charlie
+[T908] Alice rolled 6+5
+[T908] Alice -> Marylebone Station
+[T908] Alice paid £50 rent to Charlie
+[T909] Charlie rolled 1+1 (double)
+[T909] Charlie left Jail (Rolled a double)
+[T909] Charlie -> Electric Company
+[T909] Charlie paid £20 rent to Alice
+[T910] Brad rolled 1+5
+[T910] Brad -> Piccadilly
+[T910] Brad paid £24 rent to Charlie
+[T911] Alice rolled 2+5
+[T911] Alice -> Chance
+[T911] Alice Chance: Bank pays you dividend of £50.
+[T912] Charlie rolled 5+3
+[T912] Charlie -> Free Parking
+[T913] Brad rolled 2+5
+[T913] Brad -> Chance
+[T913] Brad Chance: Make general repairs on all your property: £25 per house, £100 per hotel.
+[T914] Alice rolled 5+1
+[T914] Alice -> Water Works
+[T915] Charlie rolled 6+6 (double)
+[T915] Charlie -> Oxford Street
+[T915] Charlie paid £26 rent to Brad
+[T915] Charlie rolled 6+4
+[T915] Charlie -> Community Chest (+£200)
+[T915] Charlie CommunityChest: From sale of stock you get £50.
+[T916] Brad rolled 6+2
+[T916] Brad -> Income Tax (+£200)
+[T916] Brad paid £200 (Income Tax)
+[T917] Alice rolled 4+6
+[T917] Alice -> Super Tax
+[T917] Alice paid £100 (Super Tax)
+[T918] Charlie rolled 4+6
+[T918] Charlie -> Electric Company
+[T918] Charlie paid £100 rent to Alice
+[T919] Brad rolled 1+4
+[T919] Brad -> Pentonville Road
+[T919] Brad paid £8 rent to Charlie
+[T920] Alice rolled 6+5
+[T920] Alice -> Pentonville Road (+£200)
+[T920] Alice paid £8 rent to Charlie
+[T921] Charlie rolled 5+1
+[T921] Charlie -> Marlborough Street
+[T921] Charlie paid £14 rent to Brad
+[T922] Brad rolled 1+4
+[T922] Brad -> Northumberland Avenue
+[T923] Alice rolled 5+1
+[T923] Alice -> Marylebone Station
+[T923] Alice paid £50 rent to Charlie
+[T924] Charlie rolled 1+6
+[T924] Charlie -> Fenchurch St. Station
+[T924] Charlie paid £50 rent to Alice
+[T925] Brad rolled 4+4 (double)
+[T925] Brad -> Chance
+[T925] Brad Chance: Advance to Trafalgar Square. If you pass Go, collect £200.
+[T925] Brad -> Trafalgar Square
+[T925] Brad paid £20 rent to Alice
+[T925] Brad rolled 2+1
+[T925] Brad -> Coventry Street
+[T925] Brad paid £22 rent to Alice
+[T926] Alice rolled 5+3
+[T926] Alice -> Fleet Street
+[T926] Alice paid £18 rent to Charlie
+[T927] Charlie rolled 1+6
+[T927] Charlie -> Oxford Street
+[T927] Charlie paid £26 rent to Brad
+[T928] Brad rolled 1+3
+[T928] Brad -> Regent Street
+[T928] Brad paid £26 rent to Charlie
+[T929] Alice rolled 5+4
+[T929] Alice -> Oxford Street
+[T929] Alice paid £26 rent to Brad
+[T930] Charlie rolled 1+5
+[T930] Charlie -> Super Tax
+[T930] Charlie paid £100 (Super Tax)
+[T931] Brad rolled 5+1
+[T931] Brad -> Park Lane
+[T931] Brad paid £35 rent to Charlie
+[T932] Alice rolled 2+1
+[T932] Alice -> Liverpool St. Station
+[T932] Alice paid £50 rent to Charlie
+[T933] Charlie rolled 1+6
+[T933] Charlie -> King's Cross Station (+£200)
+[T933] Charlie paid £50 rent to Alice
+[T934] Brad rolled 2+6
+[T934] Brad -> King's Cross Station (+£200)
+[T934] Brad paid £50 rent to Alice
+[T935] Alice rolled 4+6
+[T935] Alice -> King's Cross Station (+£200)
+[T936] Charlie rolled 4+4 (double)
+[T936] Charlie -> Whitehall
+[T936] Charlie paid £10 rent to Brad
+[T936] Charlie rolled 6+1
+[T936] Charlie -> Free Parking
+[T937] Brad rolled 6+5
+[T937] Brad -> Bow Street
+[T937] Brad paid £14 rent to Alice
+[T938] Alice rolled 3+2
+[T938] Alice -> Jail / Just Visiting
+[T939] Charlie rolled 1+4
+[T939] Charlie -> Fenchurch St. Station
+[T939] Charlie paid £50 rent to Alice
+[T940] Brad rolled 2+3
+[T940] Brad -> Strand
+[T940] Brad paid £18 rent to Charlie
+[T941] Alice rolled 1+2
+[T941] Alice -> Whitehall
+[T941] Alice paid £10 rent to Brad
+[T942] Charlie rolled 5+5 (double)
+[T942] Charlie -> Liverpool St. Station
+[T942] Charlie rolled 1+2
+[T942] Charlie -> Super Tax
+[T942] Charlie paid £100 (Super Tax)
+[T943] Brad rolled 1+4
+[T943] Brad -> Leicester Square
+[T944] Alice rolled 2+5
+[T944] Alice -> Free Parking
+[T945] Charlie rolled 3+6
+[T945] Charlie -> Chance (+£200)
+[T945] Charlie Chance: Advance to Mayfair.
+[T945] Charlie -> Mayfair
+[T945] Charlie paid £50 rent to Brad
+[T946] Brad rolled 6+3
+[T946] Brad -> Liverpool St. Station
+[T946] Brad paid £50 rent to Charlie
+[T947] Alice rolled 5+6
+[T947] Alice -> Regent Street
+[T947] Alice paid £26 rent to Charlie
+[T948] Charlie rolled 4+6
+[T948] Charlie -> Pentonville Road (+£200)
+[T949] Brad rolled 1+3
+[T949] Brad -> Mayfair
+[T950] Alice rolled 6+3
+[T950] Alice -> Go (+£200)
+[T951] Charlie rolled 4+3
+[T951] Charlie -> Bow Street
+[T951] Charlie paid £14 rent to Alice
+[T952] Brad rolled 2+3
+[T952] Brad -> Income Tax (+£200)
+[T952] Brad paid £200 (Income Tax)
+[T953] Alice rolled 6+5
+[T953] Alice -> Pall Mall
+[T954] Charlie rolled 2+6
+[T954] Charlie -> Trafalgar Square
+[T954] Charlie paid £20 rent to Alice
+[T955] Brad rolled 5+3
+[T955] Brad -> Electric Company
+[T955] Brad paid £80 rent to Alice
+[T956] Alice rolled 4+2
+[T956] Alice -> Community Chest
+[T956] Alice CommunityChest: Income tax refund. Collect £20.
+[T957] Charlie rolled 2+3
+[T957] Charlie -> Piccadilly
+[T958] Brad rolled 5+6
+[T958] Brad -> Fleet Street
+[T958] Brad paid £18 rent to Charlie
+[T959] Alice rolled 6+6 (double)
+[T959] Alice -> Piccadilly
+[T959] Alice paid £24 rent to Charlie
+[T959] Alice rolled 6+6 (double)
+[T959] Alice -> Old Kent Road (+£200)
+[T959] Alice paid £2 rent to Brad
+[T959] Alice rolled 5+5 (double)
+[T959] Alice sent to Jail!
+[T960] Charlie rolled 3+3 (double)
+[T960] Charlie -> Liverpool St. Station
+[T960] Charlie rolled 3+5
+[T960] Charlie -> Whitechapel Road (+£200)
+[T960] Charlie paid £4 rent to Alice
+[T961] Brad rolled 5+3
+[T961] Brad -> Regent Street
+[T961] Brad paid £26 rent to Charlie
+[T962] Alice left Jail (Paid £50 fine)
+[T962] Alice rolled 5+2
+[T962] Alice -> Community Chest
+[T962] Alice CommunityChest: Doctor's fee. Pay £50.
+[T963] Charlie rolled 3+2
+[T963] Charlie -> Euston Road
+[T964] Brad rolled 5+1
+[T964] Brad -> Park Lane
+[T964] Brad paid £35 rent to Charlie
+[T965] Alice rolled 2+4
+[T965] Alice -> Fleet Street
+[T965] Alice paid £18 rent to Charlie
+[T966] Charlie rolled 3+2
+[T966] Charlie -> Whitehall
+[T966] Charlie paid £10 rent to Brad
+[T967] Brad rolled 1+4
+[T967] Brad -> Community Chest (+£200)
+[T967] Brad CommunityChest: Grand Opera Night. Collect £50 from every player for opening night seats.
+[T968] Alice rolled 3+5
+[T968] Alice -> Regent Street
+[T968] Alice paid £26 rent to Charlie
+[T969] Charlie rolled 4+5
+[T969] Charlie -> Chance
+[T969] Charlie Chance: Drunk in charge fine £20.
+[T970] Brad rolled 2+2 (double)
+[T970] Brad -> The Angel Islington
+[T970] Brad rolled 1+4
+[T970] Brad -> Pall Mall
+[T970] Brad paid £10 rent to Alice
+[T971] Alice rolled 3+6
+[T971] Alice -> Go (+£200)
+[T972] Charlie rolled 6+5
+[T972] Charlie -> Community Chest
+[T972] Charlie CommunityChest: Bank error in your favour. Collect £200.
+[T973] Brad rolled 5+3
+[T973] Brad -> Vine Street
+[T974] Alice rolled 6+5
+[T974] Alice -> Pall Mall
+[T975] Charlie rolled 3+5
+[T975] Charlie -> Old Kent Road (+£200)
+[T975] Charlie paid £2 rent to Brad
+[T976] Brad rolled 1+5
+[T976] Brad -> Fenchurch St. Station
+[T976] Brad paid £50 rent to Alice
+[T977] Alice rolled 5+1
+[T977] Alice -> Community Chest
+[T977] Alice CommunityChest: You are assessed for street repairs: £40 per house, £115 per hotel.
+[T978] Charlie rolled 2+4
+[T978] Charlie -> Chance
+[T978] Charlie Chance: Advance to Pall Mall. If you pass Go, collect £200.
+[T978] Charlie -> Pall Mall
+[T978] Charlie paid £10 rent to Alice
+[T979] Brad rolled 3+2
+[T979] Brad -> Go To Jail
+[T979] Brad sent to Jail!
+[T980] Alice rolled 6+4
+[T980] Alice -> Coventry Street
+[T981] Charlie rolled 3+6
+[T981] Charlie -> Free Parking
+[T982] Brad rolled 6+3
+[T983] Alice rolled 6+5
+[T983] Alice -> Super Tax
+[T983] Alice paid £100 (Super Tax)
+[T984] Charlie rolled 4+1
+[T984] Charlie -> Fenchurch St. Station
+[T984] Charlie paid £50 rent to Alice
+[T985] Brad rolled 5+4
+[T986] Alice rolled 1+6
+[T986] Alice -> King's Cross Station (+£200)
+[T987] Charlie rolled 3+2
+[T987] Charlie -> Go To Jail
+[T987] Charlie sent to Jail!
+[T988] Brad rolled 5+4
+[T988] Brad left Jail (Paid £50 after 3 turns)
+[T988] Brad -> Vine Street
+[T989] Alice rolled 2+3
+[T989] Alice -> Jail / Just Visiting
+[T990] Charlie rolled 2+3
+[T991] Brad rolled 2+6
+[T991] Brad -> Coventry Street
+[T991] Brad paid £22 rent to Alice
+[T992] Alice rolled 6+5
+[T992] Alice -> Strand
+[T992] Alice paid £18 rent to Charlie
+[T993] Charlie rolled 1+2
+[T994] Brad rolled 5+5 (double)
+[T994] Brad -> Park Lane
+[T994] Brad paid £35 rent to Charlie
+[T994] Brad rolled 1+6
+[T994] Brad -> Income Tax (+£200)
+[T994] Brad paid £200 (Income Tax)
+[T995] Alice rolled 6+2
+[T995] Alice -> Piccadilly
+[T995] Alice paid £24 rent to Charlie
+[T996] Charlie rolled 5+3
+[T996] Charlie left Jail (Paid £50 after 3 turns)
+[T996] Charlie -> Marlborough Street
+[T996] Charlie paid £14 rent to Brad
+[T997] Brad rolled 4+2
+[T997] Brad -> Jail / Just Visiting
+[T998] Alice rolled 1+4
+[T998] Alice -> Bond Street
+[T999] Charlie rolled 5+4
+[T999] Charlie -> Coventry Street
+[T999] Charlie paid £22 rent to Alice
+[T1000] Brad rolled 3+4
+[T1000] Brad -> Community Chest
+[T1000] Brad CommunityChest: Advance to Go (Collect £200).
+[T1000] Brad -> Go (+£200)
+[T1000] Game over (1000 turns). Winner: Alice (£13358)
