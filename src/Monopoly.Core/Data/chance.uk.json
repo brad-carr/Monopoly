@@ -1,0 +1,18 @@
+[
+  { "id": "advance_to_go", "text": "Advance to Go (Collect £200).", "effect": "MoveTo", "targetPosition": 0 },
+  { "id": "advance_to_trafalgar", "text": "Advance to Trafalgar Square. If you pass Go, collect £200.", "effect": "MoveTo", "targetPosition": 24 },
+  { "id": "advance_to_pall_mall", "text": "Advance to Pall Mall. If you pass Go, collect £200.", "effect": "MoveTo", "targetPosition": 11 },
+  { "id": "advance_to_mayfair", "text": "Advance to Mayfair.", "effect": "MoveTo", "targetPosition": 39 },
+  { "id": "trip_to_kings_cross", "text": "Take a trip to King's Cross Station. If you pass Go, collect £200.", "effect": "MoveTo", "targetPosition": 5 },
+  { "id": "go_back_three", "text": "Go back three spaces.", "effect": "MoveRelative", "amount": -3 },
+  { "id": "go_to_jail", "text": "Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.", "effect": "GoToJail" },
+  { "id": "get_out_of_jail_free", "text": "Get Out of Jail Free. This card may be kept until needed or sold.", "effect": "GetOutOfJailFree" },
+  { "id": "general_repairs", "text": "Make general repairs on all your property: £25 per house, £100 per hotel.", "effect": "Repairs", "perHouse": 25, "perHotel": 100 },
+  { "id": "speeding_fine", "text": "Speeding fine £15.", "effect": "Pay", "amount": 15 },
+  { "id": "school_fees", "text": "Pay school fees of £150.", "effect": "Pay", "amount": 150 },
+  { "id": "drunk_in_charge", "text": "Drunk in charge fine £20.", "effect": "Pay", "amount": 20 },
+  { "id": "bank_dividend", "text": "Bank pays you dividend of £50.", "effect": "Receive", "amount": 50 },
+  { "id": "building_loan", "text": "Your building loan matures. Receive £150.", "effect": "Receive", "amount": 150 },
+  { "id": "crossword_competition", "text": "You have won a crossword competition. Collect £100.", "effect": "Receive", "amount": 100 },
+  { "id": "chairman_of_the_board", "text": "You have been elected Chairman of the Board. Pay each player £50.", "effect": "PayEachPlayer", "amount": 50 }
+]

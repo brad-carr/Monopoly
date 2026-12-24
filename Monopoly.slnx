@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Monopoly.Console/Monopoly.Console.csproj" />
+    <Project Path="src/Monopoly.Core/Monopoly.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Monopoly.Core.Tests/Monopoly.Core.Tests.csproj" />
+  </Folder>
+</Solution>

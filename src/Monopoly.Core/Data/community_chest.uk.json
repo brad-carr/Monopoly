@@ -1,0 +1,18 @@
+[
+  { "id": "advance_to_go", "text": "Advance to Go (Collect £200).", "effect": "MoveTo", "targetPosition": 0 },
+  { "id": "bank_error", "text": "Bank error in your favour. Collect £200.", "effect": "Receive", "amount": 200 },
+  { "id": "doctors_fee", "text": "Doctor's fee. Pay £50.", "effect": "Pay", "amount": 50 },
+  { "id": "sale_of_stock", "text": "From sale of stock you get £50.", "effect": "Receive", "amount": 50 },
+  { "id": "get_out_of_jail_free", "text": "Get Out of Jail Free. This card may be kept until needed or sold.", "effect": "GetOutOfJailFree" },
+  { "id": "go_to_jail", "text": "Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.", "effect": "GoToJail" },
+  { "id": "grand_opera_night", "text": "Grand Opera Night. Collect £50 from every player for opening night seats.", "effect": "ReceiveFromEachPlayer", "amount": 50 },
+  { "id": "annuity_matures", "text": "Annuity matures. Collect £100.", "effect": "Receive", "amount": 100 },
+  { "id": "income_tax_refund", "text": "Income tax refund. Collect £20.", "effect": "Receive", "amount": 20 },
+  { "id": "birthday", "text": "It is your birthday. Collect £10 from every player.", "effect": "ReceiveFromEachPlayer", "amount": 10 },
+  { "id": "hospital_fees", "text": "Hospital fees. Pay £100.", "effect": "Pay", "amount": 100 },
+  { "id": "insurance_premium", "text": "Pay your insurance premium £50.", "effect": "Pay", "amount": 50 },
+  { "id": "consultancy_fee", "text": "Receive interest on 7% preference shares: £25.", "effect": "Receive", "amount": 25 },
+  { "id": "street_repairs", "text": "You are assessed for street repairs: £40 per house, £115 per hotel.", "effect": "Repairs", "perHouse": 40, "perHotel": 115 },
+  { "id": "beauty_contest", "text": "You have won second prize in a beauty contest. Collect £10.", "effect": "Receive", "amount": 10 },
+  { "id": "inherit_100", "text": "You inherit £100.", "effect": "Receive", "amount": 100 }
+]

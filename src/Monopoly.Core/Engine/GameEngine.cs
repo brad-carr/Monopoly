@@ -1,0 +1,594 @@
+using Monopoly.Core.Abstractions;
+using Monopoly.Core.Model;
+
+namespace Monopoly.Core.Engine;
+
+public sealed class GameEngine
+{
+    private const int GoSalary = 200;
+    private const int JailFine = 50;
+    private const int MaxJailTurns = 3;
+
+    private readonly Board _board;
+    private readonly Deck _chanceDeck;
+    private readonly Deck _communityChestDeck;
+    private readonly IDiceRoller _dice;
+    private readonly IGameRenderer _renderer;
+    private readonly List<MutablePlayerState> _players = [];
+    private readonly Dictionary<PlayerId, IPlayerPersona> _personas = [];
+    private readonly Dictionary<int, MutablePropertyState> _properties = [];
+
+    private int _availableHouses = 32;
+    private int _availableHotels = 12;
+    private int _turnNumber;
+    private int _currentPlayerIndex;
+
+    public GameEngine(
+        Board board,
+        Deck chanceDeck,
+        Deck communityChestDeck,
+        IEnumerable<IPlayerPersona> personas,
+        IDiceRoller? dice = null,
+        IGameRenderer? renderer = null)
+    {
+        _board = board;
+        _chanceDeck = chanceDeck;
+        _communityChestDeck = communityChestDeck;
+        _dice = dice ?? new RandomDiceRoller();
+        _renderer = renderer ?? NoOpRenderer.Instance;
+
+        foreach (var tile in _board.Tiles)
+        {
+            if (tile.Type is TileType.Property or TileType.Station or TileType.Utility)
+            {
+                _properties[tile.Position] = new MutablePropertyState(tile.Position);
+            }
+        }
+
+        foreach (var persona in personas)
+        {
+            var id = PlayerId.New();
+            _players.Add(new MutablePlayerState(id, persona.Name, persona.Token));
+            _personas[id] = persona;
+        }
+
+        if (_players.Count < 2)
+        {
+            throw new ArgumentException("Monopoly requires at least 2 players.", nameof(personas));
+        }
+    }
+
+    public GameView CreateView() => new(
+        _turnNumber,
+        _players[_currentPlayerIndex].Id,
+        _board.Tiles,
+        _players.Select(p => p.ToSnapshot()).ToArray(),
+        _properties.Values.OrderBy(p => p.Position).Select(p => p.ToSnapshot()).ToArray(),
+        _availableHouses,
+        _availableHotels);
+
+    public async Task<PlayerId> RunAsync(int maxTurns = 500, CancellationToken ct = default)
+    {
+        await _renderer.OnEventAsync(new GameEvent.GameStarted(_players.Select(p => p.ToSnapshot()).ToArray()), CreateView(), ct);
+
+        while (_turnNumber < maxTurns)
+        {
+            var activePlayers = _players.Where(p => !p.IsBankrupt).ToList();
+            if (activePlayers.Count == 1)
+            {
+                await _renderer.OnEventAsync(new GameEvent.GameEnded(activePlayers[0].Id, _turnNumber), CreateView(), ct);
+                return activePlayers[0].Id;
+            }
+
+            var player = _players[_currentPlayerIndex];
+            if (!player.IsBankrupt)
+            {
+                _turnNumber++;
+                await PlayTurnAsync(player, ct);
+            }
+
+            _currentPlayerIndex = (_currentPlayerIndex + 1) % _players.Count;
+        }
+
+        var winner = _players.Where(p => !p.IsBankrupt).OrderByDescending(p => p.Cash).First();
+        await _renderer.OnEventAsync(new GameEvent.GameEnded(winner.Id, _turnNumber), CreateView(), ct);
+        return winner.Id;
+    }
+
+    private async Task PlayTurnAsync(MutablePlayerState player, CancellationToken ct)
+    {
+        await _renderer.OnEventAsync(new GameEvent.TurnStarted(_turnNumber, player.Id), CreateView(), ct);
+
+        await ManagePropertiesAsync(player, ct);
+
+        var consecutiveDoubles = 0;
+        while (!player.IsBankrupt)
+        {
+            if (player.InJail)
+            {
+                var released = await HandleJailTurnAsync(player, ct);
+                if (!released)
+                {
+                    return;
+                }
+            }
+
+            var roll = _dice.Roll();
+            await _renderer.OnEventAsync(new GameEvent.DiceRolled(player.Id, roll.Die1, roll.Die2, roll.IsDouble), CreateView(), ct);
+
+            if (roll.IsDouble)
+            {
+                consecutiveDoubles++;
+                if (consecutiveDoubles == 3)
+                {
+                    await SendToJailAsync(player, ct);
+                    return;
+                }
+            }
+
+            await MovePlayerAsync(player, roll.Total, roll.Total, ct);
+
+            if (!roll.IsDouble || player.InJail || player.IsBankrupt)
+            {
+                return;
+            }
+        }
+    }
+
+    private async Task<bool> HandleJailTurnAsync(MutablePlayerState player, CancellationToken ct)
+    {
+        var actions = new List<GameAction> { new GameAction.RollForJailDouble() };
+        if (player.GetOutOfJailFreeCards > 0)
+        {
+            actions.Add(new GameAction.UseGetOutOfJailFreeCard());
+        }
+        if (player.Cash >= JailFine)
+        {
+            actions.Add(new GameAction.PayJailFine());
+        }
+
+        var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), actions, ct);
+        switch (choice)
+        {
+            case GameAction.UseGetOutOfJailFreeCard when player.GetOutOfJailFreeCards > 0:
+                player.GetOutOfJailFreeCards--;
+                player.InJail = false;
+                player.JailTurns = 0;
+                await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Used Get Out of Jail Free card"), CreateView(), ct);
+                return true;
+
+            case GameAction.PayJailFine when player.Cash >= JailFine:
+                player.Cash -= JailFine;
+                player.InJail = false;
+                player.JailTurns = 0;
+                await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Paid £50 fine"), CreateView(), ct);
+                return true;
+
+            default:
+                var roll = _dice.Roll();
+                await _renderer.OnEventAsync(new GameEvent.DiceRolled(player.Id, roll.Die1, roll.Die2, roll.IsDouble), CreateView(), ct);
+                if (roll.IsDouble)
+                {
+                    player.InJail = false;
+                    player.JailTurns = 0;
+                    await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Rolled a double"), CreateView(), ct);
+                    await MovePlayerAsync(player, roll.Total, roll.Total, ct);
+                    return false;
+                }
+
+                player.JailTurns++;
+                if (player.JailTurns >= MaxJailTurns)
+                {
+                    await ChargePlayerAsync(player, JailFine, null, ct);
+                    if (!player.IsBankrupt)
+                    {
+                        player.InJail = false;
+                        player.JailTurns = 0;
+                        await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Paid £50 after 3 turns"), CreateView(), ct);
+                        await MovePlayerAsync(player, roll.Total, roll.Total, ct);
+                    }
+                }
+                return false;
+        }
+    }
+
+    private async Task MovePlayerAsync(MutablePlayerState player, int steps, int lastDiceTotal, CancellationToken ct)
+    {
+        var from = player.Position;
+        var raw = from + steps;
+        var passedGo = steps > 0 && raw >= Board.TileCount;
+        var to = ((raw % Board.TileCount) + Board.TileCount) % Board.TileCount;
+        player.Position = to;
+
+        if (passedGo)
+        {
+            player.Cash += GoSalary;
+        }
+
+        await _renderer.OnEventAsync(new GameEvent.PlayerMoved(player.Id, from, to, passedGo), CreateView(), ct);
+        await ResolveLandingAsync(player, _board.GetTile(to), lastDiceTotal, ct);
+    }
+
+    private async Task MovePlayerToAsync(MutablePlayerState player, int targetPosition, bool collectGo, int lastDiceTotal, CancellationToken ct)
+    {
+        var from = player.Position;
+        var passedGo = collectGo && targetPosition < from;
+        player.Position = targetPosition;
+
+        if (passedGo || (collectGo && targetPosition == Board.GoPosition && from != Board.GoPosition))
+        {
+            player.Cash += GoSalary;
+            passedGo = true;
+        }
+
+        await _renderer.OnEventAsync(new GameEvent.PlayerMoved(player.Id, from, targetPosition, passedGo), CreateView(), ct);
+        await ResolveLandingAsync(player, _board.GetTile(targetPosition), lastDiceTotal, ct);
+    }
+
+    private async Task ResolveLandingAsync(MutablePlayerState player, Tile tile, int lastDiceTotal, CancellationToken ct)
+    {
+        switch (tile.Type)
+        {
+            case TileType.Property or TileType.Station or TileType.Utility:
+                await ResolveOwnableTileAsync(player, tile, lastDiceTotal, ct);
+                break;
+
+            case TileType.Tax:
+                await _renderer.OnEventAsync(new GameEvent.TaxPaid(player.Id, tile.Position, tile.Name, tile.TaxAmount), CreateView(), ct);
+                await ChargePlayerAsync(player, tile.TaxAmount, null, ct);
+                break;
+
+            case TileType.Chance:
+                await DrawAndApplyCardAsync(player, _chanceDeck, lastDiceTotal, ct);
+                break;
+
+            case TileType.CommunityChest:
+                await DrawAndApplyCardAsync(player, _communityChestDeck, lastDiceTotal, ct);
+                break;
+
+            case TileType.GoToJail:
+                await SendToJailAsync(player, ct);
+                break;
+        }
+    }
+
+    private async Task ResolveOwnableTileAsync(MutablePlayerState player, Tile tile, int lastDiceTotal, CancellationToken ct)
+    {
+        var property = _properties[tile.Position];
+        if (property.OwnerId is null)
+        {
+            var actions = new List<GameAction> { new GameAction.DeclineProperty(tile.Position) };
+            if (player.Cash >= tile.Price)
+            {
+                actions.Insert(0, new GameAction.BuyProperty(tile.Position));
+            }
+
+            var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), actions, ct);
+            if (choice is GameAction.BuyProperty && player.Cash >= tile.Price)
+            {
+                player.Cash -= tile.Price;
+                property.OwnerId = player.Id;
+                player.OwnedPositions.Add(tile.Position);
+                await _renderer.OnEventAsync(new GameEvent.PropertyPurchased(player.Id, tile.Position, tile.Name, tile.Price), CreateView(), ct);
+            }
+            else
+            {
+                await _renderer.OnEventAsync(new GameEvent.PropertyDeclined(player.Id, tile.Position, tile.Name), CreateView(), ct);
+            }
+            return;
+        }
+
+        if (property.OwnerId == player.Id || property.IsMortgaged)
+        {
+            return;
+        }
+
+        var owner = _players.First(p => p.Id == property.OwnerId);
+        var rent = CalculateRent(tile, property, owner, lastDiceTotal);
+        await _renderer.OnEventAsync(new GameEvent.RentPaid(player.Id, owner.Id, tile.Position, tile.Name, rent), CreateView(), ct);
+        await ChargePlayerAsync(player, rent, owner, ct);
+    }
+
+    private int CalculateRent(Tile tile, MutablePropertyState property, MutablePlayerState owner, int lastDiceTotal) =>
+        tile.Type switch
+        {
+            TileType.Station => tile.Rent![Math.Clamp(CountOwnedOfType(owner, TileType.Station) - 1, 0, 3)],
+            TileType.Utility => CountOwnedOfType(owner, TileType.Utility) >= 2 ? lastDiceTotal * 10 : lastDiceTotal * 4,
+            TileType.Property when property.Houses > 0 => tile.Rent![Math.Clamp(property.Houses, 1, 5)],
+            TileType.Property => HasColorMonopoly(owner, tile.ColorGroup) ? tile.Rent![0] * 2 : tile.Rent![0],
+            _ => 0
+        };
+
+    private int CountOwnedOfType(MutablePlayerState owner, TileType type) =>
+        owner.OwnedPositions.Count(pos => _board.GetTile(pos).Type == type);
+
+    private bool HasColorMonopoly(MutablePlayerState owner, ColorGroup group) =>
+        group != ColorGroup.None &&
+        _board.GetColorGroup(group).All(t => _properties[t.Position].OwnerId == owner.Id);
+
+    private async Task DrawAndApplyCardAsync(MutablePlayerState player, Deck deck, int lastDiceTotal, CancellationToken ct)
+    {
+        var card = deck.Draw();
+        await _renderer.OnEventAsync(new GameEvent.CardDrawn(player.Id, deck.Type, card.Text), CreateView(), ct);
+
+        switch (card.Effect)
+        {
+            case CardEffect.MoveTo when card.TargetPosition is int target:
+                await MovePlayerToAsync(player, target, collectGo: true, lastDiceTotal, ct);
+                break;
+
+            case CardEffect.MoveRelative:
+                await MovePlayerAsync(player, card.Amount, lastDiceTotal, ct);
+                break;
+
+            case CardEffect.GoToJail:
+                await SendToJailAsync(player, ct);
+                break;
+
+            case CardEffect.GetOutOfJailFree:
+                player.GetOutOfJailFreeCards++;
+                break;
+
+            case CardEffect.Receive:
+                player.Cash += card.Amount;
+                break;
+
+            case CardEffect.Pay:
+                await ChargePlayerAsync(player, card.Amount, null, ct);
+                break;
+
+            case CardEffect.ReceiveFromEachPlayer:
+                foreach (var other in _players.Where(p => p.Id != player.Id && !p.IsBankrupt))
+                {
+                    await ChargePlayerAsync(other, card.Amount, player, ct);
+                }
+                break;
+
+            case CardEffect.PayEachPlayer:
+                foreach (var other in _players.Where(p => p.Id != player.Id && !p.IsBankrupt))
+                {
+                    await ChargePlayerAsync(player, card.Amount, other, ct);
+                }
+                break;
+
+            case CardEffect.Repairs:
+                var houses = player.OwnedPositions.Sum(pos => _properties[pos].Houses is > 0 and < 5 ? _properties[pos].Houses : 0);
+                var hotels = player.OwnedPositions.Count(pos => _properties[pos].Houses == 5);
+                var total = (houses * card.PerHouse) + (hotels * card.PerHotel);
+                if (total > 0)
+                {
+                    await ChargePlayerAsync(player, total, null, ct);
+                }
+                break;
+        }
+    }
+
+    private async Task SendToJailAsync(MutablePlayerState player, CancellationToken ct)
+    {
+        player.Position = Board.JailPosition;
+        player.InJail = true;
+        player.JailTurns = 0;
+        await _renderer.OnEventAsync(new GameEvent.SentToJail(player.Id), CreateView(), ct);
+    }
+
+    private static int UnmortgageCost(Tile tile) => (int)Math.Ceiling(tile.MortgageValue * 1.1);
+
+    private bool CanBuildHouse(MutablePlayerState player, int position)
+    {
+        var tile = _board.GetTile(position);
+        if (tile.Type != TileType.Property || tile.ColorGroup == ColorGroup.None)
+            return false;
+
+        var prop = _properties[position];
+        if (prop.OwnerId != player.Id || prop.IsMortgaged || prop.Houses >= 5)
+            return false;
+
+        if (player.Cash < tile.HouseCost)
+            return false;
+
+        if (!HasColorMonopoly(player, tile.ColorGroup))
+            return false;
+
+        var groupTiles = _board.GetColorGroup(tile.ColorGroup);
+        if (groupTiles.Any(t => _properties[t.Position].IsMortgaged))
+            return false;
+
+        var minHouses = groupTiles.Min(t => _properties[t.Position].Houses);
+        if (prop.Houses > minHouses)
+            return false;
+
+        return prop.Houses == 4 ? _availableHotels > 0 : _availableHouses > 0;
+    }
+
+    private bool CanSellHouse(MutablePlayerState player, int position)
+    {
+        var tile = _board.GetTile(position);
+        if (tile.Type != TileType.Property || tile.ColorGroup == ColorGroup.None)
+            return false;
+
+        var prop = _properties[position];
+        if (prop.OwnerId != player.Id || prop.Houses <= 0)
+            return false;
+
+        var maxHouses = _board.GetColorGroup(tile.ColorGroup).Max(t => _properties[t.Position].Houses);
+        return prop.Houses == maxHouses;
+    }
+
+    private bool CanMortgage(MutablePlayerState player, int position)
+    {
+        var tile = _board.GetTile(position);
+        var prop = _properties[position];
+        if (prop.OwnerId != player.Id || prop.IsMortgaged || prop.Houses > 0)
+            return false;
+
+        if (tile.Type == TileType.Property && tile.ColorGroup != ColorGroup.None)
+        {
+            if (_board.GetColorGroup(tile.ColorGroup).Any(t => _properties[t.Position].Houses > 0))
+                return false;
+        }
+
+        return true;
+    }
+
+    private bool CanUnmortgage(MutablePlayerState player, int position)
+    {
+        var tile = _board.GetTile(position);
+        var prop = _properties[position];
+        return prop.OwnerId == player.Id && prop.IsMortgaged && player.Cash >= UnmortgageCost(tile);
+    }
+
+    private async Task ManagePropertiesAsync(MutablePlayerState player, CancellationToken ct)
+    {
+        while (!player.IsBankrupt)
+        {
+            var actions = new List<GameAction>();
+            foreach (var pos in player.OwnedPositions.OrderBy(p => p))
+            {
+                if (CanBuildHouse(player, pos))
+                    actions.Add(new GameAction.BuildHouse(pos));
+                if (CanUnmortgage(player, pos))
+                    actions.Add(new GameAction.UnmortgageProperty(pos));
+                if (CanSellHouse(player, pos))
+                    actions.Add(new GameAction.SellHouse(pos));
+                if (CanMortgage(player, pos))
+                    actions.Add(new GameAction.MortgageProperty(pos));
+            }
+
+            if (actions.Count == 0)
+                return;
+
+            actions.Add(new GameAction.EndTurnManagement());
+            var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), actions, ct);
+            if (choice is GameAction.EndTurnManagement)
+                return;
+
+            await ApplyManagementActionAsync(player, choice, ct);
+        }
+    }
+
+    private async Task ApplyManagementActionAsync(MutablePlayerState player, GameAction action, CancellationToken ct)
+    {
+        switch (action)
+        {
+            case GameAction.BuildHouse b when CanBuildHouse(player, b.Position):
+            {
+                var tile = _board.GetTile(b.Position);
+                var prop = _properties[b.Position];
+                player.Cash -= tile.HouseCost;
+                if (prop.Houses == 4)
+                {
+                    _availableHotels--;
+                    _availableHouses += 4;
+                }
+                else
+                {
+                    _availableHouses--;
+                }
+                prop.Houses++;
+                await _renderer.OnEventAsync(new GameEvent.HouseBuilt(player.Id, tile.Position, tile.Name, prop.Houses, tile.HouseCost), CreateView(), ct);
+                break;
+            }
+
+            case GameAction.SellHouse s when CanSellHouse(player, s.Position):
+            {
+                var tile = _board.GetTile(s.Position);
+                var prop = _properties[s.Position];
+                var refund = tile.HouseCost / 2;
+                if (prop.Houses == 5)
+                {
+                    _availableHotels++;
+                    _availableHouses = Math.Max(0, _availableHouses - 4);
+                }
+                else
+                {
+                    _availableHouses++;
+                }
+                prop.Houses--;
+                player.Cash += refund;
+                await _renderer.OnEventAsync(new GameEvent.HouseSold(player.Id, tile.Position, tile.Name, prop.Houses, refund), CreateView(), ct);
+                break;
+            }
+
+            case GameAction.MortgageProperty m when CanMortgage(player, m.Position):
+            {
+                var tile = _board.GetTile(m.Position);
+                var prop = _properties[m.Position];
+                prop.IsMortgaged = true;
+                player.Cash += tile.MortgageValue;
+                await _renderer.OnEventAsync(new GameEvent.PropertyMortgaged(player.Id, tile.Position, tile.Name, tile.MortgageValue), CreateView(), ct);
+                break;
+            }
+
+            case GameAction.UnmortgageProperty u when CanUnmortgage(player, u.Position):
+            {
+                var tile = _board.GetTile(u.Position);
+                var prop = _properties[u.Position];
+                var cost = UnmortgageCost(tile);
+                player.Cash -= cost;
+                prop.IsMortgaged = false;
+                await _renderer.OnEventAsync(new GameEvent.PropertyUnmortgaged(player.Id, tile.Position, tile.Name, cost), CreateView(), ct);
+                break;
+            }
+        }
+    }
+
+    private async Task ChargePlayerAsync(MutablePlayerState player, int amount, MutablePlayerState? creditor, CancellationToken ct)
+    {
+        // Give the player a chance to sell houses or mortgage properties before going bankrupt
+        while (player.Cash < amount)
+        {
+            var liquidationActions = new List<GameAction>();
+            foreach (var pos in player.OwnedPositions.OrderBy(p => p))
+            {
+                if (CanSellHouse(player, pos))
+                    liquidationActions.Add(new GameAction.SellHouse(pos));
+                if (CanMortgage(player, pos))
+                    liquidationActions.Add(new GameAction.MortgageProperty(pos));
+            }
+
+            if (liquidationActions.Count == 0)
+                break;
+
+            liquidationActions.Add(new GameAction.DeclareBankruptcy());
+            var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), liquidationActions, ct);
+            if (choice is GameAction.DeclareBankruptcy)
+                break;
+
+            await ApplyManagementActionAsync(player, choice, ct);
+        }
+
+        if (player.Cash >= amount)
+        {
+            player.Cash -= amount;
+            if (creditor is not null)
+            {
+                creditor.Cash += amount;
+            }
+            return;
+        }
+
+        if (creditor is not null)
+        {
+            creditor.Cash += Math.Max(0, player.Cash);
+            foreach (var pos in player.OwnedPositions)
+            {
+                _properties[pos].OwnerId = creditor.Id;
+                creditor.OwnedPositions.Add(pos);
+            }
+        }
+        else
+        {
+            foreach (var pos in player.OwnedPositions)
+            {
+                _properties[pos].OwnerId = null;
+                _properties[pos].Houses = 0;
+                _properties[pos].IsMortgaged = false;
+            }
+        }
+
+        player.OwnedPositions.Clear();
+        player.Cash = 0;
+        player.IsBankrupt = true;
+        await _renderer.OnEventAsync(new GameEvent.PlayerBankrupt(player.Id, creditor?.Id), CreateView(), ct);
+    }
+}

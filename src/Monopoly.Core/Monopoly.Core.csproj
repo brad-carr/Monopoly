@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="Data/board.uk.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Data/chance.uk.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Data/community_chest.uk.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
