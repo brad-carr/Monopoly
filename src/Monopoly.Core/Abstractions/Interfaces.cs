@@ -13,6 +13,18 @@ public abstract record GameAction
     public sealed record SellHouse(int Position) : GameAction;
     public sealed record MortgageProperty(int Position) : GameAction;
     public sealed record UnmortgageProperty(int Position) : GameAction;
+    public sealed record PlaceBid(int Position, int Amount) : GameAction;
+    public sealed record PassAuction(int Position) : GameAction;
+    public sealed record PayIncomeTaxFlat(int Amount) : GameAction;
+    public sealed record PayIncomeTaxPercent(int Amount) : GameAction;
+    public sealed record ProposeTrade(
+        PlayerId TargetPlayerId,
+        int OfferedCash,
+        int RequestedCash,
+        IReadOnlyList<int> OfferedPositions,
+        IReadOnlyList<int> RequestedPositions) : GameAction;
+    public sealed record AcceptTrade : GameAction;
+    public sealed record RejectTrade : GameAction;
     public sealed record EndTurnManagement : GameAction;
     public sealed record DeclareBankruptcy : GameAction;
 }
@@ -34,6 +46,13 @@ public abstract record GameEvent
     public sealed record HouseSold(PlayerId PlayerId, int Position, string TileName, int NewHouseCount, int Refund) : GameEvent;
     public sealed record PropertyMortgaged(PlayerId PlayerId, int Position, string TileName, int AmountReceived) : GameEvent;
     public sealed record PropertyUnmortgaged(PlayerId PlayerId, int Position, string TileName, int Cost) : GameEvent;
+    public sealed record AuctionStarted(int Position, string TileName) : GameEvent;
+    public sealed record BidPlaced(PlayerId PlayerId, int Position, int Amount) : GameEvent;
+    public sealed record AuctionWon(PlayerId WinnerId, int Position, string TileName, int Amount) : GameEvent;
+    public sealed record AuctionNoSale(int Position, string TileName) : GameEvent;
+    public sealed record FreeParkingCollected(PlayerId PlayerId, int Amount) : GameEvent;
+    public sealed record TradeAccepted(PlayerId FromPlayerId, PlayerId ToPlayerId) : GameEvent;
+    public sealed record TradeRejected(PlayerId FromPlayerId, PlayerId ToPlayerId) : GameEvent;
     public sealed record PlayerBankrupt(PlayerId PlayerId, PlayerId? CreditorId) : GameEvent;
     public sealed record GameEnded(PlayerId WinnerId, int TotalTurns) : GameEvent;
 }

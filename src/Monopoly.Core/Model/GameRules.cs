@@ -1,0 +1,10 @@
+namespace Monopoly.Core.Model;
+
+public sealed record GameRules(
+    bool AuctionOnDecline = true,
+    bool FreeParkingPot = false,
+    bool ClassicTenPercentIncomeTax = false,
+    int StartingCash = 1500,
+    int GoSalary = 200,
+    int JailFine = 50,
+    int AuctionMinIncrement = 10);

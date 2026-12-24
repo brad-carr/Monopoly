@@ -275,6 +275,13 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             GameEvent.HouseSold e => $"{Name(e.PlayerId)} sold house on {e.TileName} (lvl {e.NewHouseCount}, +£{e.Refund})",
             GameEvent.PropertyMortgaged e => $"{Name(e.PlayerId)} mortgaged {e.TileName} (+£{e.AmountReceived})",
             GameEvent.PropertyUnmortgaged e => $"{Name(e.PlayerId)} unmortgaged {e.TileName} (-£{e.Cost})",
+            GameEvent.AuctionStarted e => $"Auction started for {e.TileName}",
+            GameEvent.BidPlaced e => $"{Name(e.PlayerId)} bid £{e.Amount}",
+            GameEvent.AuctionWon e => $"{Name(e.WinnerId)} won {e.TileName} auction for £{e.Amount}",
+            GameEvent.AuctionNoSale e => $"No bids for {e.TileName}",
+            GameEvent.FreeParkingCollected e => $"{Name(e.PlayerId)} collected £{e.Amount} from Free Parking!",
+            GameEvent.TradeAccepted e => $"{Name(e.FromPlayerId)} traded with {Name(e.ToPlayerId)}",
+            GameEvent.TradeRejected e => $"{Name(e.ToPlayerId)} rejected trade from {Name(e.FromPlayerId)}",
             GameEvent.PlayerBankrupt e => $"{Name(e.PlayerId)} went BANKRUPT!",
             GameEvent.GameEnded e => $"Game over ({e.TotalTurns} turns). Winner: {Name(e.WinnerId)} (£{view.GetPlayer(e.WinnerId).Cash})",
             _ => null

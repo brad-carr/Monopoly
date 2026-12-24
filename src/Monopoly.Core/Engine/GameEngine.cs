@@ -14,12 +14,14 @@ public sealed class GameEngine
     private readonly Deck _communityChestDeck;
     private readonly IDiceRoller _dice;
     private readonly IGameRenderer _renderer;
+    private readonly GameRules _rules;
     private readonly List<MutablePlayerState> _players = [];
     private readonly Dictionary<PlayerId, IPlayerPersona> _personas = [];
     private readonly Dictionary<int, MutablePropertyState> _properties = [];
 
     private int _availableHouses = 32;
     private int _availableHotels = 12;
+    private int _freeParkingPot;
     private int _turnNumber;
     private int _currentPlayerIndex;
 
@@ -29,13 +31,15 @@ public sealed class GameEngine
         Deck communityChestDeck,
         IEnumerable<IPlayerPersona> personas,
         IDiceRoller? dice = null,
-        IGameRenderer? renderer = null)
+        IGameRenderer? renderer = null,
+        GameRules? rules = null)
     {
         _board = board;
         _chanceDeck = chanceDeck;
         _communityChestDeck = communityChestDeck;
         _dice = dice ?? new RandomDiceRoller();
         _renderer = renderer ?? NoOpRenderer.Instance;
+        _rules = rules ?? new GameRules();
 
         foreach (var tile in _board.Tiles)
         {
@@ -234,8 +238,34 @@ public sealed class GameEngine
                 break;
 
             case TileType.Tax:
-                await _renderer.OnEventAsync(new GameEvent.TaxPaid(player.Id, tile.Position, tile.Name, tile.TaxAmount), CreateView(), ct);
-                await ChargePlayerAsync(player, tile.TaxAmount, null, ct);
+                var taxAmount = tile.TaxAmount;
+                if (_rules.ClassicTenPercentIncomeTax && tile.Id == "income_tax")
+                {
+                    var worth = player.Cash + player.OwnedPositions.Sum(pos =>
+                        _board.GetTile(pos).Price + (_properties[pos].Houses * _board.GetTile(pos).HouseCost));
+                    var percentAmount = (int)Math.Ceiling(worth * 0.10);
+                    var taxChoice = await _personas[player.Id].ChooseActionAsync(
+                        CreateView(),
+                        [new GameAction.PayIncomeTaxFlat(tile.TaxAmount), new GameAction.PayIncomeTaxPercent(percentAmount)],
+                        ct);
+                    taxAmount = taxChoice is GameAction.PayIncomeTaxPercent p ? p.Amount : tile.TaxAmount;
+                }
+                if (_rules.FreeParkingPot)
+                {
+                    _freeParkingPot += taxAmount;
+                }
+                await _renderer.OnEventAsync(new GameEvent.TaxPaid(player.Id, tile.Position, tile.Name, taxAmount), CreateView(), ct);
+                await ChargePlayerAsync(player, taxAmount, null, ct);
+                break;
+
+            case TileType.FreeParking:
+                if (_rules.FreeParkingPot && _freeParkingPot > 0)
+                {
+                    var pot = _freeParkingPot;
+                    _freeParkingPot = 0;
+                    player.Cash += pot;
+                    await _renderer.OnEventAsync(new GameEvent.FreeParkingCollected(player.Id, pot), CreateView(), ct);
+                }
                 break;
 
             case TileType.Chance:
@@ -274,6 +304,10 @@ public sealed class GameEngine
             else
             {
                 await _renderer.OnEventAsync(new GameEvent.PropertyDeclined(player.Id, tile.Position, tile.Name), CreateView(), ct);
+                if (_rules.AuctionOnDecline)
+                {
+                    await RunAuctionAsync(tile, ct);
+                }
             }
             return;
         }
@@ -464,6 +498,114 @@ public sealed class GameEngine
 
             await ApplyManagementActionAsync(player, choice, ct);
         }
+    }
+
+    private async Task RunAuctionAsync(Tile tile, CancellationToken ct)
+    {
+        var activeBidders = _players.Where(p => !p.IsBankrupt).ToList();
+        if (activeBidders.Count == 0)
+        {
+            return;
+        }
+
+        await _renderer.OnEventAsync(new GameEvent.AuctionStarted(tile.Position, tile.Name), CreateView(), ct);
+
+        var currentBid = 0;
+        MutablePlayerState? highestBidder = null;
+        var stillIn = activeBidders.ToList();
+        var idx = 0;
+
+        while (stillIn.Count > 1 || (stillIn.Count == 1 && highestBidder is null))
+        {
+            var bidder = stillIn[idx % stillIn.Count];
+            var nextBid = currentBid + _rules.AuctionMinIncrement;
+            var actions = new List<GameAction> { new GameAction.PassAuction(tile.Position) };
+            if (bidder.Cash >= nextBid)
+            {
+                actions.Insert(0, new GameAction.PlaceBid(tile.Position, nextBid));
+            }
+
+            var choice = await _personas[bidder.Id].ChooseActionAsync(CreateView(), actions, ct);
+            if (choice is GameAction.PlaceBid bid && bidder.Cash >= bid.Amount && bid.Amount > currentBid)
+            {
+                currentBid = bid.Amount;
+                highestBidder = bidder;
+                await _renderer.OnEventAsync(new GameEvent.BidPlaced(bidder.Id, tile.Position, currentBid), CreateView(), ct);
+                idx = (idx + 1) % stillIn.Count;
+            }
+            else
+            {
+                stillIn.RemoveAt(idx % stillIn.Count);
+                if (stillIn.Count == 0)
+                {
+                    break;
+                }
+                idx %= stillIn.Count;
+            }
+        }
+
+        if (highestBidder is not null)
+        {
+            highestBidder.Cash -= currentBid;
+            _properties[tile.Position].OwnerId = highestBidder.Id;
+            highestBidder.OwnedPositions.Add(tile.Position);
+            await _renderer.OnEventAsync(new GameEvent.AuctionWon(highestBidder.Id, tile.Position, tile.Name, currentBid), CreateView(), ct);
+        }
+        else
+        {
+            await _renderer.OnEventAsync(new GameEvent.AuctionNoSale(tile.Position, tile.Name), CreateView(), ct);
+        }
+    }
+
+    public async Task<bool> ProposeTradeAsync(
+        PlayerId fromPlayerId,
+        GameAction.ProposeTrade trade,
+        CancellationToken ct = default)
+    {
+        var from = _players.FirstOrDefault(p => p.Id == fromPlayerId && !p.IsBankrupt);
+        var to = _players.FirstOrDefault(p => p.Id == trade.TargetPlayerId && !p.IsBankrupt);
+        if (from is null || to is null || from.Id == to.Id)
+            return false;
+
+        if (from.Cash < trade.OfferedCash || to.Cash < trade.RequestedCash)
+            return false;
+
+        if (trade.OfferedPositions.Any(pos => _properties[pos].OwnerId != from.Id || _properties[pos].Houses > 0))
+            return false;
+
+        if (trade.RequestedPositions.Any(pos => _properties[pos].OwnerId != to.Id || _properties[pos].Houses > 0))
+            return false;
+
+        var response = await _personas[to.Id].ChooseActionAsync(
+            CreateView(),
+            [new GameAction.AcceptTrade(), new GameAction.RejectTrade()],
+            ct);
+
+        if (response is not GameAction.AcceptTrade)
+        {
+            await _renderer.OnEventAsync(new GameEvent.TradeRejected(from.Id, to.Id), CreateView(), ct);
+            return false;
+        }
+
+        from.Cash = from.Cash - trade.OfferedCash + trade.RequestedCash;
+        to.Cash = to.Cash - trade.RequestedCash + trade.OfferedCash;
+
+        foreach (var pos in trade.OfferedPositions)
+        {
+            from.OwnedPositions.Remove(pos);
+            to.OwnedPositions.Add(pos);
+            _properties[pos].OwnerId = to.Id;
+        }
+
+        foreach (var pos in trade.RequestedPositions)
+        {
+            to.OwnedPositions.Remove(pos);
+            from.OwnedPositions.Add(pos);
+            _properties[pos].OwnerId = from.Id;
+        }
+
+        await _renderer.OnEventAsync(new GameEvent.TradeAccepted(from.Id, to.Id), CreateView(), ct);
+        return true;
     }
 
     private async Task ApplyManagementActionAsync(MutablePlayerState player, GameAction action, CancellationToken ct)

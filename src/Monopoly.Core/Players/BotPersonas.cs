@@ -13,6 +13,17 @@ public sealed class AlwaysBuyBot(string name, string token) : IPlayerPersona
         IReadOnlyList<GameAction> validActions,
         CancellationToken ct = default)
     {
+        var auctionPass = validActions.OfType<GameAction.PassAuction>().FirstOrDefault();
+        if (auctionPass is not null)
+        {
+            var bid = validActions.OfType<GameAction.PlaceBid>().FirstOrDefault();
+            if (bid is not null && bid.Amount <= view.Tiles[bid.Position].Price)
+            {
+                return Task.FromResult<GameAction>(bid);
+            }
+            return Task.FromResult<GameAction>(auctionPass);
+        }
+
         var action = validActions.OfType<GameAction.BuyProperty>().FirstOrDefault()
             ?? validActions.OfType<GameAction.BuildHouse>().FirstOrDefault()
             ?? validActions.OfType<GameAction.UnmortgageProperty>().FirstOrDefault()
@@ -51,6 +62,17 @@ public sealed class CautiousBot(string name, string token, int minCashReserve = 
             {
                 return Task.FromResult<GameAction>(decline);
             }
+        }
+
+        var auctionPass = validActions.OfType<GameAction.PassAuction>().FirstOrDefault();
+        if (auctionPass is not null)
+        {
+            var bid = validActions.OfType<GameAction.PlaceBid>().FirstOrDefault();
+            if (bid is not null && bid.Amount <= (view.Tiles[bid.Position].Price * 0.75) && me.Cash - bid.Amount >= minCashReserve)
+            {
+                return Task.FromResult<GameAction>(bid);
+            }
+            return Task.FromResult<GameAction>(auctionPass);
         }
 
         var build = validActions.OfType<GameAction.BuildHouse>()

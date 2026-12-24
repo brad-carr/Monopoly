@@ -108,6 +108,12 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         GameAction.SellHouse sell => $"Sell house/hotel on {view.Tiles[sell.Position].Name} (+£{view.Tiles[sell.Position].HouseCost / 2})",
         GameAction.MortgageProperty m => $"Mortgage {view.Tiles[m.Position].Name} (+£{view.Tiles[m.Position].MortgageValue})",
         GameAction.UnmortgageProperty u => $"Unmortgage {view.Tiles[u.Position].Name} (£{(int)Math.Ceiling(view.Tiles[u.Position].MortgageValue * 1.1)})",
+        GameAction.PlaceBid b => $"Bid £{b.Amount} for {view.Tiles[b.Position].Name}",
+        GameAction.PassAuction p => $"Pass on {view.Tiles[p.Position].Name}",
+        GameAction.PayIncomeTaxFlat f => $"Pay flat £{f.Amount}",
+        GameAction.PayIncomeTaxPercent pct => $"Pay 10% (£{pct.Amount})",
+        GameAction.AcceptTrade => "Accept trade",
+        GameAction.RejectTrade => "Reject trade",
         GameAction.EndTurnManagement => "Continue / Roll dice",
         GameAction.DeclareBankruptcy => "Declare bankruptcy",
         _ => action.ToString()
