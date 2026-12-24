@@ -11,6 +11,12 @@ if (args.Contains("--train", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+if (args.Contains("--rsi", StringComparer.OrdinalIgnoreCase))
+{
+    await Trainer.RunSelfPlayRsiAsync();
+    return;
+}
+
 Console.Write("Enter your name (default: You): ");
 var playerName = Console.ReadLine()?.Trim();
 if (string.IsNullOrEmpty(playerName))
