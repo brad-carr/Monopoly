@@ -189,6 +189,55 @@ public class MechanicsTests
     }
 
     [Fact]
+    public async Task Trade_ProposalIncludesFullDetailsForRecipient()
+    {
+        GameAction.AcceptTrade? receivedAccept = null;
+        GameAction.RejectTrade? receivedReject = null;
+
+        var p1 = new ScriptedPersona("Alice", "Hat", (_, actions) =>
+            actions.OfType<GameAction.BuyProperty>().FirstOrDefault() as GameAction ?? actions.First());
+        var p2 = new ScriptedPersona("Bob", "Car", (_, actions) =>
+        {
+            var accept = actions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+            if (accept is not null)
+            {
+                receivedAccept = accept;
+                receivedReject = actions.OfType<GameAction.RejectTrade>().FirstOrDefault();
+                return accept;
+            }
+            return actions.OfType<GameAction.BuyProperty>().FirstOrDefault() as GameAction ?? actions.First();
+        });
+
+        var engine = new GameEngine(
+            UkEditionLoader.LoadBoard(),
+            FixedDeck(DeckType.Chance, new Card("noop", "No-op", CardEffect.Receive, Amount: 0)),
+            FixedDeck(DeckType.CommunityChest, new Card("noop", "No-op", CardEffect.Receive, Amount: 0)),
+            [p1, p2],
+            new FixedDiceRoller(new DiceRoll(0, 1), new DiceRoll(1, 2)),
+            NoOpRenderer.Instance);
+
+        await engine.RunAsync(maxTurns: 2);
+        var view = engine.CreateView();
+        var alice = view.Players[0];
+        var bob = view.Players[1];
+
+        var traded = await engine.ProposeTradeAsync(
+            alice.Id,
+            new GameAction.ProposeTrade(bob.Id, OfferedCash: 120, RequestedCash: 30, OfferedPositions: [1], RequestedPositions: [3]));
+
+        Assert.True(traded);
+        Assert.NotNull(receivedAccept);
+        Assert.Equal(alice.Id, receivedAccept.FromPlayerId);
+        Assert.Equal(120, receivedAccept.OfferedCash);
+        Assert.Equal(30, receivedAccept.RequestedCash);
+        Assert.Equal([1], receivedAccept.OfferedPositions);
+        Assert.Equal([3], receivedAccept.RequestedPositions);
+
+        Assert.NotNull(receivedReject);
+        Assert.Equal(alice.Id, receivedReject.FromPlayerId);
+    }
+
+    [Fact]
     public async Task MortgageAndUnmortgage_AndHouseBuilding_WorkAsExpected()
     {
         var built = false;

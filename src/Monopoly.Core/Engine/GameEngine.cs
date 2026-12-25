@@ -578,7 +578,10 @@ public sealed class GameEngine
 
         var response = await _personas[to.Id].ChooseActionAsync(
             CreateView(),
-            [new GameAction.AcceptTrade(), new GameAction.RejectTrade()],
+            [
+                new GameAction.AcceptTrade(from.Id, trade.OfferedCash, trade.RequestedCash, trade.OfferedPositions, trade.RequestedPositions),
+                new GameAction.RejectTrade(from.Id, trade.OfferedCash, trade.RequestedCash, trade.OfferedPositions, trade.RequestedPositions)
+            ],
             ct);
 
         if (response is not GameAction.AcceptTrade)

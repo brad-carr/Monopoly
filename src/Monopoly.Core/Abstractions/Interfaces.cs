@@ -23,8 +23,18 @@ public abstract record GameAction
         int RequestedCash,
         IReadOnlyList<int> OfferedPositions,
         IReadOnlyList<int> RequestedPositions) : GameAction;
-    public sealed record AcceptTrade : GameAction;
-    public sealed record RejectTrade : GameAction;
+    public sealed record AcceptTrade(
+        PlayerId? FromPlayerId = null,
+        int OfferedCash = 0,
+        int RequestedCash = 0,
+        IReadOnlyList<int>? OfferedPositions = null,
+        IReadOnlyList<int>? RequestedPositions = null) : GameAction;
+    public sealed record RejectTrade(
+        PlayerId? FromPlayerId = null,
+        int OfferedCash = 0,
+        int RequestedCash = 0,
+        IReadOnlyList<int>? OfferedPositions = null,
+        IReadOnlyList<int>? RequestedPositions = null) : GameAction;
     public sealed record EndTurnManagement : GameAction;
     public sealed record DeclareBankruptcy : GameAction;
 }

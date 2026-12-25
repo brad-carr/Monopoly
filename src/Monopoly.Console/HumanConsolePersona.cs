@@ -27,6 +27,25 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             return Task.FromResult(ChooseManagementAction(me, view, validActions, endMgmt));
         }
 
+        var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+        if (acceptTrade is not null && acceptTrade.FromPlayerId is PlayerId fromId)
+        {
+            var fromName = view.GetPlayer(fromId).Name;
+            var offeredItems = new List<string>();
+            if (acceptTrade.OfferedCash > 0) offeredItems.Add($"£{acceptTrade.OfferedCash}");
+            if (acceptTrade.OfferedPositions is { Count: > 0 })
+                offeredItems.AddRange(acceptTrade.OfferedPositions.Select(p => view.Tiles[p].Name));
+
+            var requestedItems = new List<string>();
+            if (acceptTrade.RequestedCash > 0) requestedItems.Add($"£{acceptTrade.RequestedCash}");
+            if (acceptTrade.RequestedPositions is { Count: > 0 })
+                requestedItems.AddRange(acceptTrade.RequestedPositions.Select(p => view.Tiles[p].Name));
+
+            Console.WriteLine($"\n=== Trade Offer from {fromName} ===");
+            Console.WriteLine($"  They offer:   {(offeredItems.Count > 0 ? string.Join(", ", offeredItems) : "nothing")}");
+            Console.WriteLine($"  They request: {(requestedItems.Count > 0 ? string.Join(", ", requestedItems) : "nothing")}");
+        }
+
         Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
         for (var i = 0; i < validActions.Count; i++)
         {
@@ -69,7 +88,26 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     (me.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0) ||
                      tradeTargets.Any(t => t.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0)));
 
-                Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
+                var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+        if (acceptTrade is not null && acceptTrade.FromPlayerId is PlayerId fromId)
+        {
+            var fromName = view.GetPlayer(fromId).Name;
+            var offeredItems = new List<string>();
+            if (acceptTrade.OfferedCash > 0) offeredItems.Add($"£{acceptTrade.OfferedCash}");
+            if (acceptTrade.OfferedPositions is { Count: > 0 })
+                offeredItems.AddRange(acceptTrade.OfferedPositions.Select(p => view.Tiles[p].Name));
+
+            var requestedItems = new List<string>();
+            if (acceptTrade.RequestedCash > 0) requestedItems.Add($"£{acceptTrade.RequestedCash}");
+            if (acceptTrade.RequestedPositions is { Count: > 0 })
+                requestedItems.AddRange(acceptTrade.RequestedPositions.Select(p => view.Tiles[p].Name));
+
+            Console.WriteLine($"\n=== Trade Offer from {fromName} ===");
+            Console.WriteLine($"  They offer:   {(offeredItems.Count > 0 ? string.Join(", ", offeredItems) : "nothing")}");
+            Console.WriteLine($"  They request: {(requestedItems.Count > 0 ? string.Join(", ", requestedItems) : "nothing")}");
+        }
+
+        Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
                 Console.WriteLine("  [1] Continue / Roll dice");
                 var nextIdx = 2;
                 for (var i = 0; i < groups.Count; i++)

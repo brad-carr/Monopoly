@@ -13,6 +13,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private readonly List<string> _history = [];
     private readonly int _delayMs;
     private readonly string _logFilePath;
+    private bool _hasRenderedOnce;
 
     private static readonly string[] PlayerColors =
     [
@@ -90,6 +91,15 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var sb = new System.Text.StringBuilder();
+        if (!_hasRenderedOnce)
+        {
+            sb.Append("\x1b[2J\x1b[H");
+            _hasRenderedOnce = true;
+        }
+        else
+        {
+            sb.Append("\x1b[H");
+        }
 
         // Top row: positions 20..30 (Free Parking -> Go To Jail)
         sb.AppendLine(HorizontalBorder('┌', '┬', '┐'));
@@ -123,7 +133,8 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         sb.AppendLine(RenderOwnerRow(Enumerable.Range(0, 11).Reverse().ToArray(), view));
         sb.AppendLine(HorizontalBorder('└', '┴', '┘'));
 
-        Console.WriteLine(sb.ToString());
+        sb.Append("\x1b[J");
+        Console.Write(sb.ToString());
     }
 
     private string centerRowText(int index, List<string> lines, int width)
