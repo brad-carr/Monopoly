@@ -14,6 +14,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private readonly int _delayMs;
     private readonly string _logFilePath;
     private bool _hasRenderedOnce;
+    private (int Die1, int Die2, bool IsDouble, string PlayerName)? _lastRoll;
 
     private static readonly string[] PlayerColors =
     [
@@ -51,6 +52,11 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             {
                 _log.Dequeue();
             }
+        }
+
+        if (gameEvent is GameEvent.DiceRolled rolled)
+        {
+            _lastRoll = (rolled.Die1, rolled.Die2, rolled.IsDouble, view.GetPlayer(rolled.PlayerId).Name);
         }
 
         if (gameEvent is GameEvent.TradeAccepted accepted)
@@ -153,9 +159,19 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     {
         var lines = new List<string>
         {
-            $"MONOPOLY (UK Edition)  —  Turn {view.TurnNumber}",
-            new string('─', 46),
+            $"MONOPOLY (UK Edition)  —  Turn {view.TurnNumber}" + (view.FreeParkingPot > 0 ? $"  [Free Parking: £{view.FreeParkingPot}]" : ""),
+            new string('─', 56),
         };
+
+        if (_lastRoll is var (d1, d2, isDouble, roller))
+        {
+            var dieFaces = new[] { "", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅" };
+            var f1 = d1 is >= 1 and <= 6 ? dieFaces[d1] : d1.ToString();
+            var f2 = d2 is >= 1 and <= 6 ? dieFaces[d2] : d2.ToString();
+            lines.Add($"Last roll: {roller}  {f1} {f2}  ({d1 + d2}){(isDouble ? "  DOUBLE!" : "")}");
+        }
+
+        lines.Add("");
 
         for (var i = 0; i < view.Players.Count; i++)
         {
@@ -163,7 +179,12 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             var marker = PlayerMarker(i);
             var status = p.IsBankrupt ? "BANKRUPT" : p.InJail ? $"IN JAIL (t{p.JailTurns})" : $"pos {p.Position,2}";
             var current = p.Id == view.CurrentPlayerId && !p.IsBankrupt ? "◄" : " ";
+            var groups = BuildPortfolioSummary(p, view);
             lines.Add($"[{marker}] {p.Name,-10} £{p.Cash,5}  props:{p.OwnedPositions.Count,2}  {status} {current}");
+            if (groups.Length > 0)
+            {
+                lines.Add($"    Sets: {groups}");
+            }
         }
 
         lines.Add("");
@@ -187,6 +208,36 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
     private static string RenderOwnerRow(int[] positions, GameView view) =>
         $"│{string.Join('│', positions.Select(pos => FormatOwnerCell(pos, view)))}│";
+
+    private static string BuildPortfolioSummary(PlayerSnapshot player, GameView view)
+    {
+        var groups = view.Tiles
+            .Where(t => t.ColorGroup != ColorGroup.None)
+            .GroupBy(t => t.ColorGroup)
+            .Select(g =>
+            {
+                var owned = g.Count(t => player.OwnedPositions.Contains(t.Position));
+                if (owned == 0) return null;
+                var total = g.Count();
+                var tag = g.Key switch
+                {
+                    ColorGroup.Brown => "Brn",
+                    ColorGroup.LightBlue => "LB",
+                    ColorGroup.Pink => "Pnk",
+                    ColorGroup.Orange => "Org",
+                    ColorGroup.Red => "Red",
+                    ColorGroup.Yellow => "Yel",
+                    ColorGroup.Green => "Grn",
+                    ColorGroup.DarkBlue => "DB",
+                    _ => g.Key.ToString()[..3]
+                };
+                return owned == total ? $"{tag}:{owned}/{total}★" : $"{tag}:{owned}/{total}";
+            })
+            .Where(s => s is not null)
+            .ToArray();
+
+        return string.Join(" ", groups);
+    }
 
     private static string FormatTileCell(Tile tile, int pos, Dictionary<int, List<PlayerSnapshot>> playersByPos)
     {

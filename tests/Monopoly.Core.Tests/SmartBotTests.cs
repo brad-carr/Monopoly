@@ -55,15 +55,58 @@ public class SmartBotTests
     public async Task SmartBot_EvaluatesTradeAccordingToFairnessRatio()
     {
         var board = UkEditionLoader.LoadBoard();
-        var p1 = new PlayerSnapshot(PlayerId.New(), "Smart", "Hat", 1000, 0, false, 0, 0, false, []);
-        var view = new GameView(1, p1.Id, board.Tiles, [p1], [], 32, 12);
-        var actions = new GameAction[] { new GameAction.AcceptTrade(), new GameAction.RejectTrade() };
+        var smartId = PlayerId.New();
+        var oppId = PlayerId.New();
+        var p1 = new PlayerSnapshot(smartId, "Smart", "Hat", 1000, 0, false, 0, 0, false, [1]);
+        var p2 = new PlayerSnapshot(oppId, "Opp", "Car", 1000, 0, false, 0, 0, false, []);
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(t.Position, t.Position == 1 ? smartId : null, 0, false))
+            .ToArray();
+        var view = new GameView(1, smartId, board.Tiles, [p1, p2], props, 32, 12);
 
-        var generousBot = new SmartBot("Smart", "Hat", new SmartBotWeights(TradeFairnessRatio: 0.8));
-        var strictBot = new SmartBot("Smart", "Hat", new SmartBotWeights(TradeFairnessRatio: 2.0));
+        // Opp offers £200 for Old Kent Road (£60)
+        var actions = new GameAction[]
+        {
+            new GameAction.AcceptTrade(oppId, OfferedCash: 200, RequestedCash: 0, OfferedPositions: [], RequestedPositions: [1]),
+            new GameAction.RejectTrade(oppId, OfferedCash: 200, RequestedCash: 0, OfferedPositions: [], RequestedPositions: [1])
+        };
+
+        var generousBot = new SmartBot("Smart", "Hat", new SmartBotWeights(TradeFairnessRatio: 1.0, TradeCashFlexibility: 1.0, TradeMonopolyMultiplier: 1.0));
+        var strictBot = new SmartBot("Smart", "Hat", new SmartBotWeights(TradeFairnessRatio: 5.0, TradeCashFlexibility: 0.5, TradeMonopolyMultiplier: 1.0));
 
         Assert.IsType<GameAction.AcceptTrade>(await generousBot.ChooseActionAsync(view, actions));
         Assert.IsType<GameAction.RejectTrade>(await strictBot.ChooseActionAsync(view, actions));
+    }
+
+    [Fact]
+    public async Task SmartBot_RefusesToHandMonopolyToAheadOpponent_EvenForHugeCash()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var smartId = PlayerId.New();
+        var leaderId = PlayerId.New();
+
+        // Dark Blue: Park Lane (37) owned by leader, Mayfair (39) owned by SmartBot
+        var smartSnap = new PlayerSnapshot(smartId, "Smart", "Hat", 500, 0, false, 0, 0, false, [39]);
+        var leaderSnap = new PlayerSnapshot(leaderId, "Leader", "Car", 20000, 0, false, 0, 0, false, [37]);
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(
+                t.Position,
+                t.Position == 39 ? smartId : t.Position == 37 ? leaderId : null,
+                0,
+                false))
+            .ToArray();
+        var view = new GameView(10, smartId, board.Tiles, [smartSnap, leaderSnap], props, 32, 12);
+
+        var bot = new SmartBot("Smart", "Hat", new SmartBotWeights(TradeFairnessRatio: 0.5, TradeCashFlexibility: 1.0));
+        var actions = new GameAction[]
+        {
+            new GameAction.AcceptTrade(leaderId, OfferedCash: 20000, RequestedCash: 0, OfferedPositions: [], RequestedPositions: [39]),
+            new GameAction.RejectTrade(leaderId, OfferedCash: 20000, RequestedCash: 0, OfferedPositions: [], RequestedPositions: [39])
+        };
+
+        Assert.IsType<GameAction.RejectTrade>(await bot.ChooseActionAsync(view, actions));
     }
 
     [Fact]

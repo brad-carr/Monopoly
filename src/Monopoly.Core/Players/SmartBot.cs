@@ -58,13 +58,56 @@ public sealed class SmartBot(string name, string token, SmartBotWeights? weights
     {
         var me = view.GetPlayer(view.CurrentPlayerId);
 
-        // 0. Trade evaluation (accept/reject)
+        // 0. Trade evaluation (accept/reject using actual offer value vs. requested value)
         var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
         var rejectTrade = validActions.OfType<GameAction.RejectTrade>().FirstOrDefault();
         if (acceptTrade is not null && rejectTrade is not null)
         {
-            var score = (Weights.TradeMonopolyMultiplier * 0.4) + (Weights.TradeCashFlexibility * 0.4);
-            return Task.FromResult<GameAction>(score >= Weights.TradeFairnessRatio ? acceptTrade : rejectTrade);
+            var receivedValue = acceptTrade.OfferedCash * Weights.TradeCashFlexibility;
+            if (acceptTrade.OfferedPositions is { Count: > 0 })
+            {
+                receivedValue += acceptTrade.OfferedPositions.Sum(pos =>
+                {
+                    var tile = view.Tiles[pos];
+                    return tile.Price * EvaluateStrategicFactor(view, me, tile);
+                });
+            }
+
+            var givenValue = (double)acceptTrade.RequestedCash;
+            if (acceptTrade.RequestedPositions is { Count: > 0 })
+            {
+                var proposer = acceptTrade.FromPlayerId is PlayerId fid
+                    ? view.Players.FirstOrDefault(p => p.Id == fid)
+                    : null;
+
+                // Never hand a monopoly to a wealthier/stronger opponent for cash alone
+                if (proposer is not null)
+                {
+                    var givesProposerMonopoly = acceptTrade.RequestedPositions.Any(pos =>
+                        EvaluateStrategicFactor(view, proposer, view.Tiles[pos]) >= Weights.CompleteMonopolyBonus);
+                    var gainsMyOwnMonopoly = acceptTrade.OfferedPositions is { Count: > 0 } &&
+                        acceptTrade.OfferedPositions.Any(pos =>
+                            EvaluateStrategicFactor(view, me, view.Tiles[pos]) >= Weights.CompleteMonopolyBonus);
+                    var proposerIsAhead = proposer.Cash >= me.Cash || proposer.OwnedPositions.Count >= me.OwnedPositions.Count;
+
+                    if (givesProposerMonopoly && !gainsMyOwnMonopoly && proposerIsAhead)
+                    {
+                        return Task.FromResult<GameAction>(rejectTrade);
+                    }
+                }
+
+                givenValue += acceptTrade.RequestedPositions.Sum(pos =>
+                {
+                    var tile = view.Tiles[pos];
+                    var factor = proposer is not null
+                        ? EvaluateStrategicFactor(view, proposer, tile) * Weights.TradeMonopolyMultiplier
+                        : 1.0;
+                    return tile.Price * Math.Max(1.0, factor);
+                });
+            }
+
+            var accept = givenValue <= 0 || (receivedValue / givenValue) >= Weights.TradeFairnessRatio;
+            return Task.FromResult<GameAction>(accept ? acceptTrade : rejectTrade);
         }
 
         // 1. Auction bidding

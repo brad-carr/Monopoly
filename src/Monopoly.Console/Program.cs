@@ -46,7 +46,7 @@ var engine = new GameEngine(
     [
         new HumanConsolePersona(playerName, "Battleship"),
         new SmartBot(candidateBotNames[0], "Top Hat", smartWeights),
-        new AlwaysBuyBot(candidateBotNames[1], "Car")
+        new SmartBot(candidateBotNames[1], "Car", smartWeights)
     ],
     new RandomDiceRoller(rng),
     new BoardConsoleRenderer(delayMs: 0),
