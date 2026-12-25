@@ -69,7 +69,8 @@ public sealed class GameEngine
         _players.Select(p => p.ToSnapshot()).ToArray(),
         _properties.Values.OrderBy(p => p.Position).Select(p => p.ToSnapshot()).ToArray(),
         _availableHouses,
-        _availableHotels);
+        _availableHotels,
+        _freeParkingPot);
 
     public async Task<PlayerId> RunAsync(int maxTurns = 500, CancellationToken ct = default)
     {

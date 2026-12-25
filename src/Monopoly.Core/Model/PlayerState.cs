@@ -31,7 +31,8 @@ public sealed record GameView(
     IReadOnlyList<PlayerSnapshot> Players,
     IReadOnlyList<PropertySnapshot> Properties,
     int AvailableHouses,
-    int AvailableHotels)
+    int AvailableHotels,
+    int FreeParkingPot = 0)
 {
     public PlayerSnapshot GetPlayer(PlayerId id) => Players.First(p => p.Id == id);
     public PropertySnapshot GetProperty(int position) => Properties.First(p => p.Position == position);

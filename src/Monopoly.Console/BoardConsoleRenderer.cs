@@ -246,11 +246,17 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             TileType.Station => "🚆",
             TileType.Chance => "\x1b[93m?\x1b[0m",
             TileType.CommunityChest => "📦",
+            TileType.FreeParking when view.FreeParkingPot > 0 => $"\x1b[92m£{view.FreeParkingPot}\x1b[0m",
             _ when tile.Id == "electric_company" => "⚡",
             _ when tile.Id == "water_works" => "💧",
             _ => null
         };
-        var centerIconWidth = tile.Type == TileType.Chance ? 1 : 2;
+        var centerIconWidth = tile.Type switch
+        {
+            TileType.Chance => 1,
+            TileType.FreeParking when view.FreeParkingPot > 0 => $"£{view.FreeParkingPot}".Length,
+            _ => 2
+        };
 
         if (tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is PlayerId ownerId)
         {

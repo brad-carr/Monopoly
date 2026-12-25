@@ -1,3 +1,296 @@
 [T  0] Started: Brad, Alice, Charlie
-[T  1] Brad rolled 5+4
-[T  1] Brad -> Pentonville Road
+[T  1] Brad rolled 2+1
+[T  1] Brad -> Whitechapel Road
+[T  1] Brad bought Whitechapel Road (£60)
+[T  2] Alice rolled 2+3
+[T  2] Alice -> King's Cross Station
+[T  2] Alice bought King's Cross Station (£200)
+[T  3] Charlie rolled 3+6
+[T  3] Charlie -> Pentonville Road
+[T  3] Charlie bought Pentonville Road (£120)
+[T  4] Brad rolled 1+6
+[T  4] Brad -> Jail / Just Visiting
+[T  5] Alice rolled 5+4
+[T  5] Alice -> Northumberland Avenue
+[T  5] Alice bought Northumberland Avenue (£160)
+[T  6] Charlie rolled 6+1
+[T  6] Charlie -> Bow Street
+[T  6] Charlie bought Bow Street (£180)
+[T  7] Brad rolled 2+3
+[T  7] Brad -> Marylebone Station
+[T  7] Brad declined Marylebone Station
+[T  7] Auction started for Marylebone Station
+[T  7] Alice bid £10
+[T  7] Charlie bid £20
+[T  7] Alice bid £30
+[T  7] Charlie bid £40
+[T  7] Alice bid £50
+[T  7] Charlie bid £60
+[T  7] Alice bid £70
+[T  7] Charlie bid £80
+[T  7] Alice bid £90
+[T  7] Charlie bid £100
+[T  7] Alice bid £110
+[T  7] Charlie bid £120
+[T  7] Alice bid £130
+[T  7] Charlie bid £140
+[T  7] Alice bid £150
+[T  7] Charlie bid £160
+[T  7] Alice bid £170
+[T  7] Charlie bid £180
+[T  7] Alice bid £190
+[T  7] Charlie bid £200
+[T  7] Alice bid £210
+[T  7] Alice won Marylebone Station auction for £210
+[T  8] Alice rolled 4+4 (double)
+[T  8] Alice -> Chance
+[T  8] Alice Chance: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T  8] Alice sent to Jail!
+[T  9] Charlie rolled 6+3
+[T  9] Charlie -> Fenchurch St. Station
+[T  9] Charlie bought Fenchurch St. Station (£200)
+[T 10] Brad rolled 3+2
+[T 10] Brad -> Free Parking
+[T 11] Alice left Jail (Paid £50 fine)
+[T 11] Alice rolled 6+5
+[T 11] Alice -> Strand
+[T 11] Alice bought Strand (£220)
+[T 12] Charlie rolled 6+5
+[T 12] Charlie -> Chance
+[T 12] Charlie Chance: Advance to Pall Mall. If you pass Go, collect £200.
+[T 12] Charlie -> Pall Mall (+£200)
+[T 12] Charlie bought Pall Mall (£140)
+[T 13] Brad rolled 2+3
+[T 13] Brad -> Fenchurch St. Station
+[T 13] Brad paid £25 rent to Charlie
+[T 14] Alice rolled 1+3
+[T 14] Alice -> Fenchurch St. Station
+[T 14] Alice paid £25 rent to Charlie
+[T 15] Charlie rolled 3+4
+[T 15] Charlie -> Marlborough Street
+[T 15] Charlie bought Marlborough Street (£180)
+[T 16] Brad rolled 3+6
+[T 16] Brad -> Bond Street
+[T 16] Brad bought Bond Street (£320)
+[T 17] Alice rolled 5+1
+[T 17] Alice -> Regent Street
+[T 17] Alice bought Regent Street (£300)
+[T 18] Charlie rolled 2+2 (double)
+[T 18] Charlie -> Chance
+[T 18] Charlie Chance: Go back three spaces.
+[T 18] Charlie -> Vine Street
+[T 18] Charlie bought Vine Street (£200)
+[T 18] Charlie rolled 4+4 (double)
+[T 18] Charlie -> Coventry Street
+[T 18] Charlie bought Coventry Street (£260)
+[T 18] Charlie rolled 2+2 (double)
+[T 18] Charlie sent to Jail!
+[T 19] Brad rolled 5+6
+[T 19] Brad -> King's Cross Station (+£200)
+[T 19] Brad paid £50 rent to Alice
+[T 20] Alice rolled 3+3 (double)
+[T 20] Alice -> Park Lane
+[T 20] Alice declined Park Lane
+[T 20] Auction started for Park Lane
+[T 20] Brad bid £10
+[T 20] Alice bid £20
+[T 20] Charlie bid £30
+[T 20] Brad bid £40
+[T 20] Alice bid £50
+[T 20] Charlie bid £60
+[T 20] Brad bid £70
+[T 20] Alice bid £80
+[T 20] Charlie bid £90
+[T 20] Brad bid £100
+[T 20] Alice bid £110
+[T 20] Charlie bid £120
+[T 20] Brad bid £130
+[T 20] Alice bid £140
+[T 20] Charlie bid £150
+[T 20] Brad bid £160
+[T 20] Alice bid £170
+[T 20] Charlie bid £180
+[T 20] Alice bid £190
+[T 20] Charlie bid £200
+[T 20] Alice bid £210
+[T 20] Charlie bid £220
+[T 20] Alice bid £230
+[T 20] Charlie bid £240
+[T 20] Alice bid £250
+[T 20] Charlie bid £260
+[T 20] Alice bid £270
+[T 20] Charlie bid £280
+[T 20] Charlie won Park Lane auction for £280
+[T 20] Alice rolled 3+1
+[T 20] Alice -> Old Kent Road (+£200)
+[T 20] Alice bought Old Kent Road (£60)
+[T 21] Charlie built on Bow Street (lvl 1, -£100)
+[T 21] Charlie rolled 2+6
+[T 22] Brad rolled 6+2
+[T 22] Brad -> Whitehall
+[T 22] Brad bought Whitehall (£140)
+[T 23] Brad rejected trade from Alice
+[T 23] Alice rolled 1+6
+[T 23] Alice -> Euston Road
+[T 23] Alice bought Euston Road (£100)
+[T 24] Charlie rolled 2+6
+[T 25] Brad rolled 2+1
+[T 25] Brad -> Bow Street
+[T 25] Brad paid £70 rent to Charlie
+[T 26] Alice rolled 2+3
+[T 26] Alice -> Whitehall
+[T 26] Alice paid £10 rent to Brad
+[T 27] Charlie built on Marlborough Street (lvl 1, -£100)
+[T 27] Charlie rolled 5+1
+[T 27] Charlie left Jail (Paid £50 after 3 turns)
+[T 27] Charlie -> Bow Street
+[T 28] Brad rolled 2+3
+[T 28] Brad -> Strand
+[T 28] Brad paid £18 rent to Alice
+[T 29] Alice rolled 3+3 (double)
+[T 29] Alice -> Vine Street
+[T 29] Alice paid £32 rent to Charlie
+[T 29] Alice rolled 1+2
+[T 29] Alice -> Chance
+[T 29] Alice Chance: Advance to Trafalgar Square. If you pass Go, collect £200.
+[T 29] Alice -> Trafalgar Square
+[T 29] Alice declined Trafalgar Square
+[T 29] Auction started for Trafalgar Square
+[T 29] Alice bid £10
+[T 29] Charlie bid £20
+[T 29] Alice bid £30
+[T 29] Charlie bid £40
+[T 29] Alice bid £50
+[T 29] Alice won Trafalgar Square auction for £50
+[T 30] Charlie rolled 2+3
+[T 30] Charlie -> Strand
+[T 30] Charlie paid £18 rent to Alice
+[T 31] Brad rolled 6+6 (double)
+[T 31] Brad -> Community Chest
+[T 31] Brad CommunityChest: You inherit £100.
+[T 31] Brad rolled 3+6
+[T 31] Brad -> Community Chest (+£200)
+[T 31] Brad CommunityChest: Get Out of Jail Free. This card may be kept until needed or sold.
+[T 32] Alice rolled 2+5
+[T 32] Alice -> Regent Street
+[T 33] Charlie rolled 3+5
+[T 33] Charlie -> Piccadilly
+[T 33] Charlie declined Piccadilly
+[T 33] Auction started for Piccadilly
+[T 33] Charlie bid £10
+[T 33] Charlie won Piccadilly auction for £10
+[T 34] Brad rolled 6+3
+[T 34] Brad -> Pall Mall
+[T 34] Brad paid £10 rent to Charlie
+[T 35] Alice rolled 1+4
+[T 35] Alice -> Chance
+[T 35] Alice Chance: You have won a crossword competition. Collect £100.
+[T 36] Charlie rolled 1+3
+[T 36] Charlie -> Community Chest
+[T 36] Charlie CommunityChest: It is your birthday. Collect £10 from every player.
+[T 37] Brad rolled 3+3 (double)
+[T 37] Brad -> Community Chest
+[T 37] Brad CommunityChest: Pay your insurance premium £50.
+[T 37] Brad rolled 5+5 (double)
+[T 37] Brad -> Coventry Street
+[T 37] Brad paid £22 rent to Charlie
+[T 37] Brad rolled 1+6
+[T 37] Brad -> Bond Street
+[T 38] Alice rolled 6+2
+[T 38] Alice -> Income Tax (+£200)
+[T 38] Alice paid £200 (Income Tax)
+[T 39] Charlie rolled 5+4
+[T 39] Charlie -> Community Chest (+£200)
+[T 39] Charlie CommunityChest: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T 39] Charlie sent to Jail!
+[T 40] Brad rolled 5+3
+[T 40] Brad -> Community Chest (+£200)
+[T 40] Brad CommunityChest: Bank error in your favour. Collect £200.
+[T 41] Alice rolled 1+4
+[T 41] Alice -> Pentonville Road
+[T 41] Alice paid £8 rent to Charlie
+[T 42] Charlie built on Vine Street (lvl 1, -£100)
+[T 42] Charlie built on Bow Street (lvl 2, -£100)
+[T 42] Charlie rolled 5+5 (double)
+[T 42] Charlie left Jail (Rolled a double)
+[T 42] Charlie -> Free Parking
+[T 43] Brad rolled 4+6
+[T 43] Brad -> Electric Company
+[T 43] Brad declined Electric Company
+[T 43] Auction started for Electric Company
+[T 43] Alice bid £10
+[T 43] Charlie bid £20
+[T 43] Alice bid £30
+[T 43] Charlie bid £40
+[T 43] Alice bid £50
+[T 43] Charlie bid £60
+[T 43] Alice bid £70
+[T 43] Alice won Electric Company auction for £70
+[T 44] Alice rolled 6+5
+[T 44] Alice -> Free Parking
+[T 45] Charlie rolled 5+2
+[T 45] Charlie -> Coventry Street
+[T 46] Brad rolled 6+1
+[T 46] Brad -> Vine Street
+[T 46] Brad paid £80 rent to Charlie
+[T 47] Alice rolled 3+4
+[T 47] Alice -> Coventry Street
+[T 47] Alice paid £22 rent to Charlie
+[T 48] Charlie built on Marlborough Street (lvl 2, -£100)
+[T 48] Charlie rolled 2+2 (double)
+[T 48] Charlie -> Regent Street
+[T 48] Charlie paid £26 rent to Alice
+[T 48] Charlie rolled 4+4 (double)
+[T 48] Charlie -> Mayfair
+[T 48] Charlie declined Mayfair
+[T 48] Auction started for Mayfair
+[T 48] Charlie bid £10
+[T 48] Charlie won Mayfair auction for £10
+[T 48] Charlie rolled 6+4
+[T 48] Charlie -> Pentonville Road (+£200)
+[T 49] Brad rolled 1+5
+[T 49] Brad -> Fenchurch St. Station
+[T 49] Brad paid £25 rent to Charlie
+[T 50] Alice rolled 4+2
+[T 50] Alice -> Community Chest
+[T 50] Alice CommunityChest: Hospital fees. Pay £100.
+[T 51] Charlie built on Vine Street (lvl 2, -£100)
+[T 51] Charlie built on Bow Street (lvl 3, -£100)
+[T 51] Charlie rolled 3+5
+[T 51] Charlie -> Community Chest
+[T 51] Charlie CommunityChest: You have won second prize in a beauty contest. Collect £10.
+[T 52] Brad rolled 1+6
+[T 52] Brad -> Oxford Street
+[T 52] Brad bought Oxford Street (£300)
+[T 53] Alice rolled 3+5
+[T 53] Alice -> Old Kent Road (+£200)
+[T 54] Charlie rolled 2+4
+[T 54] Charlie -> Fleet Street
+[T 54] Charlie declined Fleet Street
+[T 54] Auction started for Fleet Street
+[T 54] Charlie bid £10
+[T 54] Charlie won Fleet Street auction for £10
+[T 55] Brad rolled 1+6
+[T 55] Brad -> Mayfair
+[T 55] Brad paid £100 rent to Charlie
+[T 56] Alice traded with Charlie
+[T 56] Alice rolled 5+1
+[T 56] Alice -> Chance
+[T 56] Alice Chance: Bank pays you dividend of £50.
+[T 57] Charlie built on Marlborough Street (lvl 3, -£100)
+[T 57] Charlie built on Vine Street (lvl 3, -£100)
+[T 57] Charlie built on Bow Street (lvl 4, -£100)
+[T 57] Charlie built on Marlborough Street (lvl 4, -£100)
+[T 57] Charlie rolled 4+3
+[T 57] Charlie -> Go To Jail
+[T 57] Charlie sent to Jail!
+[T 58] Brad rolled 2+5
+[T 58] Brad -> The Angel Islington (+£200)
+[T 58] Brad bought The Angel Islington (£100)
+[T 59] Alice rolled 5+5 (double)
+[T 59] Alice -> Community Chest
+[T 59] Alice CommunityChest: Income tax refund. Collect £20.
+[T 59] Alice rolled 1+4
+[T 59] Alice -> Chance
+[T 59] Alice Chance: Speeding fine £15.
+[T 60] Charlie rolled 6+5
