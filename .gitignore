@@ -3,3 +3,6 @@ obj
 
 # Training data logs
 data/training/
+
+# JetBrains Rider / IDE
+.idea/
