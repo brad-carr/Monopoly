@@ -61,8 +61,20 @@ public abstract record GameEvent
     public sealed record AuctionWon(PlayerId WinnerId, int Position, string TileName, int Amount) : GameEvent;
     public sealed record AuctionNoSale(int Position, string TileName) : GameEvent;
     public sealed record FreeParkingCollected(PlayerId PlayerId, int Amount) : GameEvent;
-    public sealed record TradeAccepted(PlayerId FromPlayerId, PlayerId ToPlayerId) : GameEvent;
-    public sealed record TradeRejected(PlayerId FromPlayerId, PlayerId ToPlayerId) : GameEvent;
+    public sealed record TradeAccepted(
+        PlayerId FromPlayerId,
+        PlayerId ToPlayerId,
+        int OfferedCash = 0,
+        int RequestedCash = 0,
+        IReadOnlyList<int>? OfferedPositions = null,
+        IReadOnlyList<int>? RequestedPositions = null) : GameEvent;
+    public sealed record TradeRejected(
+        PlayerId FromPlayerId,
+        PlayerId ToPlayerId,
+        int OfferedCash = 0,
+        int RequestedCash = 0,
+        IReadOnlyList<int>? OfferedPositions = null,
+        IReadOnlyList<int>? RequestedPositions = null) : GameEvent;
     public sealed record PlayerBankrupt(PlayerId PlayerId, PlayerId? CreditorId) : GameEvent;
     public sealed record GameEnded(PlayerId WinnerId, int TotalTurns) : GameEvent;
 }

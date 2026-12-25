@@ -247,6 +247,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             TileType.Chance => "\x1b[93m?\x1b[0m",
             TileType.CommunityChest => "📦",
             TileType.FreeParking when view.FreeParkingPot > 0 => $"\x1b[92m£{view.FreeParkingPot}\x1b[0m",
+            TileType.Tax => $"\x1b[91m£{tile.TaxAmount}\x1b[0m",
             _ when tile.Id == "electric_company" => "⚡",
             _ when tile.Id == "water_works" => "💧",
             _ => null
@@ -255,6 +256,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         {
             TileType.Chance => 1,
             TileType.FreeParking when view.FreeParkingPot > 0 => $"£{view.FreeParkingPot}".Length,
+            TileType.Tax => $"£{tile.TaxAmount}".Length,
             _ => 2
         };
 
@@ -397,6 +399,28 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         _ => ""
     };
 
+    private static string FormatTrade(
+        int offeredCash,
+        IReadOnlyList<int>? offeredPositions,
+        int requestedCash,
+        IReadOnlyList<int>? requestedPositions,
+        GameView view)
+    {
+        var offer = new List<string>();
+        if (offeredCash > 0) offer.Add($"£{offeredCash}");
+        if (offeredPositions is { Count: > 0 })
+            offer.AddRange(offeredPositions.Select(p => view.Tiles[p].Name));
+
+        var request = new List<string>();
+        if (requestedCash > 0) request.Add($"£{requestedCash}");
+        if (requestedPositions is { Count: > 0 })
+            request.AddRange(requestedPositions.Select(p => view.Tiles[p].Name));
+
+        var offerStr = offer.Count > 0 ? string.Join(", ", offer) : "nothing";
+        var reqStr = request.Count > 0 ? string.Join(", ", request) : "nothing";
+        return $"{offerStr} for {reqStr}";
+    }
+
     private static string? FormatEvent(GameEvent gameEvent, GameView view)
     {
         string Name(PlayerId id) => view.GetPlayer(id).Name;
@@ -421,8 +445,8 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             GameEvent.AuctionWon e => $"{Name(e.WinnerId)} won {e.TileName} auction for £{e.Amount}",
             GameEvent.AuctionNoSale e => $"No bids for {e.TileName}",
             GameEvent.FreeParkingCollected e => $"{Name(e.PlayerId)} collected £{e.Amount} from Free Parking!",
-            GameEvent.TradeAccepted e => $"{Name(e.FromPlayerId)} traded with {Name(e.ToPlayerId)}",
-            GameEvent.TradeRejected e => $"{Name(e.ToPlayerId)} rejected trade from {Name(e.FromPlayerId)}",
+            GameEvent.TradeAccepted e => $"{Name(e.FromPlayerId)} traded with {Name(e.ToPlayerId)} ({FormatTrade(e.OfferedCash, e.OfferedPositions, e.RequestedCash, e.RequestedPositions, view)})",
+            GameEvent.TradeRejected e => $"{Name(e.ToPlayerId)} rejected trade from {Name(e.FromPlayerId)} ({FormatTrade(e.OfferedCash, e.OfferedPositions, e.RequestedCash, e.RequestedPositions, view)})",
             GameEvent.PlayerBankrupt e => $"{Name(e.PlayerId)} went BANKRUPT!",
             GameEvent.GameEnded e => $"Game over ({e.TotalTurns} turns). Winner: {Name(e.WinnerId)} (£{view.GetPlayer(e.WinnerId).Cash})",
             _ => null

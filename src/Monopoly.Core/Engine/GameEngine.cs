@@ -587,7 +587,8 @@ public sealed class GameEngine
 
         if (response is not GameAction.AcceptTrade)
         {
-            await _renderer.OnEventAsync(new GameEvent.TradeRejected(from.Id, to.Id), CreateView(), ct);
+            await _renderer.OnEventAsync(new GameEvent.TradeRejected(
+                from.Id, to.Id, trade.OfferedCash, trade.RequestedCash, trade.OfferedPositions, trade.RequestedPositions), CreateView(), ct);
             return false;
         }
 
@@ -608,7 +609,8 @@ public sealed class GameEngine
             _properties[pos].OwnerId = from.Id;
         }
 
-        await _renderer.OnEventAsync(new GameEvent.TradeAccepted(from.Id, to.Id), CreateView(), ct);
+        await _renderer.OnEventAsync(new GameEvent.TradeAccepted(
+            from.Id, to.Id, trade.OfferedCash, trade.RequestedCash, trade.OfferedPositions, trade.RequestedPositions), CreateView(), ct);
         return true;
     }
 

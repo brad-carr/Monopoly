@@ -49,6 +49,7 @@ var engine = new GameEngine(
         new AlwaysBuyBot(candidateBotNames[1], "Car")
     ],
     new RandomDiceRoller(rng),
-    new BoardConsoleRenderer(delayMs: 0));
+    new BoardConsoleRenderer(delayMs: 0),
+    new GameRules(FreeParkingPot: true));
 
 await engine.RunAsync(maxTurns: 1000);
