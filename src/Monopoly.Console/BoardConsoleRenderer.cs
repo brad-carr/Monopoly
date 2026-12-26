@@ -13,6 +13,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private readonly List<string> _history = [];
     private readonly int _delayMs;
     private readonly string _logFilePath;
+    private readonly string _jsonlFilePath;
     private bool _hasRenderedOnce;
     private (int Die1, int Die2, bool IsDouble, string PlayerName)? _lastRoll;
 
@@ -32,6 +33,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         var dir = Path.Combine(Directory.GetCurrentDirectory(), "data", "training");
         Directory.CreateDirectory(dir);
         _logFilePath = logFilePath ?? Path.Combine(dir, "last_game.log");
+        _jsonlFilePath = Path.ChangeExtension(_logFilePath, ".jsonl");
     }
 
     public async Task OnEventAsync(GameEvent gameEvent, GameView view, CancellationToken ct = default)
@@ -39,7 +41,13 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         if (gameEvent is GameEvent.GameStarted)
         {
             await File.WriteAllTextAsync(_logFilePath, string.Empty, ct);
+            await File.WriteAllTextAsync(_jsonlFilePath, string.Empty, ct);
         }
+
+        await File.AppendAllTextAsync(
+            _jsonlFilePath,
+            Monopoly.Core.Data.GameEventLog.SerializeEvent(view.TurnNumber, gameEvent) + Environment.NewLine,
+            ct);
 
         var message = FormatEvent(gameEvent, view);
         if (message is not null)

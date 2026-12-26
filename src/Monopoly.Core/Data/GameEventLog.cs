@@ -1,0 +1,34 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Monopoly.Core.Data;
+
+public sealed record GameLogEntry(
+    int Turn,
+    string Kind,      // "event" (mediator) or "ledger" (atomic GameLedger command)
+    string Type,
+    JsonElement Data);
+
+public static class GameEventLog
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public static string SerializeEvent<T>(int turn, T gameEvent) where T : notnull =>
+        Serialize(turn, "event", gameEvent.GetType().Name, gameEvent);
+
+    public static string SerializeLedger<T>(int turn, T ledgerCommand) where T : notnull =>
+        Serialize(turn, "ledger", ledgerCommand.GetType().Name, ledgerCommand);
+
+    public static GameLogEntry Deserialize(string line) =>
+        JsonSerializer.Deserialize<GameLogEntry>(line, Options)
+        ?? throw new InvalidOperationException($"Failed to deserialize log entry: '{line}'.");
+
+    private static string Serialize<T>(int turn, string kind, string type, T payload)
+    {
+        var element = JsonSerializer.SerializeToElement(payload, Options);
+        return JsonSerializer.Serialize(new GameLogEntry(turn, kind, type, element), Options);
+    }
+}
