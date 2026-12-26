@@ -14,7 +14,8 @@ public sealed record SmartBotWeights(
     double JailExitCashThreshold = 600,
     double TradeFairnessRatio = 1.10,
     double TradeCashFlexibility = 0.50,
-    double TradeMonopolyMultiplier = 2.20)
+    double TradeMonopolyMultiplier = 2.20,
+    double RiskAppetite = 0.15)
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -39,13 +40,15 @@ public sealed record SmartBotWeights(
             JailExitCashThreshold: Jitter(JailExitCashThreshold, 100, 1500),
             TradeFairnessRatio: Jitter(TradeFairnessRatio, 0.7, 2.0),
             TradeCashFlexibility: Jitter(TradeCashFlexibility, 0.1, 1.5),
-            TradeMonopolyMultiplier: Jitter(TradeMonopolyMultiplier, 1.0, 4.0));
+            TradeMonopolyMultiplier: Jitter(TradeMonopolyMultiplier, 1.0, 4.0),
+            RiskAppetite: Jitter(RiskAppetite, 0.0, 0.6));
     }
 }
 
 public sealed class SmartBot(string name, string token, SmartBotWeights? weights = null) : IPlayerPersona
 {
-    private readonly HashSet<(PlayerId TargetId, int Position)> _proposedTrades = [];
+    private readonly Dictionary<(PlayerId TargetId, int Position), int> _tradeAttempts = [];
+    private const int MaxTradeAttempts = 3;
 
     public string Name { get; } = name;
     public string Token { get; } = token;
@@ -106,7 +109,7 @@ public sealed class SmartBot(string name, string token, SmartBotWeights? weights
                 });
             }
 
-            var accept = givenValue <= 0 || (receivedValue / givenValue) >= Weights.TradeFairnessRatio;
+            var accept = givenValue <= 0 || (receivedValue / givenValue) >= Math.Max(0.4, Weights.TradeFairnessRatio - Weights.RiskAppetite);
             return Task.FromResult<GameAction>(accept ? acceptTrade : rejectTrade);
         }
 
@@ -221,6 +224,33 @@ public sealed class SmartBot(string name, string token, SmartBotWeights? weights
         return Task.FromResult(validActions.First());
     }
 
+    public static double EstimateLongTermValue(GameView view, PlayerSnapshot player, Tile tile, int lookaheadTurns = 20)
+    {
+        if (tile.Rent is null || tile.Rent.Length == 0)
+        {
+            return tile.Price;
+        }
+
+        var activeOpponents = Math.Max(1, view.Players.Count(p => !p.IsBankrupt && !p.Id.IsBank && p.Id != player.Id));
+        var trafficMultiplier = tile.ColorGroup is ColorGroup.Orange or ColorGroup.Red ? 1.25 : 1.0;
+        var expectedLandings = activeOpponents * lookaheadTurns * (trafficMultiplier / Board.TileCount);
+
+        var completesMonopoly = false;
+        if (tile.ColorGroup != ColorGroup.None)
+        {
+            var others = view.Tiles.Where(t => t.ColorGroup == tile.ColorGroup && t.Position != tile.Position).ToList();
+            completesMonopoly = others.All(t => view.GetProperty(t.Position).OwnerId == player.Id);
+        }
+
+        if (completesMonopoly && tile.Rent.Length > 3)
+        {
+            // Classic Monopoly ROI sweet spot: 3 houses minus amortized build cost
+            return (expectedLandings * tile.Rent[3]) - (tile.HouseCost * 1.5);
+        }
+
+        return tile.Price + (expectedLandings * tile.Rent[0]);
+    }
+
     private double EvaluateStrategicFactor(GameView view, PlayerSnapshot me, Tile tile)
     {
         if (tile.ColorGroup == ColorGroup.None)
@@ -270,22 +300,53 @@ public sealed class SmartBot(string name, string token, SmartBotWeights? weights
             if (targetProp.OwnerId is not PlayerId ownerId || ownerId == me.Id || targetProp.Houses > 0)
                 continue;
 
-            if (_proposedTrades.Contains((ownerId, targetTile.Position)))
+            var key = (ownerId, targetTile.Position);
+            var attempts = _tradeAttempts.GetValueOrDefault(key, 0);
+            if (attempts >= MaxTradeAttempts)
                 continue;
 
             var maxOffer = (int)Math.Min(
                 me.Cash - Weights.MinCashReserve,
-                targetTile.Price * Weights.TradeMonopolyMultiplier * 0.8);
+                targetTile.Price * Weights.TradeMonopolyMultiplier * 0.9);
 
             if (maxOffer < targetTile.Price)
                 continue;
 
-            _proposedTrades.Add((ownerId, targetTile.Position));
+            // Progressive negotiation: start conservative (70%), escalate on later attempts (85%, 100%)
+            var stretchRatio = attempts switch
+            {
+                0 => 0.70,
+                1 => 0.85,
+                _ => 1.00
+            };
+            var offerCash = Math.Max(targetTile.Price, (int)(maxOffer * stretchRatio));
+
+            // On follow-up offers, look for a spare unimproved property the opponent needs as a sweetener
+            var offeredPositions = new List<int>();
+            if (attempts >= 1)
+            {
+                var opponent = view.Players.FirstOrDefault(p => p.Id == ownerId);
+                if (opponent is not null)
+                {
+                    var sweetener = me.OwnedPositions
+                        .Where(pos => view.GetProperty(pos).Houses == 0 && view.Tiles[pos].ColorGroup != targetTile.ColorGroup)
+                        .Select(pos => view.Tiles[pos])
+                        .FirstOrDefault(t => EvaluateStrategicFactor(view, me, t) < Weights.CompleteMonopolyBonus &&
+                                             EvaluateStrategicFactor(view, opponent, t) > 1.0);
+                    if (sweetener is not null)
+                    {
+                        offeredPositions.Add(sweetener.Position);
+                        offerCash = Math.Max(0, offerCash - sweetener.Price);
+                    }
+                }
+            }
+
+            _tradeAttempts[key] = attempts + 1;
             return new GameAction.ProposeTrade(
                 ownerId,
-                OfferedCash: maxOffer,
+                OfferedCash: offerCash,
                 RequestedCash: 0,
-                OfferedPositions: [],
+                OfferedPositions: offeredPositions,
                 RequestedPositions: [targetTile.Position]);
         }
 

@@ -1,0 +1,459 @@
+{"Turn":0,"Kind":"event","Type":"GameStarted","Data":{"Players":[{"Id":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Name":"Brad","Token":"Battleship","Cash":1500,"Position":0,"InJail":false,"JailTurns":0,"GetOutOfJailFreeCards":0,"IsBankrupt":false,"OwnedPositions":[]},{"Id":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Name":"Alice","Token":"Top Hat","Cash":1500,"Position":0,"InJail":false,"JailTurns":0,"GetOutOfJailFreeCards":0,"IsBankrupt":false,"OwnedPositions":[]},{"Id":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Name":"Charlie","Token":"Car","Cash":1500,"Position":0,"InJail":false,"JailTurns":0,"GetOutOfJailFreeCards":0,"IsBankrupt":false,"OwnedPositions":[]}]}}
+{"Turn":1,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":1,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":1,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":6,"Die2":1,"IsDouble":false}}
+{"Turn":1,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":0,"ToPosition":7,"PassedGo":false}}
+{"Turn":1,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Deck":"Chance","Text":"Go to Jail. Go directly to Jail. Do not pass Go, do not collect \u00A3200."}}
+{"Turn":1,"Kind":"event","Type":"SentToJail","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":2,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":2,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":2,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":4,"Die2":3,"IsDouble":false}}
+{"Turn":2,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":0,"ToPosition":7,"PassedGo":false}}
+{"Turn":2,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Deck":"Chance","Text":"Get Out of Jail Free. This card may be kept until needed or sold."}}
+{"Turn":3,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":3,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":3,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":2,"Die2":6,"IsDouble":false}}
+{"Turn":3,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":0,"ToPosition":8,"PassedGo":false}}
+{"Turn":3,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":8,"TileName":"Euston Road","Price":100}}
+{"Turn":4,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":4,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":4,"Kind":"event","Type":"ReleasedFromJail","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Reason":"Paid \u00A350 fine"}}
+{"Turn":4,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":1,"Die2":6,"IsDouble":false}}
+{"Turn":4,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":10,"ToPosition":17,"PassedGo":false}}
+{"Turn":4,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Deck":"CommunityChest","Text":"From sale of stock you get \u00A350."}}
+{"Turn":5,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":5,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":5,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":4,"Die2":5,"IsDouble":false}}
+{"Turn":5,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":7,"ToPosition":16,"PassedGo":false}}
+{"Turn":5,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":16,"TileName":"Bow Street","Price":180}}
+{"Turn":6,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":6,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":6,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":1,"Die2":2,"IsDouble":false}}
+{"Turn":6,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":8,"ToPosition":11,"PassedGo":false}}
+{"Turn":6,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":11,"TileName":"Pall Mall","Price":140}}
+{"Turn":7,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":7,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":7,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":2,"Die2":5,"IsDouble":false}}
+{"Turn":7,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":17,"ToPosition":24,"PassedGo":false}}
+{"Turn":7,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":24,"TileName":"Trafalgar Square","Price":240}}
+{"Turn":8,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":8,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":8,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":2,"Die2":2,"IsDouble":true}}
+{"Turn":8,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":16,"ToPosition":20,"PassedGo":false}}
+{"Turn":8,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":2,"Die2":5,"IsDouble":false}}
+{"Turn":8,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":20,"ToPosition":27,"PassedGo":false}}
+{"Turn":8,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":27,"TileName":"Coventry Street","Price":260}}
+{"Turn":9,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":9,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":9,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":6,"Die2":2,"IsDouble":false}}
+{"Turn":9,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":11,"ToPosition":19,"PassedGo":false}}
+{"Turn":9,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":19,"TileName":"Vine Street","Price":200}}
+{"Turn":10,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":10,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":10,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":3,"Die2":5,"IsDouble":false}}
+{"Turn":10,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":24,"ToPosition":32,"PassedGo":false}}
+{"Turn":10,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":32,"TileName":"Oxford Street","Price":300}}
+{"Turn":11,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":11,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":11,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":1,"Die2":3,"IsDouble":false}}
+{"Turn":11,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":27,"ToPosition":31,"PassedGo":false}}
+{"Turn":11,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":31,"TileName":"Regent Street","Price":300}}
+{"Turn":12,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":12,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":12,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":4,"Die2":4,"IsDouble":true}}
+{"Turn":12,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":19,"ToPosition":27,"PassedGo":false}}
+{"Turn":12,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"ToPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":27,"TileName":"Coventry Street","Amount":22}}
+{"Turn":12,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":4,"Die2":1,"IsDouble":false}}
+{"Turn":12,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":27,"ToPosition":32,"PassedGo":false}}
+{"Turn":12,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"ToPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":32,"TileName":"Oxford Street","Amount":26}}
+{"Turn":13,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":13,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":13,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":3,"Die2":2,"IsDouble":false}}
+{"Turn":13,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":32,"ToPosition":37,"PassedGo":false}}
+{"Turn":13,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":37,"TileName":"Park Lane","Price":350}}
+{"Turn":14,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":14,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":14,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":6,"Die2":3,"IsDouble":false}}
+{"Turn":14,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":31,"ToPosition":0,"PassedGo":true}}
+{"Turn":15,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":15,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":15,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":1,"Die2":6,"IsDouble":false}}
+{"Turn":15,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":32,"ToPosition":39,"PassedGo":false}}
+{"Turn":15,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":39,"TileName":"Mayfair","Price":400}}
+{"Turn":16,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":16,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":16,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":2,"Die2":3,"IsDouble":false}}
+{"Turn":16,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":37,"ToPosition":2,"PassedGo":true}}
+{"Turn":16,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Deck":"CommunityChest","Text":"You inherit \u00A3100."}}
+{"Turn":17,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":17,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":17,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":4,"Die2":6,"IsDouble":false}}
+{"Turn":17,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":0,"ToPosition":10,"PassedGo":false}}
+{"Turn":18,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":18,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":18,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"ToPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"OfferedCash":412,"RequestedCash":0,"OfferedPositions":[],"RequestedPositions":[37]}}
+{"Turn":18,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":5,"Die2":3,"IsDouble":false}}
+{"Turn":18,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":39,"ToPosition":7,"PassedGo":true}}
+{"Turn":18,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Deck":"Chance","Text":"Advance to Pall Mall. If you pass Go, collect \u00A3200."}}
+{"Turn":18,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":7,"ToPosition":11,"PassedGo":false}}
+{"Turn":19,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":19,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":19,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":3,"Die2":4,"IsDouble":false}}
+{"Turn":19,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":2,"ToPosition":9,"PassedGo":false}}
+{"Turn":19,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":9,"TileName":"Pentonville Road","Price":120}}
+{"Turn":20,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":20,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":20,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":5,"Die2":1,"IsDouble":false}}
+{"Turn":20,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":10,"ToPosition":16,"PassedGo":false}}
+{"Turn":21,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":21,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":21,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":2,"Die2":4,"IsDouble":false}}
+{"Turn":21,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":11,"ToPosition":17,"PassedGo":false}}
+{"Turn":21,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Deck":"CommunityChest","Text":"You are assessed for street repairs: \u00A340 per house, \u00A3115 per hotel."}}
+{"Turn":22,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":22,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":22,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":1,"Die2":4,"IsDouble":false}}
+{"Turn":22,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":9,"ToPosition":14,"PassedGo":false}}
+{"Turn":22,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":14,"TileName":"Northumberland Avenue","Price":160}}
+{"Turn":23,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":23,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":23,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":4,"Die2":3,"IsDouble":false}}
+{"Turn":23,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":16,"ToPosition":23,"PassedGo":false}}
+{"Turn":23,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":23,"TileName":"Fleet Street","Price":220}}
+{"Turn":24,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":24,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":24,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":2,"Die2":3,"IsDouble":false}}
+{"Turn":24,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":17,"ToPosition":22,"PassedGo":false}}
+{"Turn":24,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Deck":"Chance","Text":"Take a trip to King\u0027s Cross Station. If you pass Go, collect \u00A3200."}}
+{"Turn":24,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":22,"ToPosition":5,"PassedGo":true}}
+{"Turn":24,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":5,"TileName":"King\u0027s Cross Station","Price":200}}
+{"Turn":25,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":25,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":25,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":5,"Die2":6,"IsDouble":false}}
+{"Turn":25,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":14,"ToPosition":25,"PassedGo":false}}
+{"Turn":25,"Kind":"event","Type":"PropertyDeclined","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":25,"TileName":"Fenchurch St. Station"}}
+{"Turn":25,"Kind":"event","Type":"AuctionStarted","Data":{"Position":25,"TileName":"Fenchurch St. Station"}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":10}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":20}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":30}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":40}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":50}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":60}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":70}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":80}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":90}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":100}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":110}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":120}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":130}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":140}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":150}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":160}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":170}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":180}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":190}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":200}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":25,"Amount":210}}
+{"Turn":25,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"Amount":220}}
+{"Turn":25,"Kind":"event","Type":"AuctionWon","Data":{"WinnerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"TileName":"Fenchurch St. Station","Amount":220}}
+{"Turn":26,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":26,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":26,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":5,"Die2":4,"IsDouble":false}}
+{"Turn":26,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":23,"ToPosition":32,"PassedGo":false}}
+{"Turn":26,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":32,"TileName":"Oxford Street","Amount":26}}
+{"Turn":27,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":27,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":27,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":2,"Die2":3,"IsDouble":false}}
+{"Turn":27,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":5,"ToPosition":10,"PassedGo":false}}
+{"Turn":28,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":28,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":28,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":6,"Die2":6,"IsDouble":true}}
+{"Turn":28,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":25,"ToPosition":37,"PassedGo":false}}
+{"Turn":28,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":2,"Die2":2,"IsDouble":true}}
+{"Turn":28,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":37,"ToPosition":1,"PassedGo":true}}
+{"Turn":28,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":1,"TileName":"Old Kent Road","Price":60}}
+{"Turn":28,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":1,"Die2":3,"IsDouble":false}}
+{"Turn":28,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":1,"ToPosition":5,"PassedGo":false}}
+{"Turn":28,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":5,"TileName":"King\u0027s Cross Station","Amount":50}}
+{"Turn":29,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":29,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":29,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":6,"Die2":2,"IsDouble":false}}
+{"Turn":29,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":32,"ToPosition":0,"PassedGo":true}}
+{"Turn":30,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":30,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":30,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":3,"Die2":2,"IsDouble":false}}
+{"Turn":30,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":10,"ToPosition":15,"PassedGo":false}}
+{"Turn":30,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":15,"TileName":"Marylebone Station","Price":200}}
+{"Turn":31,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":31,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":31,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":3,"Die2":5,"IsDouble":false}}
+{"Turn":31,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":5,"ToPosition":13,"PassedGo":false}}
+{"Turn":31,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":13,"TileName":"Whitehall","Price":140}}
+{"Turn":32,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":32,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":32,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":3,"Die2":4,"IsDouble":false}}
+{"Turn":32,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":0,"ToPosition":7,"PassedGo":false}}
+{"Turn":32,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Deck":"Chance","Text":"Speeding fine \u00A315."}}
+{"Turn":33,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":33,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":33,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":3,"Die2":2,"IsDouble":false}}
+{"Turn":33,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":15,"ToPosition":20,"PassedGo":false}}
+{"Turn":34,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":34,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":34,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"OfferedCash":500,"RequestedCash":0,"OfferedPositions":[],"RequestedPositions":[11]}}
+{"Turn":34,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"OfferedCash":632,"RequestedCash":0,"OfferedPositions":[],"RequestedPositions":[11]}}
+{"Turn":34,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":4,"Die2":3,"IsDouble":false}}
+{"Turn":34,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":13,"ToPosition":20,"PassedGo":false}}
+{"Turn":35,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":35,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":35,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":6,"Die2":4,"IsDouble":false}}
+{"Turn":35,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":7,"ToPosition":17,"PassedGo":false}}
+{"Turn":35,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Deck":"CommunityChest","Text":"Get Out of Jail Free. This card may be kept until needed or sold."}}
+{"Turn":36,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":36,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":36,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":1,"Die2":5,"IsDouble":false}}
+{"Turn":36,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":20,"ToPosition":26,"PassedGo":false}}
+{"Turn":36,"Kind":"event","Type":"PropertyDeclined","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"TileName":"Leicester Square"}}
+{"Turn":36,"Kind":"event","Type":"AuctionStarted","Data":{"Position":26,"TileName":"Leicester Square"}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":10}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":20}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":30}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":40}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":50}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":60}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":70}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":80}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":90}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":100}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":110}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":120}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":130}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":140}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":150}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":160}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":170}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":180}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":190}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":200}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":210}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":220}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":230}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":240}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":250}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":260}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":26,"Amount":270}}
+{"Turn":36,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"Amount":280}}
+{"Turn":36,"Kind":"event","Type":"AuctionWon","Data":{"WinnerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"TileName":"Leicester Square","Amount":280}}
+{"Turn":37,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":37,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":37,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":2,"Die2":4,"IsDouble":false}}
+{"Turn":37,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":20,"ToPosition":26,"PassedGo":false}}
+{"Turn":37,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"TileName":"Leicester Square","Amount":22}}
+{"Turn":38,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":38,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":38,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":1,"Die2":2,"IsDouble":false}}
+{"Turn":38,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":17,"ToPosition":20,"PassedGo":false}}
+{"Turn":39,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":39,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":39,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":2,"Die2":3,"IsDouble":false}}
+{"Turn":39,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":26,"ToPosition":31,"PassedGo":false}}
+{"Turn":39,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"ToPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":31,"TileName":"Regent Street","Amount":26}}
+{"Turn":40,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":40,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":40,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":4,"Die2":5,"IsDouble":false}}
+{"Turn":40,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":26,"ToPosition":35,"PassedGo":false}}
+{"Turn":40,"Kind":"event","Type":"PropertyDeclined","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":35,"TileName":"Liverpool St. Station"}}
+{"Turn":40,"Kind":"event","Type":"AuctionStarted","Data":{"Position":35,"TileName":"Liverpool St. Station"}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"Amount":10}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":35,"Amount":20}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"Amount":30}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":35,"Amount":40}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"Amount":50}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":35,"Amount":60}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"Amount":70}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":35,"Amount":80}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"Amount":90}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":35,"Amount":100}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"Amount":110}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":35,"Amount":120}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"Amount":130}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":35,"Amount":140}}
+{"Turn":40,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"Amount":150}}
+{"Turn":40,"Kind":"event","Type":"AuctionWon","Data":{"WinnerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":35,"TileName":"Liverpool St. Station","Amount":150}}
+{"Turn":41,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":41,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":41,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":2,"Die2":4,"IsDouble":false}}
+{"Turn":41,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":20,"ToPosition":26,"PassedGo":false}}
+{"Turn":41,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"TileName":"Leicester Square","Amount":22}}
+{"Turn":42,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":42,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":42,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":2,"Die2":3,"IsDouble":false}}
+{"Turn":42,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":31,"ToPosition":36,"PassedGo":false}}
+{"Turn":42,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Deck":"Chance","Text":"Bank pays you dividend of \u00A350."}}
+{"Turn":43,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":43,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":43,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":1,"Die2":2,"IsDouble":false}}
+{"Turn":43,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":35,"ToPosition":38,"PassedGo":false}}
+{"Turn":43,"Kind":"event","Type":"TaxPaid","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":38,"TileName":"Super Tax","Amount":100}}
+{"Turn":44,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":44,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":44,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":2,"Die2":5,"IsDouble":false}}
+{"Turn":44,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":26,"ToPosition":33,"PassedGo":false}}
+{"Turn":44,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Deck":"CommunityChest","Text":"Grand Opera Night. Collect \u00A350 from every player for opening night seats."}}
+{"Turn":45,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":45,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":45,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":5,"Die2":3,"IsDouble":false}}
+{"Turn":45,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":36,"ToPosition":4,"PassedGo":true}}
+{"Turn":45,"Kind":"event","Type":"TaxPaid","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":4,"TileName":"Income Tax","Amount":200}}
+{"Turn":46,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":46,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":46,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":1,"Die2":5,"IsDouble":false}}
+{"Turn":46,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":38,"ToPosition":4,"PassedGo":true}}
+{"Turn":46,"Kind":"event","Type":"TaxPaid","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":4,"TileName":"Income Tax","Amount":200}}
+{"Turn":47,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":47,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":47,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":6,"Die2":3,"IsDouble":false}}
+{"Turn":47,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":33,"ToPosition":2,"PassedGo":true}}
+{"Turn":47,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Deck":"CommunityChest","Text":"Hospital fees. Pay \u00A3100."}}
+{"Turn":48,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":48,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":48,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":1,"Die2":1,"IsDouble":true}}
+{"Turn":48,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":4,"ToPosition":6,"PassedGo":false}}
+{"Turn":48,"Kind":"event","Type":"PropertyDeclined","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":6,"TileName":"The Angel Islington"}}
+{"Turn":48,"Kind":"event","Type":"AuctionStarted","Data":{"Position":6,"TileName":"The Angel Islington"}}
+{"Turn":48,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":6,"Amount":10}}
+{"Turn":48,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":6,"Amount":20}}
+{"Turn":48,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":6,"Amount":30}}
+{"Turn":48,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":6,"Amount":40}}
+{"Turn":48,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":6,"Amount":50}}
+{"Turn":48,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":6,"Amount":60}}
+{"Turn":48,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":6,"Amount":70}}
+{"Turn":48,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":6,"Amount":80}}
+{"Turn":48,"Kind":"event","Type":"AuctionWon","Data":{"WinnerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":6,"TileName":"The Angel Islington","Amount":80}}
+{"Turn":48,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":3,"Die2":4,"IsDouble":false}}
+{"Turn":48,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":6,"ToPosition":13,"PassedGo":false}}
+{"Turn":48,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"ToPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":13,"TileName":"Whitehall","Amount":10}}
+{"Turn":49,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":49,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":49,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":4,"Die2":2,"IsDouble":false}}
+{"Turn":49,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":4,"ToPosition":10,"PassedGo":false}}
+{"Turn":50,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":50,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":50,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":5,"Die2":4,"IsDouble":false}}
+{"Turn":50,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":2,"ToPosition":11,"PassedGo":false}}
+{"Turn":50,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":11,"TileName":"Pall Mall","Amount":10}}
+{"Turn":51,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":51,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":51,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":6,"Die2":4,"IsDouble":false}}
+{"Turn":51,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":13,"ToPosition":23,"PassedGo":false}}
+{"Turn":51,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"ToPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":23,"TileName":"Fleet Street","Amount":18}}
+{"Turn":52,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":52,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":52,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":2,"Die2":5,"IsDouble":false}}
+{"Turn":52,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":10,"ToPosition":17,"PassedGo":false}}
+{"Turn":52,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Deck":"CommunityChest","Text":"Advance to Go (Collect \u00A3200)."}}
+{"Turn":52,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":17,"ToPosition":0,"PassedGo":true}}
+{"Turn":53,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":53,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":53,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":3,"Die2":2,"IsDouble":false}}
+{"Turn":53,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":11,"ToPosition":16,"PassedGo":false}}
+{"Turn":54,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":54,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":54,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":4,"Die2":2,"IsDouble":false}}
+{"Turn":54,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":23,"ToPosition":29,"PassedGo":false}}
+{"Turn":54,"Kind":"event","Type":"PropertyDeclined","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":29,"TileName":"Piccadilly"}}
+{"Turn":54,"Kind":"event","Type":"AuctionStarted","Data":{"Position":29,"TileName":"Piccadilly"}}
+{"Turn":54,"Kind":"event","Type":"AuctionNoSale","Data":{"Position":29,"TileName":"Piccadilly"}}
+{"Turn":55,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":55,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":55,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"OfferedCash":0,"RequestedCash":0,"OfferedPositions":[9],"RequestedPositions":[11]}}
+{"Turn":55,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"OfferedCash":400,"RequestedCash":0,"OfferedPositions":[9],"RequestedPositions":[11]}}
+{"Turn":55,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"OfferedCash":670,"RequestedCash":0,"OfferedPositions":[13],"RequestedPositions":[11]}}
+{"Turn":55,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":4,"Die2":3,"IsDouble":false}}
+{"Turn":55,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":0,"ToPosition":7,"PassedGo":false}}
+{"Turn":55,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Deck":"Chance","Text":"You have won a crossword competition. Collect \u00A3100."}}
+{"Turn":56,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":56,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":56,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":2,"Die2":2,"IsDouble":true}}
+{"Turn":56,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":16,"ToPosition":20,"PassedGo":false}}
+{"Turn":56,"Kind":"event","Type":"FreeParkingCollected","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Amount":500}}
+{"Turn":56,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":5,"Die2":2,"IsDouble":false}}
+{"Turn":56,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":20,"ToPosition":27,"PassedGo":false}}
+{"Turn":57,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":57,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":57,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":5,"Die2":4,"IsDouble":false}}
+{"Turn":57,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":29,"ToPosition":38,"PassedGo":false}}
+{"Turn":57,"Kind":"event","Type":"TaxPaid","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":38,"TileName":"Super Tax","Amount":100}}
+{"Turn":57,"Kind":"event","Type":"PropertyMortgaged","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":5,"TileName":"King\u0027s Cross Station","AmountReceived":100}}
+{"Turn":58,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":58,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":58,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":5,"Die2":4,"IsDouble":false}}
+{"Turn":58,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":7,"ToPosition":16,"PassedGo":false}}
+{"Turn":58,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":16,"TileName":"Bow Street","Amount":14}}
+{"Turn":59,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":59,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":59,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":2,"Die2":3,"IsDouble":false}}
+{"Turn":59,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":27,"ToPosition":32,"PassedGo":false}}
+{"Turn":59,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":32,"TileName":"Oxford Street","Amount":26}}
+{"Turn":60,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":60,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":60,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":1,"Die2":3,"IsDouble":false}}
+{"Turn":60,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":38,"ToPosition":2,"PassedGo":true}}
+{"Turn":60,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Deck":"CommunityChest","Text":"Go to Jail. Go directly to Jail. Do not pass Go, do not collect \u00A3200."}}
+{"Turn":60,"Kind":"event","Type":"SentToJail","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":61,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":61,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":61,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":6,"Die2":4,"IsDouble":false}}
+{"Turn":61,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":16,"ToPosition":26,"PassedGo":false}}
+{"Turn":61,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":26,"TileName":"Leicester Square","Amount":22}}
+{"Turn":62,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":62,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":62,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":2,"Die2":2,"IsDouble":true}}
+{"Turn":62,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":32,"ToPosition":36,"PassedGo":false}}
+{"Turn":62,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Deck":"Chance","Text":"Advance to Go (Collect \u00A3200)."}}
+{"Turn":62,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":36,"ToPosition":0,"PassedGo":true}}
+{"Turn":62,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":6,"Die2":4,"IsDouble":false}}
+{"Turn":62,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":0,"ToPosition":10,"PassedGo":false}}
+{"Turn":63,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":63,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":63,"Kind":"event","Type":"PropertyUnmortgaged","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":5,"TileName":"King\u0027s Cross Station","Cost":111}}
+{"Turn":63,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":6,"Die2":3,"IsDouble":false}}
+{"Turn":64,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":64,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":64,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":1,"Die2":6,"IsDouble":false}}
+{"Turn":64,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":26,"ToPosition":33,"PassedGo":false}}
+{"Turn":64,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Deck":"CommunityChest","Text":"You have won second prize in a beauty contest. Collect \u00A310."}}
+{"Turn":65,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":65,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":65,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":3,"Die2":5,"IsDouble":false}}
+{"Turn":65,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":10,"ToPosition":18,"PassedGo":false}}
+{"Turn":65,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":18,"TileName":"Marlborough Street","Price":180}}
+{"Turn":66,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":66,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":66,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":4,"Die2":1,"IsDouble":false}}
+{"Turn":67,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":67,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":67,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":6,"Die2":3,"IsDouble":false}}
+{"Turn":67,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":33,"ToPosition":2,"PassedGo":true}}
+{"Turn":67,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Deck":"CommunityChest","Text":"Annuity matures. Collect \u00A3100."}}
+{"Turn":68,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":68,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":68,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"OfferedCash":352,"RequestedCash":0,"OfferedPositions":[],"RequestedPositions":[19]}}
+{"Turn":68,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":1,"Die2":6,"IsDouble":false}}
+{"Turn":68,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":18,"ToPosition":25,"PassedGo":false}}
+{"Turn":68,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"TileName":"Fenchurch St. Station","Amount":100}}
+{"Turn":69,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":69,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":69,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":4,"Die2":1,"IsDouble":false}}
+{"Turn":69,"Kind":"event","Type":"ReleasedFromJail","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Reason":"Paid \u00A350 after 3 turns"}}
+{"Turn":69,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":10,"ToPosition":15,"PassedGo":false}}
+{"Turn":70,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":70,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":70,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":1,"Die2":5,"IsDouble":false}}
+{"Turn":70,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":2,"ToPosition":8,"PassedGo":false}}
+{"Turn":70,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":8,"TileName":"Euston Road","Amount":6}}
+{"Turn":71,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":71,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":71,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":1,"Die2":3,"IsDouble":false}}
+{"Turn":71,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":25,"ToPosition":29,"PassedGo":false}}
+{"Turn":71,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":29,"TileName":"Piccadilly","Price":280}}
+{"Turn":72,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":72,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":72,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":4,"Die2":3,"IsDouble":false}}
+{"Turn":72,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":15,"ToPosition":22,"PassedGo":false}}
+{"Turn":72,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Deck":"Chance","Text":"Pay school fees of \u00A3150."}}
+{"Turn":73,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":73,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":73,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":4,"Die2":2,"IsDouble":false}}
+{"Turn":73,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":8,"ToPosition":14,"PassedGo":false}}
+{"Turn":74,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":74,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":74,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"OfferedCash":457,"RequestedCash":0,"OfferedPositions":[],"RequestedPositions":[26]}}
+{"Turn":74,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":4,"Die2":3,"IsDouble":false}}
+{"Turn":74,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":29,"ToPosition":36,"PassedGo":false}}
+{"Turn":74,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Deck":"Chance","Text":"Drunk in charge fine \u00A320."}}
+{"Turn":75,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":75,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":75,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":4,"Die2":6,"IsDouble":false}}
+{"Turn":75,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":22,"ToPosition":32,"PassedGo":false}}
+{"Turn":75,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"ToPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":32,"TileName":"Oxford Street","Amount":26}}
+{"Turn":76,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":76,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":76,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":5,"Die2":2,"IsDouble":false}}
+{"Turn":76,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":14,"ToPosition":21,"PassedGo":false}}
+{"Turn":76,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":21,"TileName":"Strand","Price":220}}
+{"Turn":77,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":77,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":77,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":6,"Die2":4,"IsDouble":false}}
+{"Turn":77,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":36,"ToPosition":6,"PassedGo":true}}
+{"Turn":77,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":6,"TileName":"The Angel Islington","Amount":6}}
+{"Turn":78,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":78,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":78,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":1,"Die2":6,"IsDouble":false}}
+{"Turn":78,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":32,"ToPosition":39,"PassedGo":false}}
+{"Turn":79,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":79,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":79,"Kind":"event","Type":"TradeRejected","Data":{"FromPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"ToPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"OfferedCash":600,"RequestedCash":0,"OfferedPositions":[],"RequestedPositions":[23]}}
+{"Turn":79,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":5,"Die2":2,"IsDouble":false}}
+{"Turn":79,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":21,"ToPosition":28,"PassedGo":false}}
+{"Turn":79,"Kind":"event","Type":"PropertyDeclined","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":28,"TileName":"Water Works"}}
+{"Turn":79,"Kind":"event","Type":"AuctionStarted","Data":{"Position":28,"TileName":"Water Works"}}
+{"Turn":79,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":28,"Amount":10}}
+{"Turn":79,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":28,"Amount":20}}
+{"Turn":79,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":28,"Amount":30}}
+{"Turn":79,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":28,"Amount":40}}
+{"Turn":79,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":28,"Amount":50}}
+{"Turn":79,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":28,"Amount":60}}
+{"Turn":79,"Kind":"event","Type":"BidPlaced","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":28,"Amount":70}}
+{"Turn":79,"Kind":"event","Type":"AuctionWon","Data":{"WinnerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":28,"TileName":"Water Works","Amount":70}}
+{"Turn":80,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":80,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":80,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":4,"Die2":2,"IsDouble":false}}
+{"Turn":80,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":6,"ToPosition":12,"PassedGo":false}}
+{"Turn":80,"Kind":"event","Type":"PropertyPurchased","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Position":12,"TileName":"Electric Company","Price":150}}
+{"Turn":81,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":81,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":81,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":4,"Die2":3,"IsDouble":false}}
+{"Turn":81,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":39,"ToPosition":6,"PassedGo":true}}
+{"Turn":82,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":82,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":82,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":3,"Die2":5,"IsDouble":false}}
+{"Turn":82,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":28,"ToPosition":36,"PassedGo":false}}
+{"Turn":82,"Kind":"event","Type":"CardDrawn","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Deck":"Chance","Text":"Your building loan matures. Receive \u00A3150."}}
+{"Turn":83,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":83,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":83,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":1,"Die2":6,"IsDouble":false}}
+{"Turn":83,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":12,"ToPosition":19,"PassedGo":false}}
+{"Turn":83,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":19,"TileName":"Vine Street","Amount":16}}
+{"Turn":84,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":84,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}
+{"Turn":84,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Die1":3,"Die2":1,"IsDouble":false}}
+{"Turn":84,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"FromPosition":6,"ToPosition":10,"PassedGo":false}}
+{"Turn":85,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":85,"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false}}}
+{"Turn":85,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Die1":5,"Die2":3,"IsDouble":false}}
+{"Turn":85,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"FromPosition":36,"ToPosition":4,"PassedGo":true}}
+{"Turn":85,"Kind":"event","Type":"TaxPaid","Data":{"PlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":4,"TileName":"Income Tax","Amount":200}}
+{"Turn":86,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":86,"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false}}}
+{"Turn":86,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":1,"Die2":1,"IsDouble":true}}
+{"Turn":86,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":19,"ToPosition":21,"PassedGo":false}}
+{"Turn":86,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"c57d297e-99de-4f38-8e7f-434273256fbb","IsBank":false},"Position":21,"TileName":"Strand","Amount":18}}
+{"Turn":86,"Kind":"event","Type":"DiceRolled","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"Die1":1,"Die2":3,"IsDouble":false}}
+{"Turn":86,"Kind":"event","Type":"PlayerMoved","Data":{"PlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"FromPosition":21,"ToPosition":25,"PassedGo":false}}
+{"Turn":86,"Kind":"event","Type":"RentPaid","Data":{"FromPlayerId":{"Value":"4f9c5513-44ff-47dd-9c4c-25987c6f4ffd","IsBank":false},"ToPlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false},"Position":25,"TileName":"Fenchurch St. Station","Amount":100}}
+{"Turn":87,"Kind":"event","Type":"TurnStarted","Data":{"TurnNumber":87,"PlayerId":{"Value":"741decf4-a2db-4df7-a227-474fa1fd3b0f","IsBank":false}}}

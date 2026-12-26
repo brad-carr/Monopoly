@@ -1,0 +1,13 @@
+{
+  "MinCashReserve": 67.78816556074798,
+  "BuyValueMultiplier": 0.7161271042801493,
+  "CompleteMonopolyBonus": 1.5351339517427844,
+  "BlockMonopolyBonus": 2.4305078219622316,
+  "MaxAuctionBidRatio": 0.8069384767691893,
+  "BuildCashBuffer": 97.13288185791589,
+  "JailExitCashThreshold": 307.33478175571116,
+  "TradeFairnessRatio": 0.7,
+  "TradeCashFlexibility": 1.112068643246381,
+  "TradeMonopolyMultiplier": 1,
+  "RiskAppetite": 0.29648417497779783
+}

@@ -17,6 +17,18 @@ if (args.Contains("--rsi", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+if (args.Contains("--bench", StringComparer.OrdinalIgnoreCase))
+{
+    Trainer.RunTableBenchmark(100);
+    return;
+}
+
+if (args.Contains("--train-dealmaker", StringComparer.OrdinalIgnoreCase))
+{
+    await Trainer.RunVsDealmakersAsync();
+    return;
+}
+
 Console.Write("Enter your name (default: You): ");
 var playerName = Console.ReadLine()?.Trim();
 if (string.IsNullOrEmpty(playerName))
@@ -25,29 +37,68 @@ if (string.IsNullOrEmpty(playerName))
 }
 
 var humanInitial = char.ToUpperInvariant(playerName[0]);
+var rng = Random.Shared;
+
 var candidateBotNames = new[] { "Alice", "Bob", "Charlie", "Diana", "Edward", "Fiona" }
     .Where(n => char.ToUpperInvariant(n[0]) != humanInitial)
-    .Take(2)
+    .Take(3)
     .ToArray();
 
 var rsiWeightsPath = Path.Combine(AppContext.BaseDirectory, "personas", "smartbot.rsi.json");
 var fallbackRsiPath = Path.Combine(Directory.GetCurrentDirectory(), "src", "Monopoly.Core", "Data", "personas", "smartbot.rsi.json");
-var smartWeights = File.Exists(rsiWeightsPath)
+var sharkWeights = File.Exists(rsiWeightsPath)
     ? SmartBotWeights.FromJson(File.ReadAllText(rsiWeightsPath))
     : File.Exists(fallbackRsiPath)
         ? SmartBotWeights.FromJson(File.ReadAllText(fallbackRsiPath))
         : new SmartBotWeights();
 
-var rng = Random.Shared;
+var dealmakerWeights = new SmartBotWeights(
+    MinCashReserve: 120,
+    BuyValueMultiplier: 1.1,
+    CompleteMonopolyBonus: 2.2,
+    BlockMonopolyBonus: 1.3,
+    MaxAuctionBidRatio: 1.0,
+    BuildCashBuffer: 150,
+    JailExitCashThreshold: 350,
+    TradeFairnessRatio: 0.85,
+    TradeCashFlexibility: 1.2,
+    TradeMonopolyMultiplier: 2.0,
+    RiskAppetite: 0.45);
+
+var delBoyPath = Path.Combine(AppContext.BaseDirectory, "personas", "smartbot.anti-dealmaker.json");
+var fallbackDelBoyPath = Path.Combine(Directory.GetCurrentDirectory(), "src", "Monopoly.Core", "Data", "personas", "smartbot.anti-dealmaker.json");
+var delBoyWeights = File.Exists(delBoyPath)
+    ? SmartBotWeights.FromJson(File.ReadAllText(delBoyPath))
+    : File.Exists(fallbackDelBoyPath)
+        ? SmartBotWeights.FromJson(File.ReadAllText(fallbackDelBoyPath))
+        : dealmakerWeights;
+
+var botFactories = new Func<string, string, IPlayerPersona>[]
+{
+    (name, token) => new SmartBot(name, token, sharkWeights),
+    (name, token) => new SmartBot(name, token, dealmakerWeights),
+    (name, token) => new SmartBot("Del-boy", token, delBoyWeights),
+    (name, token) => new AlwaysBuyBot(name, token),
+    (name, token) => new CautiousBot(name, token, minCashReserve: 350)
+}
+.OrderBy(_ => rng.Next())
+.Take(3)
+.ToArray();
+
+var tokens = new[] { "Top Hat", "Car", "Boot" };
+var players = new List<IPlayerPersona>
+{
+    new HumanConsolePersona(playerName, "Battleship"),
+    botFactories[0](candidateBotNames[0], tokens[0]),
+    botFactories[1](candidateBotNames[1], tokens[1]),
+    botFactories[2](candidateBotNames[2], tokens[2])
+};
+
 var engine = new GameEngine(
     UkEditionLoader.LoadBoard(),
     new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), rng),
     new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), rng),
-    [
-        new HumanConsolePersona(playerName, "Battleship"),
-        new SmartBot(candidateBotNames[0], "Top Hat", smartWeights),
-        new SmartBot(candidateBotNames[1], "Car", smartWeights)
-    ],
+    players,
     new RandomDiceRoller(rng),
     new BoardConsoleRenderer(delayMs: 0),
     new GameRules(FreeParkingPot: true));

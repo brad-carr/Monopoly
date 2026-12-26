@@ -76,7 +76,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         {
             Console.WriteLine($"\x1b[91m  ✗ {view.GetPlayer(rejected.ToPlayerId).Name} rejected the trade proposal from {view.GetPlayer(rejected.FromPlayerId).Name}.\x1b[0m");
         }
-        else if (gameEvent is GameEvent.GameStarted or GameEvent.PlayerMoved or GameEvent.PropertyPurchased
+        else if (gameEvent is GameEvent.GameStarted or GameEvent.TurnStarted or GameEvent.PlayerMoved or GameEvent.PropertyPurchased
             or GameEvent.RentPaid or GameEvent.TaxPaid or GameEvent.SentToJail or GameEvent.PlayerBankrupt
             or GameEvent.GameEnded)
         {
@@ -201,19 +201,57 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
         lines.Add("");
 
+        // Unified player & sets table
+        var colorGroups = new (ColorGroup Group, string Tag)[]
+        {
+            (ColorGroup.Brown, "Brn"),
+            (ColorGroup.LightBlue, "LB"),
+            (ColorGroup.Pink, "Pnk"),
+            (ColorGroup.Orange, "Org"),
+            (ColorGroup.Red, "Red"),
+            (ColorGroup.Yellow, "Yel"),
+            (ColorGroup.Green, "Grn"),
+            (ColorGroup.DarkBlue, "DB"),
+        };
+
+        const int nameWidth = 10;
+        var headerCols = string.Join(" ", colorGroups.Select(g => $"{StreetBannerColor(g.Group)}{g.Tag,-4}\x1b[0m"));
+        lines.Add($"   {"Player",-nameWidth} {"Cash",6} {"Status",-6} {headerCols}");
+
         for (var i = 0; i < view.Players.Count; i++)
         {
             var p = view.Players[i];
-            var marker = PlayerMarker(i);
-            var status = p.IsBankrupt ? "BANKRUPT" : p.InJail ? $"IN JAIL (t{p.JailTurns})" : $"pos {p.Position,2}";
-            var current = p.Id == view.CurrentPlayerId && !p.IsBankrupt ? "◄" : " ";
-            var groups = BuildPortfolioSummary(p, view);
-            lines.Add($"[{marker}] {p.Name,-10} £{p.Cash,5}  props:{p.OwnedPositions.Count,2}  {status} {current}");
-            if (groups.Length > 0)
+            var idCol = $"{PlayerColor(i)}{PlayerMarker(i)}\x1b[0m";
+            var name = p.Name.Length > nameWidth ? p.Name[..nameWidth] : p.Name.PadRight(nameWidth);
+            var coloredName = $"{PlayerColor(i)}{name}\x1b[0m";
+            var status = p.IsBankrupt
+                ? "OUT  "
+                : p.InJail
+                    ? $"J(t{p.JailTurns})"
+                    : p.Id == view.CurrentPlayerId
+                        ? $"@{p.Position,2} ◄"
+                        : $"@{p.Position,2}  ";
+
+            var cells = colorGroups.Select(g =>
             {
-                lines.Add($"    Sets: {groups}");
-            }
+                var groupTiles = view.Tiles.Where(t => t.ColorGroup == g.Group).ToList();
+                var owned = groupTiles.Count(t => p.OwnedPositions.Contains(t.Position));
+                if (owned == 0) return " ·  ";
+                var text = owned == groupTiles.Count ? $"{owned}★" : $"{owned}";
+                return $" {text,-3}";
+            });
+            lines.Add($"{idCol}  {coloredName} £{p.Cash,5} {status,-6} " + string.Join(" ", cells));
         }
+
+        var bankPlayer = view.Players.FirstOrDefault(p => p.Id.IsBank);
+        var bankCash = bankPlayer?.Cash ?? Math.Max(0, Monopoly.Core.Engine.GameLedger.ClassicBankTreasury - view.Players.Sum(p => p.Cash));
+        var bankCells = colorGroups.Select(g =>
+        {
+            var groupTiles = view.Tiles.Where(t => t.ColorGroup == g.Group).ToList();
+            var unowned = groupTiles.Count(t => view.GetProperty(t.Position).OwnerId is not PlayerId oid || oid.IsBank);
+            return unowned == 0 ? " ·  " : $" {unowned,-3}";
+        });
+        lines.Add($"   {"Bank",-nameWidth} £{bankCash,5} {"",-6} " + string.Join(" ", bankCells));
 
         lines.Add("");
         lines.Add("Recent events:");
@@ -328,8 +366,6 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     {
         var tile = view.Tiles[pos];
         var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
-        var parts = new List<string>();
-        var rawLen = 0;
 
         string? centerIcon = tile.Type switch
         {
@@ -350,80 +386,68 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             _ => 2
         };
 
-        if (tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is PlayerId ownerId)
-        {
-            var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == ownerId);
-            if (ownerIdx >= 0)
-            {
-                var marker = PlayerMarker(ownerIdx);
-                parts.Add($"{PlayerColor(ownerIdx)}{marker}\x1b[0m");
-                rawLen += marker.Length;
-            }
-        }
-
-        string rightPart = "";
-        var rightLen = 0;
-        if (prop is not null && prop.Houses > 0)
-        {
-            if (prop.Houses == 5)
-            {
-                // Red hotel icon + count (1), right-aligned
-                rightPart = "\x1b[91m⌂1\x1b[0m";
-                rightLen = 2;
-            }
-            else
-            {
-                // Green house icon + count (1..4), right-aligned
-                rightPart = $"\x1b[92m⌂{prop.Houses}\x1b[0m";
-                rightLen = 2;
-            }
-        }
-        else if (prop?.IsMortgaged == true)
-        {
-            rightPart = "\x1b[90mM\x1b[0m";
-            rightLen = 1;
-        }
-
-        var tokenChars = new List<string>();
-        var rawTokenLen = 0;
+        // Left: occupying player IDs (no square brackets)
+        var leftParts = new List<string>();
+        var leftLen = 0;
         for (var i = 0; i < view.Players.Count; i++)
         {
             var p = view.Players[i];
             if (!p.IsBankrupt && p.Position == pos)
             {
                 var m = PlayerMarker(i);
-                tokenChars.Add($"{PlayerColor(i)}{m}\x1b[0m");
-                rawTokenLen += m.Length;
+                leftParts.Add($"{PlayerColor(i)}{m}\x1b[0m");
+                leftLen += m.Length;
+            }
+        }
+        var leftPart = string.Concat(leftParts);
+
+        // Right: owner ID + house/hotel/mortgage badge
+        var rightParts = new List<string>();
+        var rightLen = 0;
+        if (tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is PlayerId ownerId)
+        {
+            var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == ownerId);
+            if (ownerIdx >= 0)
+            {
+                var marker = PlayerMarker(ownerIdx);
+                rightParts.Add($"{PlayerColor(ownerIdx)}{marker}\x1b[0m");
+                rightLen += marker.Length;
             }
         }
 
-        if (tokenChars.Count > 0)
+        if (prop is not null && prop.Houses > 0)
         {
-            if (parts.Count > 0)
+            if (prop.Houses == 5)
             {
-                parts.Add(" ");
-                rawLen += 1;
+                rightParts.Add("\x1b[91m⌂1\x1b[0m");
+                rightLen += 2;
             }
-            parts.Add($"[{string.Concat(tokenChars)}]");
-            rawLen += rawTokenLen + 2;
+            else
+            {
+                rightParts.Add($"\x1b[92m⌂{prop.Houses}\x1b[0m");
+                rightLen += 2;
+            }
         }
+        else if (prop?.IsMortgaged == true)
+        {
+            rightParts.Add("\x1b[90mM\x1b[0m");
+            rightLen += 1;
+        }
+        var rightPart = string.Concat(rightParts);
 
         string content;
-        if (centerIcon is not null && tokenChars.Count == 0 && rightPart.Length == 0)
+        if (centerIcon is not null)
         {
-            var leftPad = Math.Max(0, ((CellWidth - centerIconWidth) / 2) - rawLen);
-            var rightPad = Math.Max(0, CellWidth - rawLen - leftPad - centerIconWidth);
-            content = $"{string.Concat(parts)}{new string(' ', leftPad)}{centerIcon}{new string(' ', rightPad)}";
-        }
-        else if (centerIcon is not null && rightPart.Length == 0)
-        {
-            var gap = Math.Max(0, CellWidth - rawLen - centerIconWidth);
-            content = $"{string.Concat(parts)}{centerIcon}{new string(' ', gap)}";
+            var iconStart = (CellWidth - centerIconWidth) / 2;
+            var leftPad = Math.Max(0, iconStart - leftLen);
+            var afterIcon = leftLen + leftPad + centerIconWidth;
+            var rightPad = Math.Max(0, CellWidth - afterIcon - rightLen);
+            content = $"{leftPart}{new string(' ', leftPad)}{centerIcon}{new string(' ', rightPad)}{rightPart}";
         }
         else
         {
-            var pad = Math.Max(0, CellWidth - rawLen - rightLen);
-            content = $"{string.Concat(parts)}{new string(' ', pad)}{rightPart}";
+            var pad = Math.Max(0, CellWidth - leftLen - rightLen);
+            content = $"{leftPart}{new string(' ', pad)}{rightPart}";
         }
 
         var currentPlayer = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId && !p.IsBankrupt);

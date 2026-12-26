@@ -21,7 +21,8 @@ public class SmartBotTests
             JailExitCashThreshold: 400,
             TradeFairnessRatio: 1.05,
             TradeCashFlexibility: 0.85,
-            TradeMonopolyMultiplier: 2.4);
+            TradeMonopolyMultiplier: 2.4,
+            RiskAppetite: 0.25);
 
         var json = original.ToJson();
         var restored = SmartBotWeights.FromJson(json);
@@ -133,13 +134,19 @@ public class SmartBotTests
         var actions = new GameAction[] { new GameAction.EndTurnManagement() };
 
         var firstChoice = await bot.ChooseActionAsync(view, actions);
-        var proposal = Assert.IsType<GameAction.ProposeTrade>(firstChoice);
-        Assert.Equal(opponentId, proposal.TargetPlayerId);
-        Assert.Equal([3], proposal.RequestedPositions);
-        Assert.True(proposal.OfferedCash >= board.GetTile(3).Price);
+        var p1 = Assert.IsType<GameAction.ProposeTrade>(firstChoice);
+        Assert.Equal(opponentId, p1.TargetPlayerId);
+        Assert.Equal([3], p1.RequestedPositions);
+        Assert.True(p1.OfferedCash >= board.GetTile(3).Price);
 
-        // Second call with identical state should NOT repeat the same proposal
-        var secondChoice = await bot.ChooseActionAsync(view, actions);
-        Assert.IsType<GameAction.EndTurnManagement>(secondChoice);
+        // Escalates on follow-up attempts (70% -> 85% -> 100%)
+        var p2 = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+        var p3 = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+        Assert.True(p2.OfferedCash >= p1.OfferedCash);
+        Assert.True(p3.OfferedCash >= p2.OfferedCash);
+
+        // Stops after max attempts (3) so it does not spam forever
+        var fourthChoice = await bot.ChooseActionAsync(view, actions);
+        Assert.IsType<GameAction.EndTurnManagement>(fourthChoice);
     }
 }
