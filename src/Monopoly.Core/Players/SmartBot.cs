@@ -53,6 +53,7 @@ public sealed class SmartBot(
     IReadOnlyList<string>? victoryCatchPhrases = null) : IPlayerPersona
 {
     private readonly Dictionary<(PlayerId TargetId, int Position), int> _tradeAttempts = [];
+    private int _lastTurnNumber;
     private const int MaxTradeAttempts = 3;
 
     public string Name { get; } = name;
@@ -71,6 +72,12 @@ public sealed class SmartBot(
         IReadOnlyList<GameAction> validActions,
         CancellationToken ct = default)
     {
+        if (view.TurnNumber < _lastTurnNumber)
+        {
+            _tradeAttempts.Clear();
+        }
+        _lastTurnNumber = view.TurnNumber;
+
         var me = view.GetPlayer(view.CurrentPlayerId);
 
         // 0. Trade evaluation (accept/reject using actual offer value vs. requested value)

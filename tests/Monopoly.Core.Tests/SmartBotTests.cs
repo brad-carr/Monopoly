@@ -178,4 +178,32 @@ public class SmartBotTests
 
         Assert.IsType<GameAction.AcceptTrade>(choice);
     }
+
+    [Fact]
+    public async Task TradeAttempts_ResetOnNewGameTurn1()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var bobId = PlayerId.New();
+        var alice = new PlayerSnapshot(aliceId, "Alice", "Hat", 1000, 0, false, 0, 0, false, [1]);
+        var bob = new PlayerSnapshot(bobId, "Bob", "Car", 1000, 0, false, 0, 0, false, [3]);
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(t.Position, t.Position == 1 ? aliceId : t.Position == 3 ? bobId : null, 0, false))
+            .ToArray();
+
+        var bot = new SmartBot("Alice", "Hat", new SmartBotWeights { MinCashReserve = 100 });
+        var actions = new GameAction[] { new GameAction.EndTurnManagement() };
+        var lateView = new GameView(50, aliceId, board.Tiles, [alice, bob], props, 32, 12);
+
+        // Exhaust all 3 trade attempts in game 1
+        Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(lateView, actions));
+        Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(lateView, actions));
+        Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(lateView, actions));
+        Assert.IsType<GameAction.EndTurnManagement>(await bot.ChooseActionAsync(lateView, actions));
+
+        // New game (Turn 1) resets _tradeAttempts so bot can propose trades again
+        var newGameView = lateView with { TurnNumber = 1 };
+        Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(newGameView, actions));
+    }
 }

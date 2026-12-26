@@ -119,6 +119,11 @@ public class BoardConsoleRendererTests
                 ReadId(ld, "BuyerId"),
                 ld.GetProperty("Price").GetInt32()),
 
+            nameof(LedgerCommand.TransferCard) => new LedgerCommand.TransferCard(
+                ReadId(ld, "FromPlayerId"),
+                ReadId(ld, "ToPlayerId"),
+                JsonSerializer.Deserialize<Card>(ld.GetProperty("Card").GetRawText())!),
+
             nameof(LedgerCommand.DeclareBankruptcy) => new LedgerCommand.DeclareBankruptcy(
                 ReadId(ld, "DebtorId"),
                 ReadOptionalId(ld, "CreditorId")),
