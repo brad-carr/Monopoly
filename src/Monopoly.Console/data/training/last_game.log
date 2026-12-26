@@ -1,3 +1,358 @@
-[T  0] Started: Brad, Alice, Del-boy, Diana
-[T  1] Brad rolled 2+6
-[T  1] Brad -> Euston Road
+[T  0] Started: Brad, Alice, Charlie, Diana
+[T  1] Brad rolled 2+5
+[T  1] Brad -> Chance
+[T  1] Brad Chance: Advance to Pall Mall. If you pass Go, collect £200.
+[T  1] Brad -> Pall Mall
+[T  1] Brad bought Pall Mall (£140)
+[T  2] Alice rolled 5+6
+[T  2] Alice -> Pall Mall
+[T  2] Alice paid £10 rent to Brad
+[T  3] Charlie rolled 1+2
+[T  3] Charlie -> Whitechapel Road
+[T  3] Charlie bought Whitechapel Road (£60)
+[T  4] Diana rolled 2+1
+[T  4] Diana -> Whitechapel Road
+[T  4] Diana paid £4 rent to Charlie
+[T  5] Brad rolled 1+6
+[T  5] Brad -> Marlborough Street
+[T  5] Brad bought Marlborough Street (£180)
+[T  6] Alice rolled 6+3
+[T  6] Alice -> Free Parking
+[T  7] Charlie rolled 5+3
+[T  7] Charlie -> Pall Mall
+[T  7] Charlie paid £10 rent to Brad
+[T  8] Diana rolled 1+5
+[T  8] Diana -> Pentonville Road
+[T  8] Diana bought Pentonville Road (£120)
+[T  9] Brad rolled 3+2
+[T  9] Brad -> Fleet Street
+[T  9] Brad bought Fleet Street (£220)
+[T 10] Alice rolled 5+5 (double)
+[T 10] Alice -> Go To Jail
+[T 10] Alice sent to Jail!
+[T 11] Charlie rolled 4+3
+[T 11] Charlie -> Marlborough Street
+[T 11] Charlie paid £14 rent to Brad
+[T 12] Diana rolled 2+1
+[T 12] Diana -> Electric Company
+[T 12] Diana bought Electric Company (£150)
+[T 13] Brad rolled 5+1
+[T 13] Brad -> Piccadilly
+[T 13] Brad bought Piccadilly (£280)
+[T 14] Alice rolled 2+2 (double)
+[T 14] Alice left Jail (Rolled a double)
+[T 14] Alice -> Northumberland Avenue
+[T 14] Alice bought Northumberland Avenue (£160)
+[T 15] Charlie rolled 4+4 (double)
+[T 15] Charlie -> Leicester Square
+[T 15] Charlie bought Leicester Square (£260)
+[T 15] Charlie rolled 1+3
+[T 15] Charlie -> Go To Jail
+[T 15] Charlie sent to Jail!
+[T 16] Diana rolled 5+2
+[T 16] Diana -> Vine Street
+[T 16] Diana bought Vine Street (£200)
+[T 17] Brad rolled 2+6
+[T 17] Brad -> Park Lane
+[T 17] Brad bought Park Lane (£350)
+[T 18] Alice rolled 3+1
+[T 18] Alice -> Marlborough Street
+[T 18] Alice paid £14 rent to Brad
+[T 19] Charlie left Jail (Paid £50 fine)
+[T 19] Charlie rolled 5+1
+[T 19] Charlie -> Bow Street
+[T 19] Charlie bought Bow Street (£180)
+[T 20] Diana rolled 3+4
+[T 20] Diana -> Leicester Square
+[T 20] Diana paid £22 rent to Charlie
+[T 21] Brad rolled 3+3 (double)
+[T 21] Brad -> Whitechapel Road (+£200)
+[T 21] Brad paid £4 rent to Charlie
+[T 21] Brad rolled 6+4
+[T 21] Brad -> Whitehall
+[T 21] Brad bought Whitehall (£140)
+[T 22] Alice rolled 4+4 (double)
+[T 22] Alice -> Leicester Square
+[T 22] Alice paid £22 rent to Charlie
+[T 22] Alice rolled 5+3
+[T 22] Alice -> Bond Street
+[T 22] Alice bought Bond Street (£320)
+[T 23] Charlie rolled 3+1
+[T 23] Charlie -> Free Parking
+[T 24] Diana rolled 5+2
+[T 24] Diana -> Community Chest
+[T 24] Diana CommunityChest: You have won second prize in a beauty contest. Collect £10.
+[T 25] Brad rolled 4+4 (double)
+[T 25] Brad -> Strand
+[T 25] Brad bought Strand (£220)
+[T 25] Brad rolled 1+1 (double)
+[T 25] Brad -> Fleet Street
+[T 25] Brad rolled 6+1
+[T 25] Brad -> Go To Jail
+[T 25] Brad sent to Jail!
+[T 26] Alice rolled 5+4
+[T 26] Alice -> Whitechapel Road (+£200)
+[T 26] Alice paid £4 rent to Charlie
+[T 27] Charlie rolled 5+5 (double)
+[T 27] Charlie -> Go To Jail
+[T 27] Charlie sent to Jail!
+[T 28] Diana rolled 4+4 (double)
+[T 28] Diana -> Old Kent Road (+£200)
+[T 28] Diana bought Old Kent Road (£60)
+[T 28] Diana rolled 3+3 (double)
+[T 28] Diana -> Chance
+[T 28] Diana Chance: Make general repairs on all your property: £25 per house, £100 per hotel.
+[T 28] Diana rolled 3+6
+[T 28] Diana -> Bow Street
+[T 28] Diana paid £14 rent to Charlie
+[T 29] Brad rolled 5+6
+[T 30] Alice rolled 4+3
+[T 30] Alice -> Jail / Just Visiting
+[T 31] Charlie traded with Diana (£75 for Old Kent Road)
+[T 31] Charlie built on Old Kent Road (lvl 1, -£50)
+[T 31] Charlie built on Whitechapel Road (lvl 1, -£50)
+[T 31] Charlie built on Old Kent Road (lvl 2, -£50)
+[T 31] Charlie built on Whitechapel Road (lvl 2, -£50)
+[T 31] Charlie built on Old Kent Road (lvl 3, -£50)
+[T 31] Charlie built on Whitechapel Road (lvl 3, -£50)
+[T 31] Charlie built on Old Kent Road (lvl 4, -£50)
+[T 31] Charlie built on Whitechapel Road (lvl 4, -£50)
+[T 31] Charlie built on Old Kent Road (lvl 5, -£50)
+[T 31] Charlie built on Whitechapel Road (lvl 5, -£50)
+[T 31] Charlie left Jail (Paid £50 fine)
+[T 31] Charlie rolled 5+4
+[T 31] Charlie -> Vine Street
+[T 31] Charlie paid £16 rent to Diana
+[T 32] Diana rolled 1+1 (double)
+[T 32] Diana -> Marlborough Street
+[T 32] Diana paid £14 rent to Brad
+[T 32] Diana rolled 4+1
+[T 32] Diana -> Fleet Street
+[T 32] Diana paid £18 rent to Brad
+[T 33] Brad rolled 2+1
+[T 34] Alice rolled 5+5 (double)
+[T 34] Alice -> Free Parking
+[T 34] Alice rolled 5+5 (double)
+[T 34] Alice -> Go To Jail
+[T 34] Alice sent to Jail!
+[T 35] Charlie rolled 5+5 (double)
+[T 35] Charlie -> Piccadilly
+[T 35] Charlie paid £24 rent to Brad
+[T 35] Charlie rolled 5+3
+[T 35] Charlie -> Park Lane
+[T 35] Charlie paid £35 rent to Brad
+[T 36] Diana rolled 6+4
+[T 36] Diana -> Community Chest
+[T 36] Diana CommunityChest: You are assessed for street repairs: £40 per house, £115 per hotel.
+[T 37] Brad rolled 4+3
+[T 37] Brad left Jail (Paid £50 after 3 turns)
+[T 37] Brad -> Community Chest
+[T 37] Brad CommunityChest: Pay your insurance premium £50.
+[T 38] Alice rolled 6+6 (double)
+[T 38] Alice left Jail (Rolled a double)
+[T 38] Alice -> Chance
+[T 38] Alice Chance: Advance to Go (Collect £200).
+[T 38] Alice -> Go (+£200)
+[T 39] Charlie rolled 2+5
+[T 39] Charlie -> Income Tax (+£200)
+[T 39] Charlie paid £200 (Income Tax)
+[T 40] Diana rolled 3+3 (double)
+[T 40] Diana -> Mayfair
+[T 40] Diana bought Mayfair (£400)
+[T 40] Diana rolled 4+2
+[T 40] Diana -> King's Cross Station (+£200)
+[T 40] Diana bought King's Cross Station (£200)
+[T 41] Brad rolled 1+5
+[T 41] Brad -> Fleet Street
+[T 42] Alice rolled 2+6
+[T 42] Alice -> Euston Road
+[T 42] Alice bought Euston Road (£100)
+[T 43] Charlie rolled 4+3
+[T 43] Charlie -> Pall Mall
+[T 43] Charlie paid £10 rent to Brad
+[T 44] Diana rolled 3+3 (double)
+[T 44] Diana -> Pall Mall
+[T 44] Diana paid £10 rent to Brad
+[T 44] Diana rolled 5+3
+[T 44] Diana -> Vine Street
+[T 45] Brad rolled 3+4
+[T 45] Brad -> Go To Jail
+[T 45] Brad sent to Jail!
+[T 46] Alice rolled 4+1
+[T 46] Alice -> Whitehall
+[T 46] Alice paid £10 rent to Brad
+[T 47] Charlie rolled 3+3 (double)
+[T 47] Charlie -> Community Chest
+[T 47] Charlie CommunityChest: It is your birthday. Collect £10 from every player.
+[T 47] Charlie rolled 4+3
+[T 47] Charlie -> Trafalgar Square
+[T 47] Charlie bought Trafalgar Square (£240)
+[T 48] Diana rolled 1+4
+[T 48] Diana -> Trafalgar Square
+[T 48] Diana paid £20 rent to Charlie
+[T 49] Brad rolled 2+3
+[T 50] Alice rolled 2+6
+[T 50] Alice -> Strand
+[T 50] Alice paid £18 rent to Brad
+[T 51] Charlie rolled 5+5 (double)
+[T 51] Charlie -> Bond Street
+[T 51] Charlie paid £28 rent to Alice
+[T 51] Charlie rolled 4+1
+[T 51] Charlie -> Mayfair
+[T 51] Charlie paid £50 rent to Diana
+[T 52] Diana rolled 3+3 (double)
+[T 52] Diana -> Go To Jail
+[T 52] Diana sent to Jail!
+[T 53] Brad rolled 5+5 (double)
+[T 53] Brad left Jail (Rolled a double)
+[T 53] Brad -> Free Parking
+[T 53] Brad collected £200 from Free Parking!
+[T 54] Alice rolled 3+1
+[T 54] Alice -> Fenchurch St. Station
+[T 54] Alice bought Fenchurch St. Station (£200)
+[T 55] Charlie rolled 5+1
+[T 55] Charlie -> King's Cross Station (+£200)
+[T 55] Charlie paid £25 rent to Diana
+[T 56] Diana rolled 2+3
+[T 57] Brad rolled 6+3
+[T 57] Brad -> Piccadilly
+[T 58] Alice rolled 3+4
+[T 58] Alice -> Oxford Street
+[T 58] Alice bought Oxford Street (£300)
+[T 59] Charlie rolled 5+1
+[T 59] Charlie -> Pall Mall
+[T 59] Charlie paid £10 rent to Brad
+[T 60] Diana rolled 1+4
+[T 61] Brad rolled 1+1 (double)
+[T 61] Brad -> Regent Street
+[T 61] Brad bought Regent Street (£300)
+[T 61] Brad rolled 3+1
+[T 61] Brad -> Liverpool St. Station
+[T 61] Brad declined Liverpool St. Station
+[T 61] Auction started for Liverpool St. Station
+[T 61] Charlie bid £10
+[T 61] Diana bid £20
+[T 61] Charlie bid £30
+[T 61] Diana bid £40
+[T 61] Charlie bid £50
+[T 61] Diana bid £60
+[T 61] Charlie bid £70
+[T 61] Diana bid £80
+[T 61] Charlie bid £90
+[T 61] Diana bid £100
+[T 61] Diana won Liverpool St. Station auction for £100
+[T 62] Alice rolled 4+3
+[T 62] Alice -> Mayfair
+[T 62] Alice paid £50 rent to Diana
+[T 63] Charlie rolled 6+3
+[T 63] Charlie -> Free Parking
+[T 64] Diana rolled 1+3
+[T 64] Diana left Jail (Paid £50 after 3 turns)
+[T 64] Diana -> Northumberland Avenue
+[T 64] Diana paid £12 rent to Alice
+[T 65] Brad rolled 1+3
+[T 65] Brad -> Mayfair
+[T 65] Brad paid £50 rent to Diana
+[T 66] Alice rolled 3+1
+[T 66] Alice -> Whitechapel Road (+£200)
+[T 66] Alice paid £450 rent to Charlie
+[T 67] Charlie rolled 3+1
+[T 67] Charlie -> Trafalgar Square
+[T 68] Diana rolled 5+1
+[T 68] Diana -> Free Parking
+[T 69] Brad rolled 4+1
+[T 69] Brad -> Income Tax (+£200)
+[T 69] Brad paid £200 (Income Tax)
+[T 70] Alice rolled 1+1 (double)
+[T 70] Alice -> King's Cross Station
+[T 70] Alice paid £50 rent to Diana
+[T 70] Alice rolled 2+2 (double)
+[T 70] Alice -> Pentonville Road
+[T 70] Alice paid £8 rent to Diana
+[T 70] Alice rolled 1+2
+[T 70] Alice -> Electric Company
+[T 70] Alice paid £12 rent to Diana
+[T 71] Charlie rolled 5+4
+[T 71] Charlie -> Community Chest
+[T 71] Charlie CommunityChest: Hospital fees. Pay £100.
+[T 72] Diana rolled 2+4
+[T 72] Diana -> Leicester Square
+[T 72] Diana paid £22 rent to Charlie
+[T 73] Brad rolled 4+2
+[T 73] Brad -> Jail / Just Visiting
+[T 74] Alice rolled 2+4
+[T 74] Alice -> Marlborough Street
+[T 74] Alice paid £14 rent to Brad
+[T 75] Charlie rolled 6+5
+[T 75] Charlie -> Income Tax (+£200)
+[T 75] Charlie paid £200 (Income Tax)
+[T 76] Diana rolled 5+1
+[T 76] Diana -> Oxford Street
+[T 76] Diana paid £26 rent to Alice
+[T 77] Brad rolled 5+2
+[T 77] Brad -> Community Chest
+[T 77] Brad CommunityChest: Go to Jail. Go directly to Jail. Do not pass Go, do not collect £200.
+[T 77] Brad sent to Jail!
+[T 78] Alice rolled 2+2 (double)
+[T 78] Alice -> Chance
+[T 78] Alice Chance: You have won a crossword competition. Collect £100.
+[T 78] Alice rolled 3+4
+[T 78] Alice -> Piccadilly
+[T 78] Alice paid £24 rent to Brad
+[T 79] Charlie rolled 3+2
+[T 79] Charlie -> Pentonville Road
+[T 79] Charlie paid £8 rent to Diana
+[T 80] Diana rolled 4+2
+[T 80] Diana -> Super Tax
+[T 80] Diana paid £100 (Super Tax)
+[T 81] Brad rolled 6+3
+[T 82] Alice rolled 1+5
+[T 82] Alice -> Liverpool St. Station
+[T 82] Alice paid £50 rent to Diana
+[T 83] Charlie rolled 1+1 (double)
+[T 83] Charlie -> Pall Mall
+[T 83] Charlie paid £10 rent to Brad
+[T 83] Charlie rolled 2+3
+[T 83] Charlie -> Bow Street
+[T 84] Diana rolled 3+1
+[T 84] Diana -> Community Chest (+£200)
+[T 84] Diana CommunityChest: You inherit £100.
+[T 85] Brad rolled 5+5 (double)
+[T 85] Brad left Jail (Rolled a double)
+[T 85] Brad -> Free Parking
+[T 85] Brad collected £500 from Free Parking!
+[T 86] Alice rolled 1+3
+[T 86] Alice -> Mayfair
+[T 86] Alice paid £50 rent to Diana
+[T 87] Charlie rolled 1+5
+[T 87] Charlie -> Chance
+[T 87] Charlie Chance: Bank pays you dividend of £50.
+[T 88] Diana rolled 4+1
+[T 88] Diana -> Chance
+[T 88] Diana Chance: Take a trip to King's Cross Station. If you pass Go, collect £200.
+[T 88] Diana -> King's Cross Station (+£200)
+[T 89] Brad rolled 4+5
+[T 89] Brad -> Piccadilly
+[T 90] Alice rolled 3+4
+[T 90] Alice -> The Angel Islington (+£200)
+[T 90] Alice bought The Angel Islington (£100)
+[T 91] Charlie rolled 4+3
+[T 91] Charlie -> Piccadilly
+[T 91] Charlie paid £24 rent to Brad
+[T 92] Diana rolled 6+4
+[T 92] Diana -> Marylebone Station
+[T 92] Diana bought Marylebone Station (£200)
+[T 93] Brad rolled 3+5
+[T 93] Brad -> Park Lane
+[T 94] Alice rolled 3+2
+[T 94] Alice -> Pall Mall
+[T 94] Alice paid £10 rent to Brad
+[T 95] Charlie rolled 2+6
+[T 95] Charlie -> Park Lane
+[T 95] Charlie paid £35 rent to Brad
+[T 96] Diana rolled 4+4 (double)
+[T 96] Diana -> Fleet Street
+[T 96] Diana paid £18 rent to Brad
+[T 96] Diana rolled 1+6
+[T 96] Diana -> Go To Jail
+[T 96] Diana sent to Jail!

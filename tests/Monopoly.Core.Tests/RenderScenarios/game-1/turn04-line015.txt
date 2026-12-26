@@ -1,0 +1,34 @@
+┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
+│ FREE PRK │  Strand  │  Chance  │ Fleet St │Trafalgar │Fenchurch │Leicester │ Coventry │ Water Wk │Piccadlly │ GO JAIL! │
+│          │          │    ?     │          │          │    🚆    │          │          │    💧    │          │          │
+├──────────┼──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┼──────────┤
+│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 4                                                                 │Regent St │
+│          │ ────────────────────────────────────────────────────────                                         │          │
+├──────────┤ ╭───────╮  ╭───────╮                                                                             ├──────────┤
+│ Marlboro │ │ ●   ● │  │ ●     │  Brad rolled 6 + 2 = 8                                                      │Oxford St │
+│          │ │ ●   ● │  │       │                                                                             │          │
+├──────────┤ │ ●   ● │  │     ● │                                                                             ├──────────┤
+│Community │ ╰───────╯  ╰───────╯                                                                             │Community │
+│    📦    │                                                                                                  │    📦    │
+├──────────┤ [1] Brad       £ 1500  props: 0  pos 15 ◄                                                        ├──────────┤
+│  Bow St  │ [2] Alice      £ 1410  props: 1  pos  6                                                          │ Bond St  │
+│          │     Sets: LB:1/3                                                                                 │          │
+├──────────┤ [3] Charlie    £ 1440  props: 1  pos  3                                                          ├──────────┤
+│Marylebne │     Sets: Brn:1/2                                                                                │ Lpool St │
+│[1]🚆     │                                                                                                  │    🚆    │
+├──────────┤ Recent events:                                                                                   ├──────────┤
+│ Northmbr │   • Alice rolled 1+3                                                                             │  Chance  │
+│          │   • Alice -> The Angel Islington                                                                 │    ?     │
+├──────────┤   • Alice bought The Angel Islington (£100)                                                      ├──────────┤
+│Whitehall │   • Charlie rolled 1+2                                                                           │Park Lane │
+│          │   • Charlie -> Whitechapel Road                                                                  │          │
+├──────────┤   • Charlie bought Whitechapel Road (£60)                                                        ├──────────┤
+│ Electric │   • Brad rolled 6+2                                                                              │Super Tax │
+│    ⚡    │   • Brad -> Marylebone Station                                                                   │   £100   │
+├──────────┤                                                                                                  ├──────────┤
+│Pall Mall │                                                                                                  │ Mayfair  │
+│          │                                                                                                  │          │
+├──────────┼──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┼──────────┤
+│ JAIL/Vis │ Pentnvl  │Euston Rd │  Chance  │Angel Isl │ Kings X  │ Inc Tax  │Whitechpl │Community │ Old Kent │ GO +£200 │
+│          │          │          │    ?     │2 [2]     │    🚆    │   £200   │3 [3]     │    📦    │          │          │
+└──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘

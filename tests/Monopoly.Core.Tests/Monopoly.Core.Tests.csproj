@@ -19,7 +19,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="RenderScenarios\**\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="RenderScenarios\**\*.log" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Monopoly.Core\Monopoly.Core.csproj" />
+    <ProjectReference Include="..\..\src\Monopoly.Console\Monopoly.Console.csproj" />
   </ItemGroup>
 
 </Project>
