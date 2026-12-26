@@ -374,8 +374,7 @@ public sealed class GameEngine
                 break;
 
             case CardEffect.GetOutOfJailFree:
-                player.OwnedCards.Add(card);
-                player.GetOutOfJailFreeCards = player.OwnedCards.Count(c => c.Effect == CardEffect.GetOutOfJailFree);
+                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCard(PlayerId.Bank, player.Id, card)).State);
                 break;
 
             case CardEffect.Receive:
