@@ -1,4 +1,5 @@
 using Monopoly.Core.Abstractions;
+using Monopoly.Core.Data;
 using Monopoly.Core.Model;
 
 namespace Monopoly.Core.Engine;
@@ -14,6 +15,7 @@ public sealed class GameEngine
     private readonly Deck _communityChestDeck;
     private readonly IDiceRoller _dice;
     private readonly IGameRenderer _renderer;
+    private readonly IGameLogWriter? _logWriter;
     private readonly GameRules _rules;
     private readonly List<MutablePlayerState> _players = [];
     private readonly Dictionary<PlayerId, IPlayerPersona> _personas = [];
@@ -32,7 +34,8 @@ public sealed class GameEngine
         IEnumerable<IPlayerPersona> personas,
         IDiceRoller? dice = null,
         IGameRenderer? renderer = null,
-        GameRules? rules = null)
+        GameRules? rules = null,
+        IGameLogWriter? logWriter = null)
     {
         _board = board;
         _chanceDeck = chanceDeck;
@@ -40,6 +43,7 @@ public sealed class GameEngine
         _dice = dice ?? new RandomDiceRoller();
         _renderer = renderer ?? NoOpRenderer.Instance;
         _rules = rules ?? new GameRules();
+        _logWriter = logWriter;
 
         foreach (var tile in _board.Tiles)
         {
@@ -646,7 +650,7 @@ public sealed class GameEngine
 
             case GameAction.SellHouse s when CanSellHouse(player, s.Position):
             {
-                var result = GameLedger.TryApply(CreateView(), new LedgerCommand.SellHouse(player.Id, s.Position));
+                var result = TryApplyAndLog(new LedgerCommand.SellHouse(player.Id, s.Position));
                 SyncFromView(result.State);
                 foreach (var ev in result.Events)
                     await _renderer.OnEventAsync(ev, CreateView(), ct);
@@ -655,7 +659,7 @@ public sealed class GameEngine
 
             case GameAction.MortgageProperty m when CanMortgage(player, m.Position):
             {
-                var result = GameLedger.TryApply(CreateView(), new LedgerCommand.MortgageProperty(player.Id, m.Position));
+                var result = TryApplyAndLog(new LedgerCommand.MortgageProperty(player.Id, m.Position));
                 SyncFromView(result.State);
                 foreach (var ev in result.Events)
                     await _renderer.OnEventAsync(ev, CreateView(), ct);
@@ -664,7 +668,7 @@ public sealed class GameEngine
 
             case GameAction.UnmortgageProperty u when CanUnmortgage(player, u.Position):
             {
-                var result = GameLedger.TryApply(CreateView(), new LedgerCommand.UnmortgageProperty(player.Id, u.Position));
+                var result = TryApplyAndLog(new LedgerCommand.UnmortgageProperty(player.Id, u.Position));
                 if (result.Succeeded)
                 {
                     SyncFromView(result.State);
@@ -674,6 +678,17 @@ public sealed class GameEngine
                 break;
             }
         }
+    }
+
+    private ApplyResult TryApplyAndLog(LedgerCommand command)
+    {
+        var result = GameLedger.TryApply(CreateView(), command);
+        if (result.Succeeded && _logWriter is not null)
+        {
+            var entry = GameEventLog.Deserialize(GameEventLog.SerializeLedger(_turnNumber, command));
+            _logWriter.Write(entry);
+        }
+        return result;
     }
 
     private void SyncFromView(GameView state)
@@ -709,7 +724,7 @@ public sealed class GameEngine
         // Mediator loop: attempt TransferCash on the ledger; if Shortfall > 0, let the player raise funds
         while (true)
         {
-            var attempt = GameLedger.TryApply(CreateView(), new LedgerCommand.TransferCash(player.Id, creditor?.Id, amount));
+            var attempt = TryApplyAndLog(new LedgerCommand.TransferCash(player.Id, creditor?.Id, amount));
             if (attempt.Succeeded)
             {
                 SyncFromView(attempt.State);
@@ -736,7 +751,7 @@ public sealed class GameEngine
             await ApplyManagementActionAsync(player, choice, ct);
         }
 
-        var bankruptResult = GameLedger.TryApply(CreateView(), new LedgerCommand.DeclareBankruptcy(player.Id, creditor?.Id));
+        var bankruptResult = TryApplyAndLog(new LedgerCommand.DeclareBankruptcy(player.Id, creditor?.Id));
         SyncFromView(bankruptResult.State);
         foreach (var ev in bankruptResult.Events)
             await _renderer.OnEventAsync(ev, CreateView(), ct);

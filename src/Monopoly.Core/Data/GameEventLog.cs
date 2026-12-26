@@ -28,6 +28,27 @@ public sealed class InMemoryGameLog : IGameLogWriter, IGameLogReader
     public IReadOnlyList<GameLogEntry> ReadAll() => _entries.AsReadOnly();
 }
 
+public sealed class FileJsonlLogWriter : IGameLogWriter
+{
+    private readonly string _path;
+
+    public FileJsonlLogWriter(string path, bool truncate = true)
+    {
+        _path = path;
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        if (truncate)
+            File.WriteAllText(_path, string.Empty);
+    }
+
+    public void Write(GameLogEntry entry)
+    {
+        var line = System.Text.Json.JsonSerializer.Serialize(entry);
+        File.AppendAllText(_path, line + Environment.NewLine);
+    }
+}
+
 public static class GameEventLog
 {
     private static readonly JsonSerializerOptions Options = new()

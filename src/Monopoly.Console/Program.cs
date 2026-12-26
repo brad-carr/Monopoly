@@ -140,6 +140,9 @@ var players = new List<IPlayerPersona>
     botFactories[2](candidateBotNames[2], tokens[2])
 };
 
+var jsonlPath = Path.Combine(Directory.GetCurrentDirectory(), "data", "training", "last_game.jsonl");
+var jsonlWriter = new FileJsonlLogWriter(jsonlPath, truncate: true);
+
 var engine = new GameEngine(
     UkEditionLoader.LoadBoard(),
     new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), rng),
@@ -147,7 +150,8 @@ var engine = new GameEngine(
     players,
     new RandomDiceRoller(rng),
     new BoardConsoleRenderer(delayMs: 0),
-    new GameRules(FreeParkingPot: true));
+    new GameRules(FreeParkingPot: true),
+    jsonlWriter);
 
 var winnerId = await engine.RunAsync(maxTurns: 1000);
 var winnerName = engine.CreateView().GetPlayer(winnerId).Name;
