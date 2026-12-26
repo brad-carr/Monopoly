@@ -352,4 +352,43 @@ public class GameEngineTests
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
         Assert.Equal(80, engine.CreateView().FreeParkingPot);
     }
+
+    private sealed class EventCountRenderer : IGameRenderer
+    {
+        public int BankruptcyEvents { get; private set; }
+        public Task OnEventAsync(GameEvent gameEvent, GameView view, CancellationToken ct = default)
+        {
+            if (gameEvent is GameEvent.PlayerBankrupt) BankruptcyEvents++;
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task PayEachPlayer_StopsChargingAfterBankruptcy_EmitsSingleBankruptEvent()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var renderer = new EventCountRenderer();
+        var payEachCard = new Card("chairman", "Pay each player £50", CardEffect.PayEachPlayer, Amount: 50);
+        var chanceDeck = new Deck(DeckType.Chance, [payEachCard]);
+        var chestDeck = new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1));
+        var engine = new GameEngine(
+            board,
+            chanceDeck,
+            chestDeck,
+            [new RecordingPersona("Alice", "Hat"), new RecordingPersona("Bob", "Car"), new RecordingPersona("Charlie", "Boot")],
+            new RandomDiceRoller(new Random(1)),
+            renderer);
+
+        var aliceId = engine.CreateView().Players[0].Id;
+        var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var custodian = (Custodian)custodianField.GetValue(engine)!;
+        // Leave Alice with £10 so she goes bankrupt paying Bob (£50)
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(aliceId, null, 1490)).Succeeded);
+
+        var drawMethod = typeof(GameEngine).GetMethod("DrawAndApplyCardAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        await (Task)drawMethod.Invoke(engine, [aliceId, chanceDeck, 4, CancellationToken.None])!;
+
+        Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
+        Assert.Equal(1, renderer.BankruptcyEvents);
+    }
 }

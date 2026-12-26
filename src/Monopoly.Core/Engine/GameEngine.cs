@@ -387,6 +387,7 @@ public sealed class GameEngine
             case CardEffect.PayEachPlayer:
                 foreach (var otherId in _custodian.Current.Players.Where(p => p.Id != playerId && !p.IsBankrupt).Select(p => p.Id).ToArray())
                 {
+                    if (Player(playerId).IsBankrupt) break;
                     await ChargePlayerAsync(playerId, card.Amount, otherId, ct);
                 }
                 break;
