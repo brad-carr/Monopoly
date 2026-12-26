@@ -7,6 +7,13 @@ public sealed class AlwaysBuyBot(string name, string token) : IPlayerPersona
 {
     public string Name { get; } = name;
     public string Token { get; } = token;
+    public string Description => "The Wildcard (Wallace) — buys everything with boundless optimism";
+    public IReadOnlyList<string> VictoryCatchPhrases { get; } =
+    [
+        "Cracking win, Gromit!",
+        "No cheese, just Mayfair!",
+        "See? Buying everything works!"
+    ];
 
     public Task<GameAction> ChooseActionAsync(
         GameView view,
@@ -41,6 +48,13 @@ public sealed class CautiousBot(string name, string token, int minCashReserve = 
 {
     public string Name { get; } = name;
     public string Token { get; } = token;
+    public string Description => $"The Hoarder (Victor Meldrew) — keeps a £{minCashReserve} cash cushion";
+    public IReadOnlyList<string> VictoryCatchPhrases { get; } =
+    [
+        "I don't believe it—I actually won!",
+        "Cash is king—always has been.",
+        "Slow and steady wins the board."
+    ];
 
     public Task<GameAction> ChooseActionAsync(
         GameView view,

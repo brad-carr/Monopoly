@@ -45,13 +45,25 @@ public sealed record SmartBotWeights(
     }
 }
 
-public sealed class SmartBot(string name, string token, SmartBotWeights? weights = null) : IPlayerPersona
+public sealed class SmartBot(
+    string name,
+    string token,
+    SmartBotWeights? weights = null,
+    string? description = null,
+    IReadOnlyList<string>? victoryCatchPhrases = null) : IPlayerPersona
 {
     private readonly Dictionary<(PlayerId TargetId, int Position), int> _tradeAttempts = [];
     private const int MaxTradeAttempts = 3;
 
     public string Name { get; } = name;
     public string Token { get; } = token;
+    public string Description { get; } = description ?? "SmartBot — adaptive evolutionary strategist";
+    public IReadOnlyList<string> VictoryCatchPhrases { get; } = victoryCatchPhrases ??
+    [
+        "Strictly business.",
+        "The numbers never lie.",
+        "Checkmate on Mayfair."
+    ];
     public SmartBotWeights Weights { get; } = weights ?? new SmartBotWeights();
 
     public Task<GameAction> ChooseActionAsync(

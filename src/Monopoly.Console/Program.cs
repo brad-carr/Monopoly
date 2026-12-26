@@ -75,9 +75,33 @@ var delBoyWeights = File.Exists(delBoyPath)
 
 var botFactories = new Func<string, string, IPlayerPersona>[]
 {
-    (name, token) => new SmartBot(name, token, sharkWeights),
-    (name, token) => new SmartBot(name, token, dealmakerWeights),
-    (name, token) => new SmartBot("Del-boy", token, delBoyWeights),
+    (name, token) => new SmartBot(
+        name, token, sharkWeights,
+        description: "The Shark (Ebenezer Scrooge) — ruthless RSI monopoly hunter",
+        victoryCatchPhrases:
+        [
+            "Bah, humbug! Now pay up.",
+            "Every penny accounted for!",
+            "No charity on my board."
+        ]),
+    (name, token) => new SmartBot(
+        name, token, dealmakerWeights,
+        description: "The Dealmaker (Arthur Daley) — bold, high-tempo negotiator",
+        victoryCatchPhrases:
+        [
+            "A nice little earner, that was.",
+            "Leave it to Arthur, my son.",
+            "Pleasure doing business with you!"
+        ]),
+    (name, token) => new SmartBot(
+        name, token, delBoyWeights,
+        description: "The Broker (Del-boy) — self-proclaimed ultimate wheeler and dealer",
+        victoryCatchPhrases:
+        [
+            "I told you Rodney, this time next year we'll be millionaires!",
+            "Lovely jubbly!",
+            "He who dares, wins!"
+        ]),
     (name, token) => new AlwaysBuyBot(name, token),
     (name, token) => new CautiousBot(name, token, minCashReserve: 350)
 }
@@ -103,4 +127,12 @@ var engine = new GameEngine(
     new BoardConsoleRenderer(delayMs: 0),
     new GameRules(FreeParkingPot: true));
 
-await engine.RunAsync(maxTurns: 1000);
+var winnerId = await engine.RunAsync(maxTurns: 1000);
+var winnerName = engine.CreateView().GetPlayer(winnerId).Name;
+var winnerPersona = players.FirstOrDefault(p => p.Name == winnerName);
+if (winnerPersona is { VictoryCatchPhrases.Count: > 0 })
+{
+    var phrase = winnerPersona.VictoryCatchPhrases[rng.Next(winnerPersona.VictoryCatchPhrases.Count)];
+    Console.WriteLine($"\nWinner: {winnerPersona.Name} ({winnerPersona.Description})");
+    Console.WriteLine($"  \"{phrase}\"");
+}

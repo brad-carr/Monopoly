@@ -83,6 +83,8 @@ public interface IPlayerPersona
 {
     string Name { get; }
     string Token { get; }
+    string Description => "Player";
+    IReadOnlyList<string> VictoryCatchPhrases => [];
 
     Task<GameAction> ChooseActionAsync(
         GameView view,
