@@ -106,6 +106,7 @@ public sealed class GameEngine
             if (!player.IsBankrupt)
             {
                 _turnNumber++;
+                _custodian.AdvanceTurn(_turnNumber, player.Id);
                 await PlayTurnAsync(player, ct);
             }
 
@@ -172,17 +173,10 @@ public sealed class GameEngine
         var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), actions, ct);
         switch (choice)
         {
-            case GameAction.UseGetOutOfJailFreeCard when player.HoldsGetOutOfJailCard:
-                var jailCard = player.OwnedCards.FirstOrDefault(c => c.Effect == CardEffect.GetOutOfJailFree);
-                if (jailCard is not null)
-                {
-                    SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCard(player.Id, PlayerId.Bank, jailCard)).State);
-                    (jailCard.Deck == DeckType.Chance ? _chanceDeck : _communityChestDeck).ReturnToBottom(jailCard);
-                }
-                else
-                {
-                    player.GetOutOfJailFreeCards--;
-                }
+            case GameAction.UseGetOutOfJailFreeCard when player.OwnedCards.Any(c => c.Effect == CardEffect.GetOutOfJailFree):
+                var jailCard = player.OwnedCards.First(c => c.Effect == CardEffect.GetOutOfJailFree);
+                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCard(player.Id, PlayerId.Bank, jailCard)).State);
+                (jailCard.Deck == DeckType.Chance ? _chanceDeck : _communityChestDeck).ReturnToBottom(jailCard);
                 player.InJail = false;
                 player.JailTurns = 0;
                 _custodian.ReleaseFromJail(player.Id);

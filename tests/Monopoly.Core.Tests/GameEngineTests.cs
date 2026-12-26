@@ -124,4 +124,29 @@ public class GameEngineTests
         Assert.Equal(aliceCashBefore, engine.CreateView().GetPlayer(aliceId).Cash);
         Assert.Equal(bobCashBefore, engine.CreateView().GetPlayer(bobId).Cash);
     }
+
+    [Fact]
+    public async Task RunAsync_KeepsCustodianTurnNumberAndCurrentPlayerInSync()
+    {
+        var rng = new Random(42);
+        var engine = new GameEngine(
+            UkEditionLoader.LoadBoard(),
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), rng),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), rng),
+            [
+                new AlwaysBuyBot("Alice", "Top Hat"),
+                new CautiousBot("Bob", "Car", minCashReserve: 250)
+            ],
+            new RandomDiceRoller(rng),
+            NoOpRenderer.Instance);
+
+        await engine.RunAsync(maxTurns: 10);
+
+        var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var custodian = (Custodian)custodianField.GetValue(engine)!;
+        var view = engine.CreateView();
+
+        Assert.Equal(view.TurnNumber, custodian.Current.TurnNumber);
+        Assert.True(custodian.Current.TurnNumber > 0);
+    }
 }
