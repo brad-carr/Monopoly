@@ -43,4 +43,40 @@ public class GameEngineTests
         Assert.Contains(view.Players, p => p.Id == winnerId && !p.IsBankrupt);
         Assert.True(view.TurnNumber > 0);
     }
+
+    private sealed class RecordingPersona(string name, string token) : IPlayerPersona
+    {
+        public string Name { get; } = name;
+        public string Token { get; } = token;
+        public PlayerId? LastSeenCurrentPlayerId { get; private set; }
+
+        public Task<GameAction> ChooseActionAsync(GameView view, IReadOnlyList<GameAction> validActions, CancellationToken ct = default)
+        {
+            LastSeenCurrentPlayerId = view.CurrentPlayerId;
+            return Task.FromResult<GameAction>(validActions.OfType<GameAction.RejectTrade>().FirstOrDefault() ?? validActions[0]);
+        }
+    }
+
+    [Fact]
+    public async Task ProposeTradeAsync_PassesRecipientAsCurrentPlayerId()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var alice = new RecordingPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car");
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new RandomDiceRoller(new Random(1)),
+            NoOpRenderer.Instance);
+
+        var view = engine.CreateView();
+        var aliceId = view.Players[0].Id;
+        var bobId = view.Players[1].Id;
+
+        await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 100, 0, [], []));
+
+        Assert.Equal(bobId, bob.LastSeenCurrentPlayerId);
+    }
 }

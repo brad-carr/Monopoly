@@ -87,6 +87,8 @@ public sealed class GameEngine
         _availableHotels,
         _freeParkingPot);
 
+    private GameView CreateView(PlayerId actorId) => CreateView() with { CurrentPlayerId = actorId };
+
     public async Task<PlayerId> RunAsync(int maxTurns = 500, CancellationToken ct = default)
     {
         await _renderer.OnEventAsync(new GameEvent.GameStarted(_players.Select(p => p.ToSnapshot()).ToArray()), CreateView(), ct);
@@ -557,7 +559,7 @@ public sealed class GameEngine
                 actions.Insert(0, new GameAction.PlaceBid(tile.Position, nextBid));
             }
 
-            var choice = await _personas[bidder.Id].ChooseActionAsync(CreateView(), actions, ct);
+            var choice = await _personas[bidder.Id].ChooseActionAsync(CreateView(bidder.Id), actions, ct);
             if (choice is GameAction.PlaceBid bid && bidder.Cash >= bid.Amount && bid.Amount > currentBid)
             {
                 currentBid = bid.Amount;
@@ -607,7 +609,7 @@ public sealed class GameEngine
             return false;
 
         var response = await _personas[to.Id].ChooseActionAsync(
-            CreateView(),
+            CreateView(to.Id),
             [
                 new GameAction.AcceptTrade(from.Id, trade.OfferedCash, trade.RequestedCash, trade.OfferedPositions, trade.RequestedPositions),
                 new GameAction.RejectTrade(from.Id, trade.OfferedCash, trade.RequestedCash, trade.OfferedPositions, trade.RequestedPositions)
@@ -767,7 +769,7 @@ public sealed class GameEngine
                 break;
 
             liquidationActions.Add(new GameAction.DeclareBankruptcy());
-            var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), liquidationActions, ct);
+            var choice = await _personas[player.Id].ChooseActionAsync(CreateView(player.Id), liquidationActions, ct);
             if (choice is GameAction.DeclareBankruptcy)
                 break;
 
