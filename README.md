@@ -24,6 +24,12 @@ Each new console game seats **you + 3 randomly selected AI opponents** (with non
 | **The Wildcard** | **Wallace** *(Wallace & Gromit)* | `AlwaysBuyBot` — buys everything with boundless optimism. | *"Cracking win, Gromit!"* |
 | **The Hoarder** | **Sméagol** *(The Hobbit / LOTR)* | `CautiousBot` — guards a `£350` cash cushion. | *"My precious! They tried to steal it from us!"* |
 
+## Mechanics & AI Realism
+
+* **Survival Lifeline Trading:** bots have a built-in defensive monopoly veto so they won't casually hand an ahead opponent a complete set. When cash-strapped relative to the proposer's actual unmortgaged board rents (hotels vs. base rents), they waive the veto for a cash offer that buys meaningful extra rounds of survival.
+* **Conserved Assets & Card Return:** `Custodian` and `GameLedger` enforce conservation across cash (`£20,580`), title deeds (`28`), buildings (`32` houses / `12` hotels), and **Get Out of Jail Free** cards. Exercising a card transfers it back to the Bank and returns it to the bottom of its original Chance or Community Chest deck.
+* **Full Ledger Auditability:** every purchase, auction, trade, rent payment, tax, build, house sale, mortgage, unmortgage, card draw/use, and bankruptcy is logged to `last_game.jsonl` and strictly replayed by the golden render tests.
+
 ## Console Board Preview
 
 ```text
