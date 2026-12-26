@@ -185,4 +185,31 @@ public class GameEngineTests
 
         Assert.False(canSell);
     }
+
+    [Fact]
+    public async Task ProposeTradeAsync_RejectsNegativeCashAmounts()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var alice = new RecordingPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car") { AcceptTrades = true };
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new RandomDiceRoller(new Random(1)),
+            NoOpRenderer.Instance);
+
+        var view = engine.CreateView();
+        var aliceId = view.Players[0].Id;
+        var bobId = view.Players[1].Id;
+
+        var acceptedNegOffer = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, -100, 0, [], []));
+        var acceptedNegRequest = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 0, -100, [], []));
+
+        Assert.False(acceptedNegOffer);
+        Assert.False(acceptedNegRequest);
+        Assert.Equal(1500, engine.CreateView().GetPlayer(aliceId).Cash);
+        Assert.Equal(1500, engine.CreateView().GetPlayer(bobId).Cash);
+    }
 }

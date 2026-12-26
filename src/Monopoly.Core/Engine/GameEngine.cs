@@ -574,6 +574,9 @@ public sealed class GameEngine
         if (from is null || to is null || from.Id == to.Id)
             return false;
 
+        if (trade.OfferedCash < 0 || trade.RequestedCash < 0)
+            return false;
+
         if (from.Cash < trade.OfferedCash || to.Cash < trade.RequestedCash)
             return false;
 
