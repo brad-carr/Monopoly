@@ -73,6 +73,19 @@ var delBoyWeights = File.Exists(delBoyPath)
         ? SmartBotWeights.FromJson(File.ReadAllText(fallbackDelBoyPath))
         : dealmakerWeights;
 
+var suggsWeights = new SmartBotWeights(
+    MinCashReserve: 60,
+    BuyValueMultiplier: 1.2,
+    CompleteMonopolyBonus: 3.0,
+    BlockMonopolyBonus: 1.4,
+    MaxAuctionBidRatio: 0.95,
+    BuildCashBuffer: 30,
+    JailExitCashThreshold: 300,
+    TradeFairnessRatio: 0.95,
+    TradeCashFlexibility: 0.85,
+    TradeMonopolyMultiplier: 2.5,
+    RiskAppetite: 0.25);
+
 var botFactories = new Func<string, string, IPlayerPersona>[]
 {
     (name, token) => new SmartBot(
@@ -101,6 +114,15 @@ var botFactories = new Func<string, string, IPlayerPersona>[]
             "I told you Rodney, this time next year we'll be millionaires!",
             "Lovely jubbly!",
             "He who dares, wins!"
+        ]),
+    (name, token) => new SmartBot(
+        name, token, suggsWeights,
+        description: "The Builder (Suggs) — slaps houses in the middle of every street",
+        victoryCatchPhrases:
+        [
+            "Our house, in the middle of our street!",
+            "That's madness—and I've got the whole street!",
+            "It must be love... or just the rent on Mayfair."
         ]),
     (name, token) => new AlwaysBuyBot(name, token),
     (name, token) => new CautiousBot(name, token, minCashReserve: 350)
