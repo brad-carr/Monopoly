@@ -305,4 +305,51 @@ public class GameEngineTests
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
         Assert.Equal(16, chanceDeck.Count);
     }
+
+    private sealed class MortgageThenBankruptPersona(string name, string token) : IPlayerPersona
+    {
+        public string Name { get; } = name;
+        public string Token { get; } = token;
+
+        public Task<GameAction> ChooseActionAsync(GameView view, IReadOnlyList<GameAction> validActions, CancellationToken ct = default)
+        {
+            var mortgage = validActions.OfType<GameAction.MortgageProperty>().FirstOrDefault();
+            if (mortgage is not null)
+                return Task.FromResult<GameAction>(mortgage);
+
+            return Task.FromResult<GameAction>(validActions.OfType<GameAction.DeclareBankruptcy>().FirstOrDefault() ?? validActions[0]);
+        }
+    }
+
+    [Fact]
+    public async Task TaxTile_FreeParkingPotIncludesCashRaisedBeforeBankruptcy()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var alice = new MortgageThenBankruptPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car");
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new RandomDiceRoller(new Random(1)),
+            NoOpRenderer.Instance,
+            new GameRules { FreeParkingPot = true });
+
+        var aliceId = engine.CreateView().Players[0].Id;
+        var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var custodian = (Custodian)custodianField.GetValue(engine)!;
+
+        // Buy Old Kent Road (1, price 60, mortgage value 30), then reduce cash to £50
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(aliceId, null, 1390)).Succeeded);
+        Assert.Equal(50, engine.CreateView().GetPlayer(aliceId).Cash);
+
+        // Landing on Income Tax (£200): Alice mortgages Old Kent Road (+£30 -> £80), then goes bankrupt
+        var resolveMethod = typeof(GameEngine).GetMethod("ResolveLandingAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        await (Task)resolveMethod.Invoke(engine, [aliceId, board.GetTile(4), 4, CancellationToken.None])!;
+
+        Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
+        Assert.Equal(80, engine.CreateView().FreeParkingPot);
+    }
 }

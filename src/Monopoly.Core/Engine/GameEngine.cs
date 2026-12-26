@@ -259,14 +259,11 @@ public sealed class GameEngine
                         ct);
                     taxAmount = taxChoice is GameAction.PayIncomeTaxPercent p ? p.Amount : tile.TaxAmount;
                 }
-                var cashBeforeTax = Player(playerId).Cash;
                 await _renderer.OnEventAsync(new GameEvent.TaxPaid(playerId, tile.Position, tile.Name, taxAmount), CreateView(), ct);
-                await ChargePlayerAsync(playerId, taxAmount, null, ct);
-                if (_rules.FreeParkingPot)
+                var actualPaid = await ChargePlayerAsync(playerId, taxAmount, null, ct);
+                if (_rules.FreeParkingPot && actualPaid > 0)
                 {
-                    var actualPaid = Player(playerId).IsBankrupt ? Math.Min(taxAmount, Math.Max(0, cashBeforeTax)) : taxAmount;
-                    if (actualPaid > 0)
-                        _custodian.AddToFreeParkingPot(actualPaid);
+                    _custodian.AddToFreeParkingPot(actualPaid);
                 }
                 break;
 
@@ -696,7 +693,7 @@ public sealed class GameEngine
         return result;
     }
 
-    private async Task ChargePlayerAsync(PlayerId playerId, int amount, PlayerId? creditorId, CancellationToken ct)
+    private async Task<int> ChargePlayerAsync(PlayerId playerId, int amount, PlayerId? creditorId, CancellationToken ct)
     {
         // Mediator loop: attempt TransferCash on the ledger; if Shortfall > 0, let the player raise funds
         while (true)
@@ -704,7 +701,7 @@ public sealed class GameEngine
             var attempt = TryApplyAndLog(new LedgerCommand.TransferCash(playerId, creditorId, amount));
             if (attempt.Succeeded)
             {
-                return;
+                return amount;
             }
 
             var liquidationActions = new List<GameAction>();
@@ -727,6 +724,7 @@ public sealed class GameEngine
             await ApplyManagementActionAsync(playerId, choice, ct);
         }
 
+        var actualCollected = Math.Min(amount, Math.Max(0, Player(playerId).Cash));
         var heldCards = creditorId is null ? Player(playerId).Cards.ToArray() : [];
         var bankruptResult = TryApplyAndLog(new LedgerCommand.DeclareBankruptcy(playerId, creditorId));
         foreach (var card in heldCards)
@@ -735,5 +733,6 @@ public sealed class GameEngine
         }
         foreach (var ev in bankruptResult.Events)
             await _renderer.OnEventAsync(ev, CreateView(), ct);
+        return actualCollected;
     }
 }
