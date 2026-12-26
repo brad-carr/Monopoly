@@ -450,6 +450,9 @@ public sealed class GameEngine
         if (prop.OwnerId != playerId || prop.Houses <= 0)
             return false;
 
+        if (prop.Houses == 5 && _custodian.Current.AvailableHouses < 4)
+            return false;
+
         var maxHouses = _board.GetColorGroup(tile.ColorGroup).Max(t => Property(t.Position).Houses);
         return prop.Houses == maxHouses;
     }

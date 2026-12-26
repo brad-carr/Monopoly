@@ -147,4 +147,42 @@ public class GameEngineTests
         Assert.Equal(view.TurnNumber, custodian.Current.TurnNumber);
         Assert.True(custodian.Current.TurnNumber > 0);
     }
+
+    [Fact]
+    public void CanSellHouse_ReturnsFalseForHotel_WhenBankHasFewerThan4Houses()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var alice = new RecordingPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car");
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new RandomDiceRoller(new Random(1)),
+            NoOpRenderer.Instance);
+
+        var view = engine.CreateView();
+        var aliceId = view.Players[0].Id;
+
+        var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var stateField = typeof(Custodian).GetField("_state", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var custodian = (Custodian)custodianField.GetValue(engine)!;
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(3, PlayerId.Bank, aliceId, 60)).Succeeded);
+        var modified = custodian.Current with
+        {
+            AvailableHouses = 2,
+            AvailableHotels = 11,
+            Properties = custodian.Current.Properties
+                .Select(p => p.Position == 1 ? p with { Houses = 5 } : p)
+                .ToArray()
+        };
+        stateField.SetValue(custodian, modified);
+
+        var canSellMethod = typeof(GameEngine).GetMethod("CanSellHouse", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var canSell = (bool)canSellMethod.Invoke(engine, [aliceId, 1])!;
+
+        Assert.False(canSell);
+    }
 }
