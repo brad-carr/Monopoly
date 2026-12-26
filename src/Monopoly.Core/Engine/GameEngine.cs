@@ -310,9 +310,7 @@ public sealed class GameEngine
             var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), actions, ct);
             if (choice is GameAction.BuyProperty && player.Cash >= tile.Price)
             {
-                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(player.Id, null, tile.Price, $"Buy {tile.Name}")).State);
-                property.OwnerId = player.Id;
-                player.OwnedPositions.Add(tile.Position);
+                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferProperty(tile.Position, PlayerId.Bank, player.Id, tile.Price)).State);
                 await _renderer.OnEventAsync(new GameEvent.PropertyPurchased(player.Id, tile.Position, tile.Name, tile.Price), CreateView(), ct);
             }
             else
@@ -560,9 +558,7 @@ public sealed class GameEngine
 
         if (highestBidder is not null)
         {
-            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(highestBidder.Id, null, currentBid, $"Auction {tile.Name}")).State);
-            _properties[tile.Position].OwnerId = highestBidder.Id;
-            highestBidder.OwnedPositions.Add(tile.Position);
+            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferProperty(tile.Position, PlayerId.Bank, highestBidder.Id, currentBid)).State);
             await _renderer.OnEventAsync(new GameEvent.AuctionWon(highestBidder.Id, tile.Position, tile.Name, currentBid), CreateView(), ct);
         }
         else
@@ -605,21 +601,24 @@ public sealed class GameEngine
             return false;
         }
 
-        from.Cash = from.Cash - trade.OfferedCash + trade.RequestedCash;
-        to.Cash = to.Cash - trade.RequestedCash + trade.OfferedCash;
+        var netCash = trade.OfferedCash - trade.RequestedCash;
+        if (netCash > 0)
+        {
+            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(from.Id, to.Id, netCash, "Trade cash")).State);
+        }
+        else if (netCash < 0)
+        {
+            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(to.Id, from.Id, -netCash, "Trade cash")).State);
+        }
 
         foreach (var pos in trade.OfferedPositions)
         {
-            from.OwnedPositions.Remove(pos);
-            to.OwnedPositions.Add(pos);
-            _properties[pos].OwnerId = to.Id;
+            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferProperty(pos, from.Id, to.Id, 0)).State);
         }
 
         foreach (var pos in trade.RequestedPositions)
         {
-            to.OwnedPositions.Remove(pos);
-            from.OwnedPositions.Add(pos);
-            _properties[pos].OwnerId = from.Id;
+            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferProperty(pos, to.Id, from.Id, 0)).State);
         }
 
         await _renderer.OnEventAsync(new GameEvent.TradeAccepted(
@@ -640,20 +639,10 @@ public sealed class GameEngine
                 break;
             case GameAction.BuildHouse b when CanBuildHouse(player, b.Position):
             {
-                var tile = _board.GetTile(b.Position);
-                var prop = _properties[b.Position];
-                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(player.Id, null, tile.HouseCost, $"Build on {tile.Name}")).State);
-                if (prop.Houses == 4)
-                {
-                    _availableHotels--;
-                    _availableHouses += 4;
-                }
-                else
-                {
-                    _availableHouses--;
-                }
-                prop.Houses++;
-                await _renderer.OnEventAsync(new GameEvent.HouseBuilt(player.Id, tile.Position, tile.Name, prop.Houses, tile.HouseCost), CreateView(), ct);
+                var result = TryApplyAndLog(new LedgerCommand.BuildHouse(player.Id, b.Position));
+                SyncFromView(result.State);
+                foreach (var ev in result.Events)
+                    await _renderer.OnEventAsync(ev, CreateView(), ct);
                 break;
             }
 

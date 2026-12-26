@@ -8,6 +8,7 @@ public abstract record LedgerCommand
     public sealed record TransferCash(PlayerId FromPlayerId, PlayerId? ToPlayerId, int Amount, string Reason = "") : LedgerCommand;
     public sealed record MortgageProperty(PlayerId PlayerId, int Position) : LedgerCommand;
     public sealed record UnmortgageProperty(PlayerId PlayerId, int Position) : LedgerCommand;
+    public sealed record BuildHouse(PlayerId PlayerId, int Position) : LedgerCommand;
     public sealed record SellHouse(PlayerId PlayerId, int Position) : LedgerCommand;
     public sealed record TransferProperty(int Position, PlayerId SellerId, PlayerId BuyerId, int Price) : LedgerCommand;
     public sealed record TransferCard(PlayerId FromPlayerId, PlayerId ToPlayerId, Card Card) : LedgerCommand;
@@ -127,6 +128,51 @@ public static class GameLedger
                 return new ApplyResult(state with { Players = players, Properties = props }, events);
             }
 
+            case LedgerCommand.BuildHouse build:
+            {
+                var tile = state.Tiles[build.Position];
+                var prop = state.GetProperty(build.Position);
+                if (prop.OwnerId != build.PlayerId || prop.IsMortgaged || prop.Houses >= 5)
+                {
+                    throw new InvalidOperationException($"Cannot build house on {tile.Name}.");
+                }
+
+                var isHotel = prop.Houses == 4;
+                if (isHotel && state.AvailableHotels <= 0)
+                {
+                    throw new InvalidOperationException($"No hotels available to build on {tile.Name}.");
+                }
+                if (!isHotel && state.AvailableHouses <= 0)
+                {
+                    throw new InvalidOperationException($"No houses available to build on {tile.Name}.");
+                }
+
+                var player = state.GetPlayer(build.PlayerId);
+                if (player.Cash < tile.HouseCost)
+                {
+                    return new ApplyResult(state, [], Shortfall: tile.HouseCost - player.Cash);
+                }
+
+                var availableHouses = isHotel ? state.AvailableHouses + 4 : state.AvailableHouses - 1;
+                var availableHotels = isHotel ? state.AvailableHotels - 1 : state.AvailableHotels;
+                var props = UpdateProperty(state.Properties, build.Position, p => p with { Houses = p.Houses + 1 });
+                var players = UpdatePlayer(state.Players, build.PlayerId, p => p with { Cash = p.Cash - tile.HouseCost });
+                var events = new GameEvent[]
+                {
+                    new GameEvent.HouseBuilt(build.PlayerId, tile.Position, tile.Name, prop.Houses + 1, tile.HouseCost)
+                };
+
+                return new ApplyResult(
+                    state with
+                    {
+                        Players = players,
+                        Properties = props,
+                        AvailableHouses = availableHouses,
+                        AvailableHotels = availableHotels
+                    },
+                    events);
+            }
+
             case LedgerCommand.SellHouse sell:
             {
                 var tile = state.Tiles[sell.Position];
@@ -162,7 +208,8 @@ public static class GameLedger
             {
                 var tile = state.Tiles[transfer.Position];
                 var prop = state.GetProperty(transfer.Position);
-                if (prop.OwnerId != transfer.SellerId)
+                var sellerIsImplicitBank = transfer.SellerId.IsBank && !state.Players.Any(p => p.Id.IsBank);
+                if (prop.OwnerId != transfer.SellerId && !(sellerIsImplicitBank && prop.OwnerId is null))
                 {
                     throw new InvalidOperationException($"Seller {transfer.SellerId} does not own {tile.Name}.");
                 }
@@ -182,11 +229,13 @@ public static class GameLedger
                     return new ApplyResult(state, [], Shortfall: transfer.Price - buyer.Cash);
                 }
 
-                var players = UpdatePlayer(state.Players, transfer.SellerId, p => p with
-                {
-                    Cash = p.Cash + transfer.Price,
-                    OwnedPositions = p.OwnedPositions.Where(pos => pos != transfer.Position).ToArray()
-                });
+                var players = sellerIsImplicitBank
+                    ? state.Players
+                    : UpdatePlayer(state.Players, transfer.SellerId, p => p with
+                    {
+                        Cash = p.Cash + transfer.Price,
+                        OwnedPositions = p.OwnedPositions.Where(pos => pos != transfer.Position).ToArray()
+                    });
                 players = UpdatePlayer(players, transfer.BuyerId, p => p with
                 {
                     Cash = p.Cash - transfer.Price,

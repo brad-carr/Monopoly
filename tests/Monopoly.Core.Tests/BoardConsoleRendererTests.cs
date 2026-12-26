@@ -105,6 +105,10 @@ public class BoardConsoleRendererTests
                 ReadId(ld, "PlayerId"),
                 ld.GetProperty("Position").GetInt32()),
 
+            nameof(LedgerCommand.BuildHouse) => new LedgerCommand.BuildHouse(
+                ReadId(ld, "PlayerId"),
+                ld.GetProperty("Position").GetInt32()),
+
             nameof(LedgerCommand.SellHouse) => new LedgerCommand.SellHouse(
                 ReadId(ld, "PlayerId"),
                 ld.GetProperty("Position").GetInt32()),

@@ -477,4 +477,100 @@ public class GameLedgerTests
         Assert.Equal(card3.Id, deck.Draw().Id);
         Assert.Equal(jailFree.Id, deck.Draw().Id);
     }
+
+    [Fact]
+    public void TryApply_BuildHouse_HappyPath_DeductsCostAndUpdatesInventory()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var cost = board.GetTile(1).HouseCost; // Old Kent Road: 50
+
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => t.Position switch
+            {
+                1 => new PropertySnapshot(t.Position, aliceId, 0, false),
+                3 => new PropertySnapshot(t.Position, aliceId, 4, false),
+                _ => new PropertySnapshot(t.Position, null, 0, false)
+            })
+            .ToArray();
+
+        var state = new GameView(
+            1, aliceId, board.Tiles,
+            [new PlayerSnapshot(aliceId, "Alice", "Hat", 200, 1, false, 0, 0, false, [1, 3])],
+            props, AvailableHouses: 28, AvailableHotels: 12);
+
+        // Normal house build
+        var r1 = GameLedger.TryApply(state, new LedgerCommand.BuildHouse(aliceId, 1));
+        Assert.True(r1.Succeeded);
+        Assert.Equal(200 - cost, r1.State.GetPlayer(aliceId).Cash);
+        Assert.Equal(1, r1.State.GetProperty(1).Houses);
+        Assert.Equal(27, r1.State.AvailableHouses);
+        Assert.Equal(12, r1.State.AvailableHotels);
+        Assert.Single(r1.Events.OfType<GameEvent.HouseBuilt>());
+
+        // Hotel upgrade (returns 4 houses, consumes 1 hotel)
+        var r2 = GameLedger.TryApply(r1.State, new LedgerCommand.BuildHouse(aliceId, 3));
+        Assert.True(r2.Succeeded);
+        Assert.Equal(5, r2.State.GetProperty(3).Houses);
+        Assert.Equal(31, r2.State.AvailableHouses);
+        Assert.Equal(11, r2.State.AvailableHotels);
+    }
+
+    [Fact]
+    public void TryApply_BuildHouse_WhenInsufficientCash_ReturnsShortfall()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(t.Position, t.Position == 1 ? aliceId : null, 0, false))
+            .ToArray();
+
+        var state = new GameView(
+            1, aliceId, board.Tiles,
+            [new PlayerSnapshot(aliceId, "Alice", "Hat", 20, 1, false, 0, 0, false, [1])],
+            props, 32, 12);
+
+        var result = GameLedger.TryApply(state, new LedgerCommand.BuildHouse(aliceId, 1));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(30, result.Shortfall);
+        Assert.Same(state, result.State);
+    }
+
+    [Fact]
+    public void TryApply_BuildHouse_WhenNotOwnedMortgagedOrAtHotel_Throws()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var bobId = PlayerId.New();
+
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => t.Position switch
+            {
+                1 => new PropertySnapshot(t.Position, bobId, 0, false),   // owned by Bob
+                3 => new PropertySnapshot(t.Position, aliceId, 0, true),  // mortgaged
+                6 => new PropertySnapshot(t.Position, aliceId, 5, false), // already hotel
+                _ => new PropertySnapshot(t.Position, null, 0, false)
+            })
+            .ToArray();
+
+        var state = new GameView(
+            1, aliceId, board.Tiles,
+            [
+                new PlayerSnapshot(aliceId, "Alice", "Hat", 500, 1, false, 0, 0, false, [3, 6]),
+                new PlayerSnapshot(bobId, "Bob", "Car", 500, 3, false, 0, 0, false, [1])
+            ],
+            props, 27, 11);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            GameLedger.TryApply(state, new LedgerCommand.BuildHouse(aliceId, 1)));
+        Assert.Throws<InvalidOperationException>(() =>
+            GameLedger.TryApply(state, new LedgerCommand.BuildHouse(aliceId, 3)));
+        Assert.Throws<InvalidOperationException>(() =>
+            GameLedger.TryApply(state, new LedgerCommand.BuildHouse(aliceId, 6)));
+    }
 }
