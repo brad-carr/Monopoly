@@ -86,11 +86,11 @@ var botFactories = new Func<string, string, IPlayerPersona>[]
         ]),
     (name, token) => new SmartBot(
         name, token, dealmakerWeights,
-        description: "The Dealmaker (Arthur Daley) — bold, high-tempo negotiator",
+        description: "The Dealmaker (Fantastic Mr Fox) — clever, high-tempo negotiator",
         victoryCatchPhrases:
         [
-            "A nice little earner, that was.",
-            "Leave it to Arthur, my son.",
+            "Cuss yeah—what a deal!",
+            "You're not dealing with an ordinary fox.",
             "Pleasure doing business with you!"
         ]),
     (name, token) => new SmartBot(
