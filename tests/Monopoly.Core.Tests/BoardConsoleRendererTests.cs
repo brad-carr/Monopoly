@@ -1,7 +1,9 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Monopoly.ConsoleApp;
 using Monopoly.Core.Abstractions;
 using Monopoly.Core.Data;
+using Monopoly.Core.Engine;
 using Monopoly.Core.Model;
 
 namespace Monopoly.Core.Tests;
@@ -9,7 +11,6 @@ namespace Monopoly.Core.Tests;
 public class BoardConsoleRendererTests
 {
     private static readonly Regex AnsiRegex = new(@"\x1b\[[0-9;]*[A-Za-z]", RegexOptions.Compiled);
-    private static readonly Regex LinePrefixRegex = new(@"^\[T\s*(\d+)\]\s+(.*)$", RegexOptions.Compiled);
 
     private static string StripAnsi(string text) => AnsiRegex.Replace(text, string.Empty);
 
@@ -21,53 +22,60 @@ public class BoardConsoleRendererTests
 
     public static IEnumerable<object[]> Game1Checkpoints =>
     [
-        ["game-1", "turn04-line015.txt", 15],
-        ["game-1", "turn30-line155.txt", 155],
+        ["game-1", "turn01-line004.txt", 4],
+        ["game-1", "turn101-line606.txt", 606],
+        ["game-1", "turn386-line2320.txt", 2320],
     ];
 
     [Theory]
     [MemberData(nameof(Game1Checkpoints))]
-    public async Task InGameRenderScenario_ReplaysLogAndMatchesFullBoardDump(
+    public async Task InGameRenderScenario_ReplaysJsonlAndMatchesFullBoardDump(
         string gameFolder,
         string expectedFile,
-        int logLineCount)
+        int jsonlLineCount)
     {
         var board = UkEditionLoader.LoadBoard();
-        var logLines = LoadScenarioFile(gameFolder, $"{gameFolder}.log").Split('\n');
-        Assert.True(logLines.Length >= logLineCount,
-            $"Expected {gameFolder}.log to have at least {logLineCount} lines.");
+        var jsonlLines = LoadScenarioFile(gameFolder, $"{gameFolder}.jsonl").Split('\n');
+        Assert.True(jsonlLines.Length >= jsonlLineCount,
+            $"Expected {gameFolder}.jsonl to have at least {jsonlLineCount} lines.");
 
+        var entries = jsonlLines.Take(jsonlLineCount).Select(GameEventLog.Deserialize).ToArray();
         var expectedBoard = LoadScenarioFile(gameFolder, expectedFile);
-        var actualBoard = await ReplayLogAndRenderLastFrameAsync(board, logLines.Take(logLineCount));
+        var actualBoard = await ReplayJsonlAndRenderLastFrameAsync(board, entries);
 
         Assert.Equal(expectedBoard, actualBoard);
     }
 
-    private static async Task<string> ReplayLogAndRenderLastFrameAsync(Board board, IEnumerable<string> lines)
+    private static PlayerId ReadId(JsonElement el, string prop) =>
+        new(el.GetProperty(prop).GetProperty("Value").GetGuid());
+
+    private static int[] ReadIntArray(JsonElement el, string prop) =>
+        el.TryGetProperty(prop, out var arr) && arr.ValueKind == JsonValueKind.Array
+            ? arr.EnumerateArray().Select(x => x.GetInt32()).ToArray()
+            : [];
+
+    private static async Task<string> ReplayJsonlAndRenderLastFrameAsync(
+        Board board,
+        IReadOnlyList<GameLogEntry> entries)
     {
-        var players = new Dictionary<string, (PlayerId Id, string Name, int Cash, int Position, bool InJail, int JailTurns, bool Bankrupt, List<int> Owned)>();
-        var playerOrder = new List<string>();
+        var players = new Dictionary<PlayerId, (string Name, string Token, int Cash, int Position, bool InJail, int JailTurns, bool Bankrupt, List<int> Owned)>();
+        var order = new List<PlayerId>();
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
-            .ToDictionary(t => t.Position, t => (OwnerId: (PlayerId?)null, Houses: 0, Mortgaged: false));
-
-        var tilesByName = board.Tiles
-            .GroupBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First().Position, StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(t => t.Position, _ => (OwnerId: (PlayerId?)null, Houses: 0, Mortgaged: false));
 
         var turn = 0;
-        var currentPlayer = "";
-        var lastRollTotal = 0;
+        var currentId = PlayerId.Bank;
         var freeParkingPot = 0;
 
         GameView Snapshot() => new(
             turn,
-            players[currentPlayer].Id,
+            currentId,
             board.Tiles,
-            playerOrder.Select(n =>
+            order.Select(id =>
             {
-                var p = players[n];
-                return new PlayerSnapshot(p.Id, p.Name, "", p.Cash, p.Position, p.InJail, p.JailTurns, 0, p.Bankrupt, p.Owned.ToArray());
+                var p = players[id];
+                return new PlayerSnapshot(id, p.Name, p.Token, p.Cash, p.Position, p.InJail, p.JailTurns, 0, p.Bankrupt, p.Owned.ToArray());
             }).ToArray(),
             props.OrderBy(kv => kv.Key).Select(kv => new PropertySnapshot(kv.Key, kv.Value.OwnerId, kv.Value.Houses, kv.Value.Mortgaged)).ToArray(),
             32,
@@ -82,144 +90,314 @@ public class BoardConsoleRendererTests
             Console.SetOut(sw);
             var renderer = new BoardConsoleRenderer(delayMs: 0, logFilePath: tempLog);
 
-            foreach (var raw in lines)
+            foreach (var entry in entries)
             {
-                var m = LinePrefixRegex.Match(raw);
-                if (!m.Success) continue;
-
-                turn = int.Parse(m.Groups[1].Value);
-                var body = m.Groups[2].Value;
-
-                if (body.StartsWith("Started: ", StringComparison.Ordinal))
+                if (entry.Kind == "ledger")
                 {
-                    foreach (var name in body["Started: ".Length..].Split(", ", StringSplitOptions.TrimEntries))
+                    turn = entry.Turn;
+                    var ld = entry.Data;
+                    switch (entry.Type)
                     {
-                        players[name] = (PlayerId.New(), name, 1500, 0, false, 0, false, []);
-                        playerOrder.Add(name);
+                        case nameof(LedgerCommand.TransferCash):
+                        {
+                            var fromId = ReadId(ld, "FromPlayerId");
+                            var amt = ld.GetProperty("Amount").GetInt32();
+                            if (!fromId.IsBank && players.TryGetValue(fromId, out var fp))
+                            {
+                                fp.Cash -= amt;
+                                players[fromId] = fp;
+                            }
+                            if (ld.GetProperty("ToPlayerId").ValueKind == JsonValueKind.Object)
+                            {
+                                var toId = ReadId(ld, "ToPlayerId");
+                                if (!toId.IsBank && players.TryGetValue(toId, out var tp))
+                                {
+                                    tp.Cash += amt;
+                                    players[toId] = tp;
+                                }
+                            }
+                            break;
+                        }
+                        case nameof(LedgerCommand.MortgageProperty):
+                        {
+                            var pid = ReadId(ld, "PlayerId");
+                            var pos = ld.GetProperty("Position").GetInt32();
+                            var p = players[pid]; p.Cash += board.GetTile(pos).MortgageValue; players[pid] = p;
+                            break;
+                        }
+                        case nameof(LedgerCommand.UnmortgageProperty):
+                        {
+                            var pid = ReadId(ld, "PlayerId");
+                            var pos = ld.GetProperty("Position").GetInt32();
+                            var cost = (int)Math.Ceiling(board.GetTile(pos).MortgageValue * 1.1);
+                            var p = players[pid]; p.Cash -= cost; players[pid] = p;
+                            break;
+                        }
+                        case nameof(LedgerCommand.SellHouse):
+                        {
+                            var pid = ReadId(ld, "PlayerId");
+                            var pos = ld.GetProperty("Position").GetInt32();
+                            var p = players[pid]; p.Cash += board.GetTile(pos).HouseCost / 2; players[pid] = p;
+                            break;
+                        }
+                        case nameof(LedgerCommand.DeclareBankruptcy):
+                        {
+                            var did = ReadId(ld, "DebtorId");
+                            if (ld.GetProperty("CreditorId").ValueKind == JsonValueKind.Object)
+                            {
+                                var cid = ReadId(ld, "CreditorId");
+                                var dp = players[did];
+                                var cp = players[cid];
+                                cp.Cash += Math.Max(0, dp.Cash);
+                                dp.Cash = 0;
+                                players[cid] = cp;
+                                players[did] = dp;
+                            }
+                            break;
+                        }
+                        default:
+                            throw new NotSupportedException($"Unhandled ledger command in replay: '{entry.Type}' (turn {entry.Turn}).");
                     }
-                    currentPlayer = playerOrder[0];
-                    await renderer.OnEventAsync(new GameEvent.GameStarted(Snapshot().Players), Snapshot());
                     continue;
                 }
-
-                // Dice rolled: "<Name> rolled d1+d2"
-                var diceMatch = Regex.Match(body, @"^(.+?) rolled (\d+)\+(\d+)");
-                if (diceMatch.Success)
+                if (entry.Kind != "event")
                 {
-                    var name = diceMatch.Groups[1].Value;
-                    var d1 = int.Parse(diceMatch.Groups[2].Value);
-                    var d2 = int.Parse(diceMatch.Groups[3].Value);
-                    lastRollTotal = d1 + d2;
-                    currentPlayer = name;
-                    await renderer.OnEventAsync(new GameEvent.DiceRolled(players[name].Id, d1, d2, d1 == d2), Snapshot());
-                    continue;
+                    throw new NotSupportedException($"Unhandled log entry kind: '{entry.Kind}' (type: '{entry.Type}').");
                 }
 
-                // Move: "<Name> -> <TileName> (+£200)?"
-                var moveMatch = Regex.Match(body, @"^(.+?) -> (.+?)(?: \(\+£200\))?$");
-                if (moveMatch.Success)
+                turn = entry.Turn;
+                var d = entry.Data;
+                GameEvent? gameEvent = null;
+
+                switch (entry.Type)
                 {
-                    var name = moveMatch.Groups[1].Value;
-                    var tileName = moveMatch.Groups[2].Value;
-                    var passedGo = body.Contains("(+£200)", StringComparison.Ordinal);
-                    var p = players[name];
-                    var from = p.Position;
-                    var to = tileName switch
+                    case nameof(GameEvent.GameStarted):
+                        foreach (var pEl in d.GetProperty("Players").EnumerateArray())
+                        {
+                            var id = ReadId(pEl, "Id");
+                            players[id] = (
+                                pEl.GetProperty("Name").GetString()!,
+                                pEl.GetProperty("Token").GetString()!,
+                                pEl.GetProperty("Cash").GetInt32(),
+                                pEl.GetProperty("Position").GetInt32(),
+                                pEl.GetProperty("InJail").GetBoolean(),
+                                pEl.GetProperty("JailTurns").GetInt32(),
+                                pEl.GetProperty("IsBankrupt").GetBoolean(),
+                                []);
+                            order.Add(id);
+                        }
+                        currentId = order[0];
+                        gameEvent = new GameEvent.GameStarted(Snapshot().Players);
+                        break;
+
+                    case nameof(GameEvent.TurnStarted):
+                        currentId = ReadId(d, "PlayerId");
+                        gameEvent = new GameEvent.TurnStarted(d.GetProperty("TurnNumber").GetInt32(), currentId);
+                        break;
+
+                    case nameof(GameEvent.DiceRolled):
+                        gameEvent = new GameEvent.DiceRolled(
+                            ReadId(d, "PlayerId"),
+                            d.GetProperty("Die1").GetInt32(),
+                            d.GetProperty("Die2").GetInt32(),
+                            d.GetProperty("IsDouble").GetBoolean());
+                        break;
+
+                    case nameof(GameEvent.PlayerMoved):
                     {
-                        "Chance" or "Community Chest" => (from + lastRollTotal) % Board.TileCount,
-                        _ when tilesByName.TryGetValue(tileName, out var pos) => pos,
-                        _ => from
-                    };
-                    p.Position = to;
-                    if (passedGo) p.Cash += 200;
-                    players[name] = p;
-                    currentPlayer = name;
-                    await renderer.OnEventAsync(new GameEvent.PlayerMoved(p.Id, from, to, passedGo), Snapshot());
-                    continue;
-                }
-
-                // Buy: "<Name> bought <TileName> (£<price>)"
-                var buyMatch = Regex.Match(body, @"^(.+?) bought (.+?) \(£(\d+)\)$");
-                if (buyMatch.Success)
-                {
-                    var name = buyMatch.Groups[1].Value;
-                    var tileName = buyMatch.Groups[2].Value;
-                    var price = int.Parse(buyMatch.Groups[3].Value);
-                    var pos = tilesByName[tileName];
-                    var p = players[name];
-                    p.Cash -= price;
-                    p.Owned.Add(pos);
-                    players[name] = p;
-                    props[pos] = (p.Id, props[pos].Houses, props[pos].Mortgaged);
-                    currentPlayer = name;
-                    await renderer.OnEventAsync(new GameEvent.PropertyPurchased(p.Id, pos, tileName, price), Snapshot());
-                    continue;
-                }
-
-                // Auction won: "<Name> won <TileName> auction for £<amt>"
-                var auctionMatch = Regex.Match(body, @"^(.+?) won (.+?) auction for £(\d+)$");
-                if (auctionMatch.Success)
-                {
-                    var name = auctionMatch.Groups[1].Value;
-                    var tileName = auctionMatch.Groups[2].Value;
-                    var amt = int.Parse(auctionMatch.Groups[3].Value);
-                    var pos = tilesByName[tileName];
-                    var p = players[name];
-                    p.Cash -= amt;
-                    p.Owned.Add(pos);
-                    players[name] = p;
-                    props[pos] = (p.Id, props[pos].Houses, props[pos].Mortgaged);
-                    currentPlayer = name;
-                    await renderer.OnEventAsync(new GameEvent.AuctionWon(p.Id, pos, tileName, amt), Snapshot());
-                    continue;
-                }
-
-                // Rent: "<From> paid £<amt> rent to <To>"
-                var rentMatch = Regex.Match(body, @"^(.+?) paid £(\d+) rent to (.+)$");
-                if (rentMatch.Success)
-                {
-                    var fromName = rentMatch.Groups[1].Value;
-                    var amt = int.Parse(rentMatch.Groups[2].Value);
-                    var toName = rentMatch.Groups[3].Value;
-                    var fp = players[fromName]; fp.Cash -= amt; players[fromName] = fp;
-                    var tp = players[toName]; tp.Cash += amt; players[toName] = tp;
-                    currentPlayer = fromName;
-                    await renderer.OnEventAsync(new GameEvent.RentPaid(fp.Id, tp.Id, fp.Position, board.GetTile(fp.Position).Name, amt), Snapshot());
-                    continue;
-                }
-
-                // Tax: "<Name> paid £<amt> (<TileName>)"
-                var taxMatch = Regex.Match(body, @"^(.+?) paid £(\d+) \((.+)\)$");
-                if (taxMatch.Success)
-                {
-                    var name = taxMatch.Groups[1].Value;
-                    var amt = int.Parse(taxMatch.Groups[2].Value);
-                    var p = players[name]; p.Cash -= amt; players[name] = p;
-                    freeParkingPot += amt;
-                    currentPlayer = name;
-                    await renderer.OnEventAsync(new GameEvent.TaxPaid(p.Id, p.Position, taxMatch.Groups[3].Value, amt), Snapshot());
-                    continue;
-                }
-
-                // Cards: "<Name> Chance: <text>" / "<Name> CommunityChest: <text>"
-                var cardMatch = Regex.Match(body, @"^(.+?) (Chance|CommunityChest): (.+)$");
-                if (cardMatch.Success)
-                {
-                    var name = cardMatch.Groups[1].Value;
-                    var deck = cardMatch.Groups[2].Value == "Chance" ? DeckType.Chance : DeckType.CommunityChest;
-                    var text = cardMatch.Groups[3].Value;
-                    var p = players[name];
-                    if (!text.StartsWith("Advance to ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var collect = Regex.Match(text, @"(?:Collect|Receive|get|inherit|refund\.)[^£]*£(\d+)", RegexOptions.IgnoreCase);
-                        var pay = Regex.Match(text, @"(?:Pay|fine)[^£]*£(\d+)", RegexOptions.IgnoreCase);
-                        if (collect.Success) p.Cash += int.Parse(collect.Groups[1].Value);
-                        else if (pay.Success) p.Cash -= int.Parse(pay.Groups[1].Value);
+                        var pid = ReadId(d, "PlayerId");
+                        var to = d.GetProperty("ToPosition").GetInt32();
+                        var passedGo = d.GetProperty("PassedGo").GetBoolean();
+                        var p = players[pid];
+                        p.Position = to;
+                        players[pid] = p;
+                        gameEvent = new GameEvent.PlayerMoved(pid, d.GetProperty("FromPosition").GetInt32(), to, passedGo);
+                        break;
                     }
-                    players[name] = p;
-                    currentPlayer = name;
-                    await renderer.OnEventAsync(new GameEvent.CardDrawn(p.Id, deck, text), Snapshot());
-                    continue;
+
+                    case nameof(GameEvent.PropertyPurchased):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var pos = d.GetProperty("Position").GetInt32();
+                        var price = d.GetProperty("Price").GetInt32();
+                        var p = players[pid];
+                        p.Owned.Add(pos);
+                        players[pid] = p;
+                        props[pos] = (pid, props[pos].Houses, props[pos].Mortgaged);
+                        gameEvent = new GameEvent.PropertyPurchased(pid, pos, d.GetProperty("TileName").GetString()!, price);
+                        break;
+                    }
+
+                    case nameof(GameEvent.PropertyDeclined):
+                        gameEvent = new GameEvent.PropertyDeclined(
+                            ReadId(d, "PlayerId"),
+                            d.GetProperty("Position").GetInt32(),
+                            d.GetProperty("TileName").GetString()!);
+                        break;
+
+                    case nameof(GameEvent.AuctionWon):
+                    {
+                        var wid = ReadId(d, "WinnerId");
+                        var pos = d.GetProperty("Position").GetInt32();
+                        var amt = d.GetProperty("Amount").GetInt32();
+                        var p = players[wid];
+                        p.Owned.Add(pos);
+                        players[wid] = p;
+                        props[pos] = (wid, props[pos].Houses, props[pos].Mortgaged);
+                        gameEvent = new GameEvent.AuctionWon(wid, pos, d.GetProperty("TileName").GetString()!, amt);
+                        break;
+                    }
+
+                    case nameof(GameEvent.RentPaid):
+                    {
+                        var fromId = ReadId(d, "FromPlayerId");
+                        var toId = ReadId(d, "ToPlayerId");
+                        var amt = d.GetProperty("Amount").GetInt32();
+                        gameEvent = new GameEvent.RentPaid(fromId, toId, d.GetProperty("Position").GetInt32(), d.GetProperty("TileName").GetString()!, amt);
+                        break;
+                    }
+
+                    case nameof(GameEvent.TaxPaid):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var amt = d.GetProperty("Amount").GetInt32();
+                        freeParkingPot += amt;
+                        gameEvent = new GameEvent.TaxPaid(pid, d.GetProperty("Position").GetInt32(), d.GetProperty("TileName").GetString()!, amt);
+                        break;
+                    }
+
+                    case nameof(GameEvent.FreeParkingCollected):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var amt = d.GetProperty("Amount").GetInt32();
+                        freeParkingPot = 0;
+                        gameEvent = new GameEvent.FreeParkingCollected(pid, amt);
+                        break;
+                    }
+
+                    case nameof(GameEvent.CardDrawn):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var deck = Enum.Parse<DeckType>(d.GetProperty("Deck").GetString()!);
+                        var text = d.GetProperty("Text").GetString()!;
+                        gameEvent = new GameEvent.CardDrawn(pid, deck, text);
+                        break;
+                    }
+
+                    case nameof(GameEvent.HouseBuilt):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var pos = d.GetProperty("Position").GetInt32();
+                        var count = d.GetProperty("NewHouseCount").GetInt32();
+                        var cost = d.GetProperty("Cost").GetInt32();
+                        props[pos] = (props[pos].OwnerId, count, props[pos].Mortgaged);
+                        gameEvent = new GameEvent.HouseBuilt(pid, pos, d.GetProperty("TileName").GetString()!, count, cost);
+                        break;
+                    }
+
+                    case nameof(GameEvent.HouseSold):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var pos = d.GetProperty("Position").GetInt32();
+                        var count = d.GetProperty("NewHouseCount").GetInt32();
+                        var refund = d.GetProperty("Refund").GetInt32();
+                        props[pos] = (props[pos].OwnerId, count, props[pos].Mortgaged);
+                        gameEvent = new GameEvent.HouseSold(pid, pos, d.GetProperty("TileName").GetString()!, count, refund);
+                        break;
+                    }
+
+                    case nameof(GameEvent.PropertyMortgaged):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var pos = d.GetProperty("Position").GetInt32();
+                        var amt = d.GetProperty("AmountReceived").GetInt32();
+                        props[pos] = (props[pos].OwnerId, props[pos].Houses, true);
+                        gameEvent = new GameEvent.PropertyMortgaged(pid, pos, d.GetProperty("TileName").GetString()!, amt);
+                        break;
+                    }
+
+                    case nameof(GameEvent.PropertyUnmortgaged):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var pos = d.GetProperty("Position").GetInt32();
+                        var cost = d.GetProperty("Cost").GetInt32();
+                        props[pos] = (props[pos].OwnerId, props[pos].Houses, false);
+                        gameEvent = new GameEvent.PropertyUnmortgaged(pid, pos, d.GetProperty("TileName").GetString()!, cost);
+                        break;
+                    }
+
+                    case nameof(GameEvent.TradeAccepted):
+                    {
+                        var fromId = ReadId(d, "FromPlayerId");
+                        var toId = ReadId(d, "ToPlayerId");
+                        var oc = d.GetProperty("OfferedCash").GetInt32();
+                        var rc = d.GetProperty("RequestedCash").GetInt32();
+                        var op = ReadIntArray(d, "OfferedPositions");
+                        var rp = ReadIntArray(d, "RequestedPositions");
+                        var fp = players[fromId]; fp.Cash = fp.Cash - oc + rc;
+                        var tp = players[toId]; tp.Cash = tp.Cash - rc + oc;
+                        foreach (var pos in op) { fp.Owned.Remove(pos); tp.Owned.Add(pos); props[pos] = (toId, props[pos].Houses, props[pos].Mortgaged); }
+                        foreach (var pos in rp) { tp.Owned.Remove(pos); fp.Owned.Add(pos); props[pos] = (fromId, props[pos].Houses, props[pos].Mortgaged); }
+                        players[fromId] = fp; players[toId] = tp;
+                        gameEvent = new GameEvent.TradeAccepted(fromId, toId, oc, rc, op, rp);
+                        break;
+                    }
+
+                    case nameof(GameEvent.SentToJail):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var p = players[pid]; p.Position = Board.JailPosition; p.InJail = true; p.JailTurns = 0; players[pid] = p;
+                        gameEvent = new GameEvent.SentToJail(pid);
+                        break;
+                    }
+
+                    case nameof(GameEvent.ReleasedFromJail):
+                    {
+                        var pid = ReadId(d, "PlayerId");
+                        var p = players[pid]; p.InJail = false; p.JailTurns = 0; players[pid] = p;
+                        gameEvent = new GameEvent.ReleasedFromJail(pid, d.GetProperty("Reason").GetString()!);
+                        break;
+                    }
+
+                    case nameof(GameEvent.PlayerBankrupt):
+                    {
+                        var did = ReadId(d, "PlayerId");
+                        PlayerId? cid = d.GetProperty("CreditorId").ValueKind == JsonValueKind.Object ? ReadId(d, "CreditorId") : null;
+                        var dp = players[did];
+                        if (cid is PlayerId creditorId)
+                        {
+                            var cp = players[creditorId];
+                            foreach (var pos in dp.Owned) { props[pos] = (creditorId, props[pos].Houses, props[pos].Mortgaged); cp.Owned.Add(pos); }
+                            players[creditorId] = cp;
+                        }
+                        else
+                        {
+                            foreach (var pos in dp.Owned) { props[pos] = (null, 0, false); }
+                        }
+                        dp.Owned.Clear(); dp.Cash = 0; dp.Bankrupt = true; players[did] = dp;
+                        gameEvent = new GameEvent.PlayerBankrupt(did, cid);
+                        break;
+                    }
+
+                    case nameof(GameEvent.TradeRejected):
+                    case nameof(GameEvent.AuctionStarted):
+                    case nameof(GameEvent.BidPlaced):
+                    case nameof(GameEvent.AuctionNoSale):
+                        // Informational events that do not alter board state
+                        break;
+
+                    case nameof(GameEvent.GameEnded):
+                        currentId = ReadId(d, "WinnerId");
+                        gameEvent = new GameEvent.GameEnded(currentId, d.GetProperty("TotalTurns").GetInt32());
+                        break;
+
+                    default:
+                        throw new NotSupportedException($"Unhandled event type in replay: '{entry.Type}' (turn {entry.Turn}).");
+                }
+
+                if (gameEvent is not null)
+                {
+                    await renderer.OnEventAsync(gameEvent, Snapshot());
                 }
             }
         }
@@ -227,6 +405,8 @@ public class BoardConsoleRendererTests
         {
             Console.SetOut(originalOut);
             if (File.Exists(tempLog)) File.Delete(tempLog);
+            var tempJsonl = Path.ChangeExtension(tempLog, ".jsonl");
+            if (File.Exists(tempJsonl)) File.Delete(tempJsonl);
         }
 
         var rawOutput = sw.ToString();

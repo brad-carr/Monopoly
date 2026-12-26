@@ -21,6 +21,7 @@
   <ItemGroup>
     <None Update="RenderScenarios\**\*.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="RenderScenarios\**\*.log" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="RenderScenarios\**\*.jsonl" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
