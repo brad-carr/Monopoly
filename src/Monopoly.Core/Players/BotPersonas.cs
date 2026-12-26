@@ -48,12 +48,12 @@ public sealed class CautiousBot(string name, string token, int minCashReserve = 
 {
     public string Name { get; } = name;
     public string Token { get; } = token;
-    public string Description => $"The Hoarder (Smaug) — guards a £{minCashReserve} hoard of gold";
+    public string Description => $"The Hoarder (Sméagol) — guards a £{minCashReserve} hoard of gold";
     public IReadOnlyList<string> VictoryCatchPhrases { get; } =
     [
-        "I will not part with a single coin!",
-        "My armour is like tenfold shields—and so is my bank balance.",
-        "Slow and steady wins the board."
+        "My precious! They tried to steal it from us!",
+        "We keeps the pennies, yes we does!",
+        "Nasty hobbitses landing on our streets!"
     ];
 
     public Task<GameAction> ChooseActionAsync(
