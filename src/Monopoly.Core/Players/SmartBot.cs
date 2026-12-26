@@ -343,8 +343,11 @@ public sealed class SmartBot(
                     var sweetener = me.OwnedPositions
                         .Where(pos => view.GetProperty(pos).Houses == 0 && view.Tiles[pos].ColorGroup != targetTile.ColorGroup)
                         .Select(pos => view.Tiles[pos])
-                        .FirstOrDefault(t => EvaluateStrategicFactor(view, me, t) < Weights.CompleteMonopolyBonus &&
-                                             EvaluateStrategicFactor(view, opponent, t) > 1.0);
+                        .Where(t => t.Price <= targetTile.Price * 1.5 &&
+                                    EvaluateStrategicFactor(view, me, t) < Weights.CompleteMonopolyBonus &&
+                                    EvaluateStrategicFactor(view, opponent, t) > 1.0)
+                        .OrderBy(t => t.Price)
+                        .FirstOrDefault();
                     if (sweetener is not null)
                     {
                         offeredPositions.Add(sweetener.Position);
