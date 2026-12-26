@@ -240,4 +240,32 @@ public class GameEngineTests
         Assert.True(accepted);
         Assert.Equal(bobId, engine.CreateView().GetProperty(1).OwnerId);
     }
+
+    [Fact]
+    public async Task TaxTile_OnlyCreditsFreeParkingPotWithAmountActuallyPaid()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var alice = new RecordingPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car");
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new RandomDiceRoller(new Random(1)),
+            NoOpRenderer.Instance,
+            new GameRules { FreeParkingPot = true });
+
+        var aliceId = engine.CreateView().Players[0].Id;
+        var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var custodian = (Custodian)custodianField.GetValue(engine)!;
+        // Leave Alice with only £40 (Income Tax is £200)
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(aliceId, null, 1460)).Succeeded);
+
+        var resolveMethod = typeof(GameEngine).GetMethod("ResolveLandingAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        await (Task)resolveMethod.Invoke(engine, [aliceId, board.GetTile(4), 4, CancellationToken.None])!;
+
+        Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
+        Assert.Equal(40, engine.CreateView().FreeParkingPot);
+    }
 }

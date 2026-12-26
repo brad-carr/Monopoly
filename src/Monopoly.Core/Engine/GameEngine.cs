@@ -259,12 +259,15 @@ public sealed class GameEngine
                         ct);
                     taxAmount = taxChoice is GameAction.PayIncomeTaxPercent p ? p.Amount : tile.TaxAmount;
                 }
-                if (_rules.FreeParkingPot)
-                {
-                    _custodian.AddToFreeParkingPot(taxAmount);
-                }
+                var cashBeforeTax = Player(playerId).Cash;
                 await _renderer.OnEventAsync(new GameEvent.TaxPaid(playerId, tile.Position, tile.Name, taxAmount), CreateView(), ct);
                 await ChargePlayerAsync(playerId, taxAmount, null, ct);
+                if (_rules.FreeParkingPot)
+                {
+                    var actualPaid = Player(playerId).IsBankrupt ? Math.Min(taxAmount, Math.Max(0, cashBeforeTax)) : taxAmount;
+                    if (actualPaid > 0)
+                        _custodian.AddToFreeParkingPot(actualPaid);
+                }
                 break;
 
             case TileType.FreeParking:
