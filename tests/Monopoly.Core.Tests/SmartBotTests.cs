@@ -149,4 +149,33 @@ public class SmartBotTests
         var fourthChoice = await bot.ChooseActionAsync(view, actions);
         Assert.IsType<GameAction.EndTurnManagement>(fourthChoice);
     }
+
+    [Fact]
+    public async Task AcceptsMassiveSurvivalLifeline_EvenIfItGrantsOpponentMonopoly()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var bradId = PlayerId.New();
+        var dianaId = PlayerId.New();
+
+        // Brad holds hotels on Red (21, 23, 24) plus Bow St (16) and Vine St (19), and offers £6000 + Euston Rd (8) for Marlborough St (18)
+        var brad = new PlayerSnapshot(bradId, "Brad", "Battleship", 7000, 0, false, 0, 0, false, [8, 16, 19, 21, 23, 24]);
+        var diana = new PlayerSnapshot(dianaId, "Diana", "Boot", 150, 10, false, 0, 0, false, [18]);
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(
+                t.Position,
+                t.Position is 8 or 16 or 19 or 21 or 23 or 24 ? bradId : t.Position == 18 ? dianaId : null,
+                t.Position is 21 or 23 or 24 ? 5 : 0,
+                false))
+            .ToArray();
+
+        var view = new GameView(339, dianaId, board.Tiles, [brad, diana], props, 32, 12);
+        var bot = new SmartBot("Diana", "Boot", new SmartBotWeights());
+        var accept = new GameAction.AcceptTrade(bradId, 6000, 0, [8], [18]);
+        var reject = new GameAction.RejectTrade(bradId, 6000, 0, [8], [18]);
+
+        var choice = await bot.ChooseActionAsync(view, [accept, reject]);
+
+        Assert.IsType<GameAction.AcceptTrade>(choice);
+    }
 }

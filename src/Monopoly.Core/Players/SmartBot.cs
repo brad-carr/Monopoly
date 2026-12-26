@@ -105,7 +105,10 @@ public sealed class SmartBot(
                             EvaluateStrategicFactor(view, me, view.Tiles[pos]) >= Weights.CompleteMonopolyBonus);
                     var proposerIsAhead = proposer.Cash >= me.Cash || proposer.OwnedPositions.Count >= me.OwnedPositions.Count;
 
-                    if (givesProposerMonopoly && !gainsMyOwnMonopoly && proposerIsAhead)
+                    var netCashOffered = acceptTrade.OfferedCash - acceptTrade.RequestedCash;
+                    var isSurvivalLifeline = IsSurvivalLifeline(view, me, proposer, netCashOffered);
+
+                    if (givesProposerMonopoly && !gainsMyOwnMonopoly && proposerIsAhead && !isSurvivalLifeline)
                     {
                         return Task.FromResult<GameAction>(rejectTrade);
                     }
@@ -366,5 +369,33 @@ public sealed class SmartBot(
         }
 
         return null;
+    }
+
+    private static bool IsSurvivalLifeline(GameView view, PlayerSnapshot me, PlayerSnapshot proposer, int netCashOffered)
+    {
+        if (netCashOffered <= 0)
+            return false;
+
+        var proposerRents = proposer.OwnedPositions
+            .Select(view.GetProperty)
+            .Where(p => !p.IsMortgaged)
+            .Select(p =>
+            {
+                var tile = view.Tiles[p.Position];
+                return tile.Rent is { Length: > 0 } rent
+                    ? (p.Houses < rent.Length ? rent[p.Houses] : rent[0])
+                    : 0;
+            })
+            .Where(r => r > 0)
+            .ToArray();
+
+        if (proposerRents.Length == 0)
+            return false;
+
+        var avgThreat = proposerRents.Average();
+        var maxThreat = proposerRents.Max();
+
+        // Cash-strapped relative to the proposer's actual board rents, and the offer buys >= 2 extra hits of survival.
+        return me.Cash < Math.Max(maxThreat, avgThreat * 2) && netCashOffered >= avgThreat * 2;
     }
 }
