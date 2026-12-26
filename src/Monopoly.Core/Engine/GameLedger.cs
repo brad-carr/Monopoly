@@ -65,6 +65,10 @@ public static class GameLedger
         {
             case LedgerCommand.TransferCash transfer:
             {
+                if (transfer.Amount < 0)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(command), transfer.Amount, "Transfer amount cannot be negative.");
+                }
                 var fromIsImplicitBank = transfer.FromPlayerId.IsBank && !state.Players.Any(p => p.Id.IsBank);
                 var from = fromIsImplicitBank ? null : state.GetPlayer(transfer.FromPlayerId);
                 if (from is not null && from.Cash < transfer.Amount)
@@ -183,7 +187,11 @@ public static class GameLedger
                 }
 
                 var refund = tile.HouseCost / 2;
-                var availableHouses = prop.Houses == 5 ? Math.Max(0, state.AvailableHouses - 4) : state.AvailableHouses + 1;
+                if (prop.Houses == 5 && state.AvailableHouses < 4)
+                {
+                    throw new InvalidOperationException($"Cannot downgrade hotel on {tile.Name}: fewer than 4 houses available in the Bank.");
+                }
+                var availableHouses = prop.Houses == 5 ? state.AvailableHouses - 4 : state.AvailableHouses + 1;
                 var availableHotels = prop.Houses == 5 ? state.AvailableHotels + 1 : state.AvailableHotels;
 
                 var props = UpdateProperty(state.Properties, sell.Position, p => p with { Houses = p.Houses - 1 });
@@ -297,6 +305,8 @@ public static class GameLedger
                 var players = state.Players.ToList();
                 var props = state.Properties.ToList();
 
+                var availableHouses = state.AvailableHouses;
+                var availableHotels = state.AvailableHotels;
                 if (bankrupt.CreditorId is PlayerId creditorId)
                 {
                     var creditorIdx = players.FindIndex(p => p.Id == creditorId);
@@ -322,16 +332,33 @@ public static class GameLedger
                     {
                         if (props[i].OwnerId == debtor.Id)
                         {
+                            if (props[i].Houses == 5)
+                                availableHotels++;
+                            else
+                                availableHouses += props[i].Houses;
                             props[i] = props[i] with { OwnerId = null, Houses = 0, IsMortgaged = false };
                         }
                     }
                 }
 
                 var debtorIdx = players.FindIndex(p => p.Id == debtor.Id);
-                players[debtorIdx] = debtor with { Cash = 0, IsBankrupt = true, OwnedPositions = [] };
+                players[debtorIdx] = debtor with
+                {
+                    Cash = 0,
+                    IsBankrupt = true,
+                    OwnedPositions = [],
+                    OwnedCards = [],
+                    GetOutOfJailFreeCards = 0
+                };
 
                 var events = new GameEvent[] { new GameEvent.PlayerBankrupt(debtor.Id, bankrupt.CreditorId) };
-                return new ApplyResult(state with { Players = players, Properties = props }, events);
+                return new ApplyResult(state with
+                {
+                    Players = players,
+                    Properties = props,
+                    AvailableHouses = availableHouses,
+                    AvailableHotels = availableHotels
+                }, events);
             }
 
             default:

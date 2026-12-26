@@ -573,4 +573,95 @@ public class GameLedgerTests
         Assert.Throws<InvalidOperationException>(() =>
             GameLedger.TryApply(state, new LedgerCommand.BuildHouse(aliceId, 6)));
     }
+
+    [Fact]
+    public void TryApply_TransferCash_WhenNegativeAmount_Throws()
+    {
+        var state = CreateState(aliceCash: 100, bobCash: 100);
+        var alice = state.Players[0];
+        var bob = state.Players[1];
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            GameLedger.TryApply(state, new LedgerCommand.TransferCash(alice.Id, bob.Id, -50)));
+    }
+
+    [Fact]
+    public void TryApply_SellHouse_HotelWithInsufficientHousesInBank_Throws()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(t.Position, t.Position == 1 ? aliceId : null, t.Position == 1 ? 5 : 0, false))
+            .ToArray();
+
+        var state = new GameView(
+            1, aliceId, board.Tiles,
+            [new PlayerSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [1])],
+            props, AvailableHouses: 2, AvailableHotels: 11);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            GameLedger.TryApply(state, new LedgerCommand.SellHouse(aliceId, 1)));
+    }
+
+    [Fact]
+    public void TryApply_DeclareBankruptcy_ToBank_ReturnsBuildingsAndClearsCards()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var jailFree = new Card("get_out_of_jail_free", "Get Out of Jail Free", CardEffect.GetOutOfJailFree, Deck: DeckType.Chance);
+
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => t.Position switch
+            {
+                1 => new PropertySnapshot(t.Position, aliceId, 2, false), // 2 houses
+                3 => new PropertySnapshot(t.Position, aliceId, 5, false), // 1 hotel
+                _ => new PropertySnapshot(t.Position, null, 0, false)
+            })
+            .ToArray();
+
+        var state = new GameView(
+            1, aliceId, board.Tiles,
+            [new PlayerSnapshot(aliceId, "Alice", "Hat", 15, 1, false, 0, 1, false, [1, 3], [jailFree])],
+            props, AvailableHouses: 20, AvailableHotels: 10);
+
+        var result = GameLedger.TryApply(state, new LedgerCommand.DeclareBankruptcy(aliceId, null));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(22, result.State.AvailableHouses);
+        Assert.Equal(11, result.State.AvailableHotels);
+        Assert.Empty(result.State.GetPlayer(aliceId).Cards);
+        Assert.Equal(0, result.State.GetPlayer(aliceId).GetOutOfJailFreeCards);
+    }
+
+    [Fact]
+    public void TryApply_TransferProperty_WhenSiblingInColorGroupHasHouses_Throws()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var bobId = PlayerId.New();
+
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => t.Position switch
+            {
+                1 => new PropertySnapshot(t.Position, aliceId, 0, false), // Old Kent Road (Brown, no houses)
+                3 => new PropertySnapshot(t.Position, aliceId, 1, false), // Whitechapel Road (Brown, 1 house)
+                _ => new PropertySnapshot(t.Position, null, 0, false)
+            })
+            .ToArray();
+
+        var state = new GameView(
+            1, aliceId, board.Tiles,
+            [
+                new PlayerSnapshot(aliceId, "Alice", "Hat", 500, 1, false, 0, 0, false, [1, 3]),
+                new PlayerSnapshot(bobId, "Bob", "Car", 500, 3, false, 0, 0, false, [])
+            ],
+            props, 31, 12);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, aliceId, bobId, 60)));
+    }
 }
