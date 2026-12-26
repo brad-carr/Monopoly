@@ -26,7 +26,8 @@ public sealed record Card(
     int? TargetPosition = null,
     int Amount = 0,
     int PerHouse = 0,
-    int PerHotel = 0);
+    int PerHotel = 0,
+    DeckType Deck = DeckType.Chance);
 
 public sealed class Deck
 {
@@ -35,7 +36,7 @@ public sealed class Deck
     public Deck(DeckType type, IEnumerable<Card> cards, Random? random = null)
     {
         Type = type;
-        var list = cards.ToList();
+        var list = cards.Select(c => c with { Deck = type }).ToList();
         if (random is not null)
         {
             for (var i = list.Count - 1; i > 0; i--)

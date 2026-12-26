@@ -413,4 +413,68 @@ public class GameLedgerTests
         Assert.False(result.State.GetProperty(3).IsMortgaged);
         Assert.Single(result.Events.OfType<GameEvent.PlayerBankrupt>());
     }
+
+    [Fact]
+    public void TryApply_TransferCard_BankToPlayerAndBack_MovesToRearOfBankPile()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var jailFreeChance = new Card("jail_chance", "Get Out of Jail Free", CardEffect.GetOutOfJailFree, Deck: DeckType.Chance);
+        var otherCard = new Card("other_chance", "Bank pays dividend", CardEffect.Receive, Amount: 50, Deck: DeckType.Chance);
+
+        var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
+        state = state with
+        {
+            Players = state.Players.Select(p =>
+                p.Id.IsBank ? p with { OwnedCards = [jailFreeChance, otherCard] } : p).ToArray()
+        };
+
+        // Transfer from Bank to Alice
+        var toAlice = GameLedger.TryApply(state, new LedgerCommand.TransferCard(PlayerId.Bank, aliceId, jailFreeChance));
+        Assert.True(toAlice.Succeeded);
+        Assert.True(toAlice.State.GetPlayer(aliceId).HoldsGetOutOfJailCard);
+        Assert.Equal([jailFreeChance], toAlice.State.GetPlayer(aliceId).Cards);
+        Assert.Equal([otherCard], toAlice.State.GetPlayer(PlayerId.Bank).Cards);
+
+        // Transfer back from Alice to Bank -> joins rear of Bank's pile
+        var backToBank = GameLedger.TryApply(toAlice.State, new LedgerCommand.TransferCard(aliceId, PlayerId.Bank, jailFreeChance));
+        Assert.True(backToBank.Succeeded);
+        Assert.False(backToBank.State.GetPlayer(aliceId).HoldsGetOutOfJailCard);
+        Assert.Empty(backToBank.State.GetPlayer(aliceId).Cards);
+        Assert.Equal([otherCard, jailFreeChance], backToBank.State.GetPlayer(PlayerId.Bank).Cards);
+    }
+
+    [Fact]
+    public void TryApply_TransferCard_WhenSenderDoesNotHoldCard_Throws()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var jailFreeCard = new Card("jail_chest", "Get Out of Jail Free", CardEffect.GetOutOfJailFree, Deck: DeckType.CommunityChest);
+
+        var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            GameLedger.TryApply(state, new LedgerCommand.TransferCard(aliceId, PlayerId.Bank, jailFreeCard)));
+    }
+
+    [Fact]
+    public void Deck_ReturnToBottom_PlacesReturnedJailFreeCardAtBackOfPile()
+    {
+        var jailFree = new Card("get_out_of_jail_free", "Get Out of Jail Free", CardEffect.GetOutOfJailFree);
+        var card2 = new Card("c2", "Card 2", CardEffect.Receive, Amount: 10);
+        var card3 = new Card("c3", "Card 3", CardEffect.Receive, Amount: 20);
+
+        var deck = new Deck(DeckType.Chance, [jailFree, card2, card3]);
+        var drawn = deck.Draw();
+
+        Assert.Equal(DeckType.Chance, drawn.Deck);
+        Assert.Equal(jailFree.Id, drawn.Id);
+        Assert.Equal(2, deck.Count);
+
+        deck.ReturnToBottom(drawn);
+        Assert.Equal(3, deck.Count);
+        Assert.Equal(card2.Id, deck.Draw().Id);
+        Assert.Equal(card3.Id, deck.Draw().Id);
+        Assert.Equal(jailFree.Id, deck.Draw().Id);
+    }
 }

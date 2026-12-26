@@ -18,7 +18,12 @@ public sealed record PlayerSnapshot(
     int JailTurns,
     int GetOutOfJailFreeCards,
     bool IsBankrupt,
-    IReadOnlyList<int> OwnedPositions);
+    IReadOnlyList<int> OwnedPositions,
+    IReadOnlyList<Card>? OwnedCards = null)
+{
+    public IReadOnlyList<Card> Cards => OwnedCards ?? [];
+    public bool HoldsGetOutOfJailCard => Cards.Any(c => c.Effect == CardEffect.GetOutOfJailFree) || GetOutOfJailFreeCards > 0;
+}
 
 public sealed record PropertySnapshot(
     int Position,
@@ -52,6 +57,8 @@ internal sealed class MutablePlayerState
     public int GetOutOfJailFreeCards { get; set; }
     public bool IsBankrupt { get; set; }
     public List<int> OwnedPositions { get; } = [];
+    public List<Card> OwnedCards { get; } = [];
+    public bool HoldsGetOutOfJailCard => OwnedCards.Any(c => c.Effect == CardEffect.GetOutOfJailFree) || GetOutOfJailFreeCards > 0;
 
     public MutablePlayerState(PlayerId id, string name, string token)
     {
@@ -70,7 +77,8 @@ internal sealed class MutablePlayerState
         JailTurns,
         GetOutOfJailFreeCards,
         IsBankrupt,
-        OwnedPositions.ToArray());
+        OwnedPositions.ToArray(),
+        OwnedCards.ToArray());
 }
 
 internal sealed class MutablePropertyState

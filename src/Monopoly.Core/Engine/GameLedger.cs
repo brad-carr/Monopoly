@@ -10,6 +10,7 @@ public abstract record LedgerCommand
     public sealed record UnmortgageProperty(PlayerId PlayerId, int Position) : LedgerCommand;
     public sealed record SellHouse(PlayerId PlayerId, int Position) : LedgerCommand;
     public sealed record TransferProperty(int Position, PlayerId SellerId, PlayerId BuyerId, int Price) : LedgerCommand;
+    public sealed record TransferCard(PlayerId FromPlayerId, PlayerId ToPlayerId, Card Card) : LedgerCommand;
     public sealed record DeclareBankruptcy(PlayerId DebtorId, PlayerId? CreditorId) : LedgerCommand;
 }
 
@@ -199,6 +200,46 @@ public static class GameLedger
                 };
 
                 return new ApplyResult(state with { Players = players, Properties = props }, events);
+            }
+
+            case LedgerCommand.TransferCard transferCard:
+            {
+                var fromIsImplicitBank = transferCard.FromPlayerId.IsBank && !state.Players.Any(p => p.Id.IsBank);
+                var from = fromIsImplicitBank ? null : state.GetPlayer(transferCard.FromPlayerId);
+                if (from is not null && !from.Cards.Contains(transferCard.Card))
+                {
+                    throw new InvalidOperationException($"Player {from.Name} does not hold card '{transferCard.Card.Id}' ({transferCard.Card.Deck}).");
+                }
+
+                var players = from is not null
+                    ? UpdatePlayer(state.Players, transferCard.FromPlayerId, p =>
+                    {
+                        var remaining = p.Cards.ToList();
+                        remaining.Remove(transferCard.Card);
+                        return p with
+                        {
+                            OwnedCards = remaining,
+                            GetOutOfJailFreeCards = remaining.Count(c => c.Effect == CardEffect.GetOutOfJailFree)
+                        };
+                    })
+                    : state.Players;
+
+                var toIsImplicitBank = transferCard.ToPlayerId.IsBank && !players.Any(p => p.Id.IsBank);
+                if (!toIsImplicitBank)
+                {
+                    // Appends to the rear of the recipient's (or Bank's) card pile.
+                    players = UpdatePlayer(players, transferCard.ToPlayerId, p =>
+                    {
+                        var updated = p.Cards.Append(transferCard.Card).ToArray();
+                        return p with
+                        {
+                            OwnedCards = updated,
+                            GetOutOfJailFreeCards = updated.Count(c => c.Effect == CardEffect.GetOutOfJailFree)
+                        };
+                    });
+                }
+
+                return new ApplyResult(state with { Players = players }, []);
             }
 
             case LedgerCommand.DeclareBankruptcy bankrupt:

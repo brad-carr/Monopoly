@@ -147,7 +147,7 @@ public sealed class GameEngine
     private async Task<bool> HandleJailTurnAsync(MutablePlayerState player, CancellationToken ct)
     {
         var actions = new List<GameAction> { new GameAction.RollForJailDouble() };
-        if (player.GetOutOfJailFreeCards > 0)
+        if (player.HoldsGetOutOfJailCard)
         {
             actions.Add(new GameAction.UseGetOutOfJailFreeCard());
         }
@@ -159,8 +159,17 @@ public sealed class GameEngine
         var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), actions, ct);
         switch (choice)
         {
-            case GameAction.UseGetOutOfJailFreeCard when player.GetOutOfJailFreeCards > 0:
-                player.GetOutOfJailFreeCards--;
+            case GameAction.UseGetOutOfJailFreeCard when player.HoldsGetOutOfJailCard:
+                var jailCard = player.OwnedCards.FirstOrDefault(c => c.Effect == CardEffect.GetOutOfJailFree);
+                if (jailCard is not null)
+                {
+                    SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCard(player.Id, PlayerId.Bank, jailCard)).State);
+                    (jailCard.Deck == DeckType.Chance ? _chanceDeck : _communityChestDeck).ReturnToBottom(jailCard);
+                }
+                else
+                {
+                    player.GetOutOfJailFreeCards--;
+                }
                 player.InJail = false;
                 player.JailTurns = 0;
                 await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Used Get Out of Jail Free card"), CreateView(), ct);
@@ -365,7 +374,8 @@ public sealed class GameEngine
                 break;
 
             case CardEffect.GetOutOfJailFree:
-                player.GetOutOfJailFreeCards++;
+                player.OwnedCards.Add(card);
+                player.GetOutOfJailFreeCards = player.OwnedCards.Count(c => c.Effect == CardEffect.GetOutOfJailFree);
                 break;
 
             case CardEffect.Receive:
@@ -705,6 +715,11 @@ public sealed class GameEngine
             p.InJail = snap.InJail;
             p.JailTurns = snap.JailTurns;
             p.GetOutOfJailFreeCards = snap.GetOutOfJailFreeCards;
+            if (snap.OwnedCards is not null)
+            {
+                p.OwnedCards.Clear();
+                p.OwnedCards.AddRange(snap.OwnedCards);
+            }
             p.IsBankrupt = snap.IsBankrupt;
             p.OwnedPositions.Clear();
             p.OwnedPositions.AddRange(snap.OwnedPositions);
