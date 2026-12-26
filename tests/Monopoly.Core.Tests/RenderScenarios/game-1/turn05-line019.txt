@@ -2,33 +2,33 @@
 │ FREE PRK │  Strand  │  Chance  │ Fleet St │Trafalgar │Fenchurch │Leicester │ Coventry │ Water Wk │Piccadlly │ GO JAIL! │
 │          │          │    ?     │          │          │    🚆    │          │          │    💧    │          │          │
 ├──────────┼──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┼──────────┤
-│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 1                                                                 │Regent St │
+│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 5                                                                 │Regent St │
 │          │ ────────────────────────────────────────────────────────                                         │          │
 ├──────────┤ ╭───────╮  ╭───────╮                                                                             ├──────────┤
-│ Marlboro │ │ ●     │  │ ●     │  Brad rolled 3 + 3 = 6  DOUBLE!                                             │Oxford St │
-│          │ │   ●   │  │   ●   │                                                                             │          │
-├──────────┤ │     ● │  │     ● │                                                                             ├──────────┤
+│ Marlboro │ │ ●   ● │  │ ●   ● │  Diana rolled 6 + 4 = 10                                                    │Oxford St │
+│          │ │ ●   ● │  │       │                                                                             │          │
+├──────────┤ │ ●   ● │  │ ●   ● │                                                                             ├──────────┤
 │Community │ ╰───────╯  ╰───────╯                                                                             │Community │
 │    📦    │                                                                                                  │    📦    │
 ├──────────┤    Player       Cash Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB                                ├──────────┤
-│  Bow St  │ 1  Brad       £ 1500 @ 6 ◄   ·    ·    ·    ·    ·    ·    ·    ·                                │ Bond St  │
-│          │ 2  Alice      £ 1500 @ 0     ·    ·    ·    ·    ·    ·    ·    ·                                │          │
-├──────────┤ 3  Charlie    £ 1500 @ 0     ·    ·    ·    ·    ·    ·    ·    ·                                ├──────────┤
-│Marylebne │ 4  Diana      £ 1500 @ 0     ·    ·    ·    ·    ·    ·    ·    ·                                │ Lpool St │
-│    🚆    │    Bank       £14580         2    3    3    3    3    3    3    2                                │    🚆    │
+│  Bow St  │ 1  Brad       £ 1500 J(t0)   ·    ·    ·    ·    ·    ·    ·    ·                                │ Bond St  │
+│          │ 2  Alice      £ 1500 @ 7     ·    ·    ·    ·    ·    ·    ·    ·                                │          │
+├──────────┤ 3  Charlie    £ 1400 @ 6     ·    1    ·    ·    ·    ·    ·    ·                                ├──────────┤
+│Marylebne │ 4  Diana      £ 1500 @10     ·    ·    ·    ·    ·    ·    ·    ·                                │ Lpool St │
+│    🚆    │    Bank       £14680         2    2    3    3    3    3    3    2                                │    🚆    │
 ├──────────┤                                                                                                  ├──────────┤
 │ Northmbr │ Recent events:                                                                                   │  Chance  │
-│          │   • Started: Brad, Alice, Charlie, Diana                                                         │    ?     │
-├──────────┤   • Brad rolled 3+3 (double)                                                                     ├──────────┤
-│Whitehall │   • Brad -> The Angel Islington                                                                  │Park Lane │
-│          │                                                                                                  │          │
-├──────────┤                                                                                                  ├──────────┤
-│ Electric │                                                                                                  │Super Tax │
-│    ⚡    │                                                                                                  │   £100   │
-├──────────┤                                                                                                  ├──────────┤
+│          │   • Alice rolled 1+6                                                                             │    ?     │
+├──────────┤   • Alice -> Chance                                                                              ├──────────┤
+│Whitehall │   • Alice Chance: Get Out of Jail Free. This card may be kept until needed or s...               │Park Lane │
+│          │   • Charlie rolled 2+4                                                                           │          │
+├──────────┤   • Charlie -> The Angel Islington                                                               ├──────────┤
+│ Electric │   • Charlie bought The Angel Islington (£100)                                                    │Super Tax │
+│    ⚡    │   • Diana rolled 6+4                                                                             │   £100   │
+├──────────┤   • Diana -> Jail / Just Visiting                                                                ├──────────┤
 │Pall Mall │                                                                                                  │ Mayfair  │
 │          │                                                                                                  │          │
 ├──────────┼──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┼──────────┤
 │ JAIL/Vis │ Pentnvl  │Euston Rd │  Chance  │Angel Isl │ Kings X  │ Inc Tax  │Whitechpl │Community │ Old Kent │ GO +£200 │
-│          │          │          │    ?     │1         │    🚆    │   £200   │          │    📦    │          │234       │
+│14        │          │          │2   ?     │3        3│    🚆    │   £200   │          │    📦    │          │          │
 └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘

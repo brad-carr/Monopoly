@@ -22,9 +22,17 @@ public class BoardConsoleRendererTests
 
     public static IEnumerable<object[]> Game1Checkpoints =>
     [
-        ["game-1", "turn01-line004.txt", 4],
-        ["game-1", "turn101-line606.txt", 606],
-        ["game-1", "turn386-line2320.txt", 2320],
+        ["game-1", "turn05-line019.txt", 19],
+        ["game-1", "turn13-line057.txt", 57],
+        ["game-1", "turn17-line075.txt", 75],
+        ["game-1", "turn21-line096.txt", 96],
+        ["game-1", "turn25-line131.txt", 131],
+        ["game-1", "turn57-line303.txt", 303],
+        ["game-1", "turn61-line340.txt", 340],
+        ["game-1", "turn280-line1586.txt", 1586],
+        ["game-1", "turn294-line1726.txt", 1726],
+        ["game-1", "turn298-line1752.txt", 1752],
+        ["game-1", "turn299-line1787.txt", 1787],
     ];
 
     [Theory]
@@ -387,9 +395,11 @@ public class BoardConsoleRendererTests
                         break;
 
                     case nameof(GameEvent.GameEnded):
-                        currentId = ReadId(d, "WinnerId");
-                        gameEvent = new GameEvent.GameEnded(currentId, d.GetProperty("TotalTurns").GetInt32());
+                    {
+                        var winnerId = ReadId(d, "WinnerId");
+                        gameEvent = new GameEvent.GameEnded(winnerId, d.GetProperty("TotalTurns").GetInt32());
                         break;
+                    }
 
                     default:
                         throw new NotSupportedException($"Unhandled event type in replay: '{entry.Type}' (turn {entry.Turn}).");
@@ -411,8 +421,11 @@ public class BoardConsoleRendererTests
 
         var rawOutput = sw.ToString();
         var lastFrameStart = rawOutput.LastIndexOf("\x1b[H", StringComparison.Ordinal);
-        return StripAnsi(lastFrameStart >= 0 ? rawOutput[(lastFrameStart + 3)..] : rawOutput)
-            .Replace("\r\n", "\n")
-            .TrimEnd('\n');
+        var frame = StripAnsi(lastFrameStart >= 0 ? rawOutput[(lastFrameStart + 3)..] : rawOutput)
+            .Replace("\r\n", "\n");
+        var historyStart = frame.IndexOf("\n\n=== Move History ===", StringComparison.Ordinal);
+        if (historyStart >= 0)
+            frame = frame[..historyStart];
+        return frame.TrimEnd('\n');
     }
 }
