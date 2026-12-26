@@ -206,4 +206,49 @@ public class SmartBotTests
         var newGameView = lateView with { TurnNumber = 1 };
         Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(newGameView, actions));
     }
+
+    [Fact]
+    public async Task TryBuildMonopolyTrade_DoesNotOfferSweetenerFromColorGroupWithBuildings()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var bobId = PlayerId.New();
+
+        // Alice owns Brown (1, 3) with 1 house on Whitechapel (3) and 0 on Old Kent (1),
+        // plus Strand (21) and Fleet St (23) wanting Trafalgar Sq (24) from Bob.
+        // Bob owns Euston Rd (8), Old Kent Rd (1) would complete nothing for Bob, so give Bob Light Blue (6, 8)
+        // and Alice owns Brown (1, 3) with house on 3, while Bob owns 24 (target).
+        // Make Alice's candidate sweetener 1 (Old Kent) have EvaluateStrategicFactor(bob, 1) > 1.0 by giving Bob nothing? No:
+        // Give Bob position 1's sibling? Instead use Light Blue (6, 8, 9): Alice owns 6 (0 houses), 8 (1 house), 9 (0 houses).
+        // For opponent strategic factor > 1.0, use `me.OwnedPositions` containing 1 (0 houses) and 3 (1 house) and give Bob none -> 1.0?
+        // Actually in SmartBot, EvaluateStrategicFactor returns > 1.0 when opponent owns >= 1 of the group OR for a station/utility.
+        // So give Alice 6, 8, 9 (house on 8), and give Bob 24 (target) + wait: if Alice owns 6,8,9 Bob owns 0 of LB.
+        // Easiest: give Alice 6 (0 houses), 8 (1 house); Bob owns 9 (Light Blue) and 24 (Red).
+        // Then EvaluateStrategicFactor(bob, tile 6) > 1.0, and tile 6 has Houses == 0 while sibling 8 has Houses == 1!
+        var alice = new PlayerSnapshot(aliceId, "Alice", "Hat", 1000, 0, false, 0, 0, false, [6, 8, 21, 23]);
+        var bob = new PlayerSnapshot(bobId, "Bob", "Car", 1000, 0, false, 0, 0, false, [9, 24]);
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => t.Position switch
+            {
+                6 => new PropertySnapshot(t.Position, aliceId, 0, false),
+                8 => new PropertySnapshot(t.Position, aliceId, 1, false),
+                21 => new PropertySnapshot(t.Position, aliceId, 0, false),
+                23 => new PropertySnapshot(t.Position, aliceId, 0, false),
+                9 => new PropertySnapshot(t.Position, bobId, 0, false),
+                24 => new PropertySnapshot(t.Position, bobId, 0, false),
+                _ => new PropertySnapshot(t.Position, null, 0, false)
+            })
+            .ToArray();
+
+        var view = new GameView(20, aliceId, board.Tiles, [alice, bob], props, 31, 12);
+        var bot = new SmartBot("Alice", "Hat", new SmartBotWeights { MinCashReserve = 100 });
+        var actions = new GameAction[] { new GameAction.EndTurnManagement() };
+
+        // Attempt 1 (70%, no sweetener), Attempt 2 (85%, sweetener eligible)
+        await bot.ChooseActionAsync(view, actions);
+        var second = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+
+        Assert.DoesNotContain(6, second.OfferedPositions);
+    }
 }
