@@ -2,8 +2,10 @@ namespace Monopoly.Core.Model;
 
 public readonly record struct PlayerId(Guid Value)
 {
+    public static readonly PlayerId Bank = new(Guid.Empty);
     public static PlayerId New() => new(Guid.NewGuid());
-    public override string ToString() => Value.ToString("N")[..8];
+    public bool IsBank => Value == Guid.Empty;
+    public override string ToString() => IsBank ? "BANK" : Value.ToString("N")[..8];
 }
 
 public sealed record PlayerSnapshot(

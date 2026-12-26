@@ -646,52 +646,76 @@ public sealed class GameEngine
 
             case GameAction.SellHouse s when CanSellHouse(player, s.Position):
             {
-                var tile = _board.GetTile(s.Position);
-                var prop = _properties[s.Position];
-                var refund = tile.HouseCost / 2;
-                if (prop.Houses == 5)
-                {
-                    _availableHotels++;
-                    _availableHouses = Math.Max(0, _availableHouses - 4);
-                }
-                else
-                {
-                    _availableHouses++;
-                }
-                prop.Houses--;
-                player.Cash += refund;
-                await _renderer.OnEventAsync(new GameEvent.HouseSold(player.Id, tile.Position, tile.Name, prop.Houses, refund), CreateView(), ct);
+                var result = GameLedger.TryApply(CreateView(), new LedgerCommand.SellHouse(player.Id, s.Position));
+                SyncFromView(result.State);
+                foreach (var ev in result.Events)
+                    await _renderer.OnEventAsync(ev, CreateView(), ct);
                 break;
             }
 
             case GameAction.MortgageProperty m when CanMortgage(player, m.Position):
             {
-                var tile = _board.GetTile(m.Position);
-                var prop = _properties[m.Position];
-                prop.IsMortgaged = true;
-                player.Cash += tile.MortgageValue;
-                await _renderer.OnEventAsync(new GameEvent.PropertyMortgaged(player.Id, tile.Position, tile.Name, tile.MortgageValue), CreateView(), ct);
+                var result = GameLedger.TryApply(CreateView(), new LedgerCommand.MortgageProperty(player.Id, m.Position));
+                SyncFromView(result.State);
+                foreach (var ev in result.Events)
+                    await _renderer.OnEventAsync(ev, CreateView(), ct);
                 break;
             }
 
             case GameAction.UnmortgageProperty u when CanUnmortgage(player, u.Position):
             {
-                var tile = _board.GetTile(u.Position);
-                var prop = _properties[u.Position];
-                var cost = UnmortgageCost(tile);
-                player.Cash -= cost;
-                prop.IsMortgaged = false;
-                await _renderer.OnEventAsync(new GameEvent.PropertyUnmortgaged(player.Id, tile.Position, tile.Name, cost), CreateView(), ct);
+                var result = GameLedger.TryApply(CreateView(), new LedgerCommand.UnmortgageProperty(player.Id, u.Position));
+                if (result.Succeeded)
+                {
+                    SyncFromView(result.State);
+                    foreach (var ev in result.Events)
+                        await _renderer.OnEventAsync(ev, CreateView(), ct);
+                }
                 break;
             }
         }
     }
 
+    private void SyncFromView(GameView state)
+    {
+        _availableHouses = state.AvailableHouses;
+        _availableHotels = state.AvailableHotels;
+        _freeParkingPot = state.FreeParkingPot;
+
+        foreach (var snap in state.Players)
+        {
+            var p = _players.First(x => x.Id == snap.Id);
+            p.Cash = snap.Cash;
+            p.Position = snap.Position;
+            p.InJail = snap.InJail;
+            p.JailTurns = snap.JailTurns;
+            p.GetOutOfJailFreeCards = snap.GetOutOfJailFreeCards;
+            p.IsBankrupt = snap.IsBankrupt;
+            p.OwnedPositions.Clear();
+            p.OwnedPositions.AddRange(snap.OwnedPositions);
+        }
+
+        foreach (var propSnap in state.Properties)
+        {
+            var prop = _properties[propSnap.Position];
+            prop.OwnerId = propSnap.OwnerId;
+            prop.Houses = propSnap.Houses;
+            prop.IsMortgaged = propSnap.IsMortgaged;
+        }
+    }
+
     private async Task ChargePlayerAsync(MutablePlayerState player, int amount, MutablePlayerState? creditor, CancellationToken ct)
     {
-        // Give the player a chance to sell houses or mortgage properties before going bankrupt
-        while (player.Cash < amount)
+        // Mediator loop: attempt TransferCash on the ledger; if Shortfall > 0, let the player raise funds
+        while (true)
         {
+            var attempt = GameLedger.TryApply(CreateView(), new LedgerCommand.TransferCash(player.Id, creditor?.Id, amount));
+            if (attempt.Succeeded)
+            {
+                SyncFromView(attempt.State);
+                return;
+            }
+
             var liquidationActions = new List<GameAction>();
             foreach (var pos in player.OwnedPositions.OrderBy(p => p))
             {
@@ -712,38 +736,9 @@ public sealed class GameEngine
             await ApplyManagementActionAsync(player, choice, ct);
         }
 
-        if (player.Cash >= amount)
-        {
-            player.Cash -= amount;
-            if (creditor is not null)
-            {
-                creditor.Cash += amount;
-            }
-            return;
-        }
-
-        if (creditor is not null)
-        {
-            creditor.Cash += Math.Max(0, player.Cash);
-            foreach (var pos in player.OwnedPositions)
-            {
-                _properties[pos].OwnerId = creditor.Id;
-                creditor.OwnedPositions.Add(pos);
-            }
-        }
-        else
-        {
-            foreach (var pos in player.OwnedPositions)
-            {
-                _properties[pos].OwnerId = null;
-                _properties[pos].Houses = 0;
-                _properties[pos].IsMortgaged = false;
-            }
-        }
-
-        player.OwnedPositions.Clear();
-        player.Cash = 0;
-        player.IsBankrupt = true;
-        await _renderer.OnEventAsync(new GameEvent.PlayerBankrupt(player.Id, creditor?.Id), CreateView(), ct);
+        var bankruptResult = GameLedger.TryApply(CreateView(), new LedgerCommand.DeclareBankruptcy(player.Id, creditor?.Id));
+        SyncFromView(bankruptResult.State);
+        foreach (var ev in bankruptResult.Events)
+            await _renderer.OnEventAsync(ev, CreateView(), ct);
     }
 }

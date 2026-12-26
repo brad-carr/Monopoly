@@ -115,21 +115,23 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
         // Middle rows: left col 19..11, right col 31..39
         var centerLines = BuildCenterLines(view);
+        var centerIdx = 0;
         for (var row = 0; row < 9; row++)
         {
             var leftPos = 19 - row;
             var rightPos = 31 + row;
             var centerWidth = (CellWidth * 9) + 8;
 
-            var line1 = centerRowText(row * 2, centerLines, centerWidth);
-            var line2 = centerRowText(row * 2 + 1, centerLines, centerWidth);
+            var line1 = centerRowText(centerIdx++, centerLines, centerWidth);
+            var line2 = centerRowText(centerIdx++, centerLines, centerWidth);
 
             sb.AppendLine($"│{FormatTileCell(view.Tiles[leftPos], leftPos, playersByPos)}│{line1}│{FormatTileCell(view.Tiles[rightPos], rightPos, playersByPos)}│");
             sb.AppendLine($"│{FormatOwnerCell(leftPos, view)}│{line2}│{FormatOwnerCell(rightPos, view)}│");
 
             if (row < 8)
             {
-                sb.AppendLine($"├{new string('─', CellWidth)}┤{new string(' ', centerWidth)}├{new string('─', CellWidth)}┤");
+                var divLine = centerRowText(centerIdx++, centerLines, centerWidth);
+                sb.AppendLine($"├{new string('─', CellWidth)}┤{divLine}├{new string('─', CellWidth)}┤");
             }
         }
 
@@ -143,6 +145,21 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         Console.Write(sb.ToString());
     }
 
+    private static int VisibleLength(string text)
+    {
+        var len = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\x1b' && i + 1 < text.Length && text[i + 1] == '[')
+            {
+                while (i < text.Length && text[i] != 'm') i++;
+                continue;
+            }
+            len++;
+        }
+        return len;
+    }
+
     private string centerRowText(int index, List<string> lines, int width)
     {
         if (index >= lines.Count)
@@ -151,7 +168,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         }
 
         var text = lines[index];
-        var pad = Math.Max(0, width - text.Length);
+        var pad = Math.Max(0, width - VisibleLength(text));
         return $" {text}{new string(' ', Math.Max(0, pad - 1))}";
     }
 
@@ -165,10 +182,13 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
         if (_lastRoll is var (d1, d2, isDouble, roller))
         {
-            var dieFaces = new[] { "", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅" };
-            var f1 = d1 is >= 1 and <= 6 ? dieFaces[d1] : d1.ToString();
-            var f2 = d2 is >= 1 and <= 6 ? dieFaces[d2] : d2.ToString();
-            lines.Add($"Last roll: {roller}  {f1} {f2}  ({d1 + d2}){(isDouble ? "  DOUBLE!" : "")}");
+            var (a1, a2, a3) = PipDieRows(d1);
+            var (b1, b2, b3) = PipDieRows(d2);
+            lines.Add("╭───────╮  ╭───────╮");
+            lines.Add($"│ {a1} │  │ {b1} │  {roller} rolled {d1} + {d2} = {d1 + d2}{(isDouble ? "  DOUBLE!" : "")}");
+            lines.Add($"│ {a2} │  │ {b2} │");
+            lines.Add($"│ {a3} │  │ {b3} │");
+            lines.Add("╰───────╯  ╰───────╯");
         }
 
         lines.Add("");
@@ -208,6 +228,17 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
     private static string RenderOwnerRow(int[] positions, GameView view) =>
         $"│{string.Join('│', positions.Select(pos => FormatOwnerCell(pos, view)))}│";
+
+    private static (string Top, string Mid, string Bot) PipDieRows(int value) => value switch
+    {
+        1 => ("     ", "  ●  ", "     "),
+        2 => ("●    ", "     ", "    ●"),
+        3 => ("●    ", "  ●  ", "    ●"),
+        4 => ("●   ●", "     ", "●   ●"),
+        5 => ("●   ●", "  ●  ", "●   ●"),
+        6 => ("●   ●", "●   ●", "●   ●"),
+        _ => ("     ", $"  {value}  ", "     ")
+    };
 
     private static string BuildPortfolioSummary(PlayerSnapshot player, GameView view)
     {
