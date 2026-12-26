@@ -165,7 +165,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         List<PlayerSnapshot> targets,
         GameView view)
     {
-        Console.WriteLine("\n--- Propose Trade ---");
+        Console.WriteLine("\n--- Propose Trade (Esc to cancel) ---");
         Console.WriteLine("  [0] Cancel");
         var byNumber = new Dictionary<int, PlayerSnapshot>();
         var allPlayers = view.Players.ToList();
@@ -180,32 +180,62 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         PlayerSnapshot? target = null;
         while (target is null)
         {
-            Console.Write($"Choose (0 to cancel, or {allowedKeys}): ");
-            var input = Console.ReadLine()?.Trim();
-            if (int.TryParse(input, out var num))
+            Console.Write($"Choose (0/Esc to cancel, or {allowedKeys}): ");
+            var input = ReadLineOrEscape();
+            if (input is null)
+            {
+                Console.WriteLine("Trade cancelled.");
+                return null;
+            }
+            if (int.TryParse(input.Trim(), out var num))
             {
                 if (num == 0)
                 {
+                    Console.WriteLine("Trade cancelled.");
                     return null;
                 }
                 byNumber.TryGetValue(num, out target);
             }
             if (target is null)
             {
-                Console.WriteLine($"Please enter 0 or one of: {allowedKeys}.");
+                Console.WriteLine($"Please enter 0, Esc, or one of: {allowedKeys}.");
             }
         }
+
         var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
         var theirTradeable = target.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
 
         var offeredProps = PickProperties("Your property to offer", myTradeable, view);
+        if (offeredProps is null)
+        {
+            Console.WriteLine("Trade cancelled.");
+            return null;
+        }
+
         var requestedProps = PickProperties($"{target.Name}'s property to request", theirTradeable, view);
+        if (requestedProps is null)
+        {
+            Console.WriteLine("Trade cancelled.");
+            return null;
+        }
 
-        Console.Write($"Cash to offer (0-{me.Cash}): ");
-        var offeredCash = int.TryParse(Console.ReadLine()?.Trim(), out var oc) ? Math.Clamp(oc, 0, me.Cash) : 0;
+        Console.Write($"Cash to offer (0-{me.Cash}, or Esc to cancel): ");
+        var ocInput = ReadLineOrEscape();
+        if (ocInput is null || ocInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("Trade cancelled.");
+            return null;
+        }
+        var offeredCash = int.TryParse(ocInput.Trim(), out var oc) ? Math.Clamp(oc, 0, me.Cash) : 0;
 
-        Console.Write($"Cash to request (0-{target.Cash}): ");
-        var requestedCash = int.TryParse(Console.ReadLine()?.Trim(), out var rc) ? Math.Clamp(rc, 0, target.Cash) : 0;
+        Console.Write($"Cash to request (0-{target.Cash}, or Esc to cancel): ");
+        var rcInput = ReadLineOrEscape();
+        if (rcInput is null || rcInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("Trade cancelled.");
+            return null;
+        }
+        var requestedCash = int.TryParse(rcInput.Trim(), out var rc) ? Math.Clamp(rc, 0, target.Cash) : 0;
 
         if (offeredProps.Count == 0 && requestedProps.Count == 0 && offeredCash == 0 && requestedCash == 0)
         {
@@ -213,10 +243,29 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             return null;
         }
 
+        Console.WriteLine("\nConfirm trade proposal:");
+        Console.WriteLine($"  You offer:   {FormatItems(offeredCash, offeredProps, view)}");
+        Console.WriteLine($"  You request: {FormatItems(requestedCash, requestedProps, view)}");
+        Console.Write("  [1] Send trade  [0/Esc] Cancel: ");
+        var confirm = ReadLineOrEscape();
+        if (confirm is null || confirm.Trim() != "1")
+        {
+            Console.WriteLine("Trade cancelled.");
+            return null;
+        }
+
         return new GameAction.ProposeTrade(target.Id, offeredCash, requestedCash, offeredProps, requestedProps);
     }
 
-    private static List<int> PickProperties(string prompt, List<int> positions, GameView view)
+    private static string FormatItems(int cash, List<int> positions, GameView view)
+    {
+        var items = new List<string>();
+        if (cash > 0) items.Add($"£{cash}");
+        items.AddRange(positions.Select(p => view.Tiles[p].Name));
+        return items.Count > 0 ? string.Join(", ", items) : "nothing";
+    }
+
+    private static List<int>? PickProperties(string prompt, List<int> positions, GameView view)
     {
         var chosen = new List<int>();
         if (positions.Count == 0)
@@ -224,14 +273,20 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             return chosen;
         }
 
-        Console.WriteLine($"\n{prompt} (comma-separated numbers, or Enter for none):");
+        Console.WriteLine($"\n{prompt} (comma-separated numbers, Enter for none, 0/Esc to cancel):");
         for (var i = 0; i < positions.Count; i++)
         {
             var tile = view.Tiles[positions[i]];
             Console.WriteLine($"  [{i + 1}] {tile.Name} (£{tile.Price})");
         }
 
-        var input = Console.ReadLine()?.Trim();
+        var input = ReadLineOrEscape();
+        if (input is null || input.Trim() == "0")
+        {
+            return null;
+        }
+
+        input = input.Trim();
         if (string.IsNullOrEmpty(input))
         {
             return chosen;
@@ -250,6 +305,43 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }
 
         return chosen;
+    }
+
+    private static string? ReadLineOrEscape()
+    {
+        if (Console.IsInputRedirected)
+        {
+            return Console.ReadLine();
+        }
+
+        var buffer = new System.Text.StringBuilder();
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Escape)
+            {
+                Console.WriteLine();
+                return null;
+            }
+            if (key.Key == ConsoleKey.Enter)
+            {
+                Console.WriteLine();
+                return buffer.ToString();
+            }
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (buffer.Length > 0)
+                {
+                    buffer.Length--;
+                    Console.Write("\b \b");
+                }
+            }
+            else if (!char.IsControl(key.KeyChar))
+            {
+                buffer.Append(key.KeyChar);
+                Console.Write(key.KeyChar);
+            }
+        }
     }
 
     private static int ReadChoice(int min, int max)
