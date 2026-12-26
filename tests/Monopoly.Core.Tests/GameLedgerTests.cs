@@ -693,4 +693,23 @@ public class GameLedgerTests
         Assert.Empty(toBank.State.GetPlayer(aliceId).Cards);
         Assert.Contains(jailFree, toBank.State.GetPlayer(PlayerId.Bank).Cards);
     }
+
+    [Fact]
+    public void TryApply_DeclareBankruptcy_ToExplicitBank_ConservesCashAndPropertyOwnership()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+
+        var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 160)).State;
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).State;
+        var totalBefore = GameLedger.TotalCash(state);
+
+        var result = GameLedger.TryApply(state, new LedgerCommand.DeclareBankruptcy(aliceId, null));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(totalBefore, GameLedger.TotalCash(result.State));
+        Assert.Equal(PlayerId.Bank, result.State.GetProperty(1).OwnerId);
+        Assert.Contains(1, result.State.GetPlayer(PlayerId.Bank).OwnedPositions);
+    }
 }

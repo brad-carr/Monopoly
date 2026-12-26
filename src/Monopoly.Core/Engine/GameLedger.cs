@@ -331,6 +331,9 @@ public static class GameLedger
                 }
                 else
                 {
+                    var bankIdx = players.FindIndex(p => p.Id.IsBank);
+                    PlayerId? returnedOwnerId = bankIdx >= 0 ? PlayerId.Bank : null;
+                    var returnedPositions = new List<int>();
                     for (var i = 0; i < props.Count; i++)
                     {
                         if (props[i].OwnerId == debtor.Id)
@@ -339,23 +342,22 @@ public static class GameLedger
                                 availableHotels++;
                             else
                                 availableHouses += props[i].Houses;
-                            props[i] = props[i] with { OwnerId = null, Houses = 0, IsMortgaged = false };
+                            props[i] = props[i] with { OwnerId = returnedOwnerId, Houses = 0, IsMortgaged = false };
+                            returnedPositions.Add(props[i].Position);
                         }
                     }
 
-                    if (debtor.Cards.Count > 0)
+                    if (bankIdx >= 0)
                     {
-                        var bankIdx = players.FindIndex(p => p.Id.IsBank);
-                        if (bankIdx >= 0)
+                        var bank = players[bankIdx];
+                        var returnedCards = bank.Cards.Concat(debtor.Cards).ToArray();
+                        players[bankIdx] = bank with
                         {
-                            var bank = players[bankIdx];
-                            var returnedCards = bank.Cards.Concat(debtor.Cards).ToArray();
-                            players[bankIdx] = bank with
-                            {
-                                OwnedCards = returnedCards,
-                                GetOutOfJailFreeCards = returnedCards.Count(c => c.Effect == CardEffect.GetOutOfJailFree)
-                            };
-                        }
+                            Cash = bank.Cash + Math.Max(0, debtor.Cash),
+                            OwnedPositions = bank.OwnedPositions.Concat(returnedPositions).Distinct().ToArray(),
+                            OwnedCards = returnedCards,
+                            GetOutOfJailFreeCards = returnedCards.Count(c => c.Effect == CardEffect.GetOutOfJailFree)
+                        };
                     }
                 }
 
