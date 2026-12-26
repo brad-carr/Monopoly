@@ -107,12 +107,10 @@ public class GameEngineTests
 
         // Give Alice Old Kent Road (1) and Whitechapel Road (3), build 1 house on Whitechapel Road (3)
         var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        var syncMethod = typeof(GameEngine).GetMethod("SyncFromView", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
         var custodian = (Custodian)custodianField.GetValue(engine)!;
         Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
         Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(3, PlayerId.Bank, aliceId, 60)).Succeeded);
         Assert.True(custodian.TryApply(new LedgerCommand.BuildHouse(aliceId, 3)).Succeeded);
-        syncMethod.Invoke(engine, [custodian.Current]);
 
         var aliceCashBefore = engine.CreateView().GetPlayer(aliceId).Cash;
         var bobCashBefore = engine.CreateView().GetPlayer(bobId).Cash;
