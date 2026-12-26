@@ -664,4 +664,33 @@ public class GameLedgerTests
         Assert.Throws<InvalidOperationException>(() =>
             GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, aliceId, bobId, 60)));
     }
+
+    [Fact]
+    public void TryApply_DeclareBankruptcy_TransfersHeldCardsToCreditorOrBank()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+        var bobId = PlayerId.New();
+        var jailFree = new Card("get_out_of_jail_free", "Get Out of Jail Free", CardEffect.GetOutOfJailFree, Deck: DeckType.Chance);
+
+        var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat"), (bobId, "Bob", "Car")]);
+        var bankWithCard = state with
+        {
+            Players = state.Players.Select(p =>
+                p.Id == aliceId ? p with { OwnedCards = [jailFree], GetOutOfJailFreeCards = 1 } : p).ToArray()
+        };
+
+        // Bankruptcy to creditor Bob -> Bob receives the card
+        var toBob = GameLedger.TryApply(bankWithCard, new LedgerCommand.DeclareBankruptcy(aliceId, bobId));
+        Assert.True(toBob.Succeeded);
+        Assert.Empty(toBob.State.GetPlayer(aliceId).Cards);
+        Assert.Equal([jailFree], toBob.State.GetPlayer(bobId).Cards);
+        Assert.Equal(1, toBob.State.GetPlayer(bobId).GetOutOfJailFreeCards);
+
+        // Bankruptcy to Bank (null creditor) -> Bank receives the card back
+        var toBank = GameLedger.TryApply(bankWithCard, new LedgerCommand.DeclareBankruptcy(aliceId, null));
+        Assert.True(toBank.Succeeded);
+        Assert.Empty(toBank.State.GetPlayer(aliceId).Cards);
+        Assert.Contains(jailFree, toBank.State.GetPlayer(PlayerId.Bank).Cards);
+    }
 }

@@ -312,10 +312,13 @@ public static class GameLedger
                     var creditorIdx = players.FindIndex(p => p.Id == creditorId);
                     var creditor = players[creditorIdx];
                     var newOwned = creditor.OwnedPositions.Concat(debtor.OwnedPositions).Distinct().ToArray();
+                    var newCards = creditor.Cards.Concat(debtor.Cards).ToArray();
                     players[creditorIdx] = creditor with
                     {
                         Cash = creditor.Cash + Math.Max(0, debtor.Cash),
-                        OwnedPositions = newOwned
+                        OwnedPositions = newOwned,
+                        OwnedCards = newCards,
+                        GetOutOfJailFreeCards = newCards.Count(c => c.Effect == CardEffect.GetOutOfJailFree)
                     };
 
                     for (var i = 0; i < props.Count; i++)
@@ -337,6 +340,21 @@ public static class GameLedger
                             else
                                 availableHouses += props[i].Houses;
                             props[i] = props[i] with { OwnerId = null, Houses = 0, IsMortgaged = false };
+                        }
+                    }
+
+                    if (debtor.Cards.Count > 0)
+                    {
+                        var bankIdx = players.FindIndex(p => p.Id.IsBank);
+                        if (bankIdx >= 0)
+                        {
+                            var bank = players[bankIdx];
+                            var returnedCards = bank.Cards.Concat(debtor.Cards).ToArray();
+                            players[bankIdx] = bank with
+                            {
+                                OwnedCards = returnedCards,
+                                GetOutOfJailFreeCards = returnedCards.Count(c => c.Effect == CardEffect.GetOutOfJailFree)
+                            };
                         }
                     }
                 }
