@@ -15,7 +15,7 @@ public abstract record LedgerCommand
     public sealed record DeclareBankruptcy(PlayerId DebtorId, PlayerId? CreditorId) : LedgerCommand;
 }
 
-public sealed record ApplyResult(
+internal sealed record ApplyResult(
     GameView State,
     IReadOnlyList<GameEvent> Events,
     int Shortfall = 0)
@@ -35,7 +35,7 @@ public static class GameLedger
     /// Creates an initial ledger state where the Bank holds all cash (ClassicBankTreasury),
     /// all title deeds, all 32 houses, and all 12 hotels.
     /// </summary>
-    public static GameView CreateInitialWithBank(
+    internal static GameView CreateInitialWithBank(
         Board board,
         IEnumerable<(PlayerId Id, string Name, string Token)> players,
         int bankTreasury = ClassicBankTreasury)
@@ -57,9 +57,9 @@ public static class GameLedger
         return new GameView(0, PlayerId.Bank, board.Tiles, playerList, props, 32, 12);
     }
 
-    public static int TotalCash(GameView state) => state.Players.Sum(p => p.Cash);
+    internal static int TotalCash(GameView state) => state.Players.Sum(p => p.Cash);
 
-    public static ApplyResult TryApply(GameView state, LedgerCommand command)
+    internal static ApplyResult TryApply(GameView state, LedgerCommand command)
     {
         switch (command)
         {

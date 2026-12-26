@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Monopoly.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="Data/board.uk.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Data/chance.uk.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Data/community_chest.uk.json" CopyToOutputDirectory="PreserveNewest" />
