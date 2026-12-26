@@ -6,9 +6,9 @@ A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console U
 
 * **Decoupled Architecture:** pure rules engine (`Monopoly.Core`) completely independent of UI (`IGameRenderer`) and player decision-making (`IPlayerPersona`).
 * **Invariant-Preserving Ledger (`GameLedger`):** `TryApply(state, command)` enforces conservation of cash (`PlayerId.Bank` holds the classic `£20,580` treasury) and deed ownership (`28` title deeds). Returns a `Shortfall` without mutating state when a player cannot afford a command, letting the mediator coordinate fundraising (selling houses, mortgaging, bankruptcy) before retrying.
-* **Structured Event & Ledger Logging:** emits both human-readable `last_game.log` and crash-safe JSONL `last_game.jsonl` via `IGameLogWriter` / `IGameLogReader` / `InMemoryGameLog`.
+* **Structured Event & Ledger Logging:** emits both human-readable `last_game.log` and crash-safe JSONL `last_game.jsonl` via `IGameLogWriter` / `IGameLogReader` / `InMemoryGameLog`. All cash movements are recorded as atomic `TransferCash` ledger entries (including Bank payouts/charges via `PlayerId.Bank`), verified by strict replay across 11 full-game checkpoints in `game-1.jsonl`.
 * **Rich Console UI (`BoardConsoleRenderer`):** flicker-free ANSI 11×11 board (Ghostty-friendly cursor-home redraws), rounded 3-line pip dice, colored street banners, centered icons (`🚆`, `⚡`, `💧`, `?`, `📦`, tax amounts, Free Parking pot), right-aligned houses/hotels (`⌂`), and a unified color-coded player/sets/bank dashboard.
-* **Interactive Console Play (`HumanConsolePersona`):** grouped turn menus, progressive trade offers with full offer details, board-seat-numbered trade target selection, and end-of-game identity reveals with victory catchphrases.
+* **Interactive Console Play (`HumanConsolePersona`):** grouped turn menus, progressive trade offers with full offer details, board-seat-numbered trade target selection, cancel-at-any-step with `0`/`Esc`, and end-of-game identity reveals with victory catchphrases.
 * **Evolutionary AI & Self-Play (`Trainer`):** optimize `SmartBotWeights` against static bots (`--train`), via Recursive Self-Improvement (`--rsi`), against 3× Dealmakers (`--train-dealmaker`), or run 100-game table benchmarks (`--bench`).
 
 ## The Cast (AI Personas)
