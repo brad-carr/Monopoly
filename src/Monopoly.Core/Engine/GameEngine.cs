@@ -20,6 +20,7 @@ public sealed class GameEngine
     private readonly List<MutablePlayerState> _players = [];
     private readonly Dictionary<PlayerId, IPlayerPersona> _personas = [];
     private readonly Dictionary<int, MutablePropertyState> _properties = [];
+    private readonly Custodian _custodian;
 
     private int _availableHouses = 32;
     private int _availableHotels = 12;
@@ -64,6 +65,16 @@ public sealed class GameEngine
         {
             throw new ArgumentException("Monopoly requires at least 2 players.", nameof(personas));
         }
+
+        _custodian = new Custodian(new GameView(
+            _turnNumber,
+            _players[_currentPlayerIndex].Id,
+            _board.Tiles,
+            _players.Select(p => p.ToSnapshot()).ToArray(),
+            _properties.Values.OrderBy(p => p.Position).Select(p => p.ToSnapshot()).ToArray(),
+            _availableHouses,
+            _availableHotels,
+            _freeParkingPot));
     }
 
     public GameView CreateView() => new(
@@ -172,6 +183,7 @@ public sealed class GameEngine
                 }
                 player.InJail = false;
                 player.JailTurns = 0;
+                _custodian.ReleaseFromJail(player.Id);
                 await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Used Get Out of Jail Free card"), CreateView(), ct);
                 return true;
 
@@ -179,6 +191,7 @@ public sealed class GameEngine
                 SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(player.Id, null, JailFine, "Jail fine")).State);
                 player.InJail = false;
                 player.JailTurns = 0;
+                _custodian.ReleaseFromJail(player.Id);
                 await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Paid £50 fine"), CreateView(), ct);
                 return true;
 
@@ -189,12 +202,14 @@ public sealed class GameEngine
                 {
                     player.InJail = false;
                     player.JailTurns = 0;
+                    _custodian.ReleaseFromJail(player.Id);
                     await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Rolled a double"), CreateView(), ct);
                     await MovePlayerAsync(player, roll.Total, roll.Total, ct);
                     return false;
                 }
 
                 player.JailTurns++;
+                _custodian.IncrementJailTurn(player.Id);
                 if (player.JailTurns >= MaxJailTurns)
                 {
                     await ChargePlayerAsync(player, JailFine, null, ct);
@@ -202,6 +217,7 @@ public sealed class GameEngine
                     {
                         player.InJail = false;
                         player.JailTurns = 0;
+                        _custodian.ReleaseFromJail(player.Id);
                         await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Paid £50 after 3 turns"), CreateView(), ct);
                         await MovePlayerAsync(player, roll.Total, roll.Total, ct);
                     }
@@ -217,6 +233,7 @@ public sealed class GameEngine
         var passedGo = steps > 0 && raw >= Board.TileCount;
         var to = ((raw % Board.TileCount) + Board.TileCount) % Board.TileCount;
         player.Position = to;
+        _custodian.MovePlayer(player.Id, to);
 
         if (passedGo)
         {
@@ -232,6 +249,7 @@ public sealed class GameEngine
         var from = player.Position;
         var passedGo = collectGo && targetPosition < from;
         player.Position = targetPosition;
+        _custodian.MovePlayer(player.Id, targetPosition);
 
         if (passedGo || (collectGo && targetPosition == Board.GoPosition && from != Board.GoPosition))
         {
@@ -266,16 +284,17 @@ public sealed class GameEngine
                 }
                 if (_rules.FreeParkingPot)
                 {
-                    _freeParkingPot += taxAmount;
+                    _custodian.AddToFreeParkingPot(taxAmount);
+                    _freeParkingPot = _custodian.Current.FreeParkingPot;
                 }
                 await _renderer.OnEventAsync(new GameEvent.TaxPaid(player.Id, tile.Position, tile.Name, taxAmount), CreateView(), ct);
                 await ChargePlayerAsync(player, taxAmount, null, ct);
                 break;
 
             case TileType.FreeParking:
-                if (_rules.FreeParkingPot && _freeParkingPot > 0)
+                if (_rules.FreeParkingPot && _custodian.Current.FreeParkingPot > 0)
                 {
-                    var pot = _freeParkingPot;
+                    var pot = _custodian.ClearFreeParkingPot();
                     _freeParkingPot = 0;
                     SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.Bank, player.Id, pot, "Free Parking pot")).State);
                     await _renderer.OnEventAsync(new GameEvent.FreeParkingCollected(player.Id, pot), CreateView(), ct);
@@ -414,6 +433,7 @@ public sealed class GameEngine
         player.Position = Board.JailPosition;
         player.InJail = true;
         player.JailTurns = 0;
+        _custodian.SendToJail(player.Id);
         await _renderer.OnEventAsync(new GameEvent.SentToJail(player.Id), CreateView(), ct);
     }
 
@@ -680,7 +700,7 @@ public sealed class GameEngine
 
     private ApplyResult TryApplyAndLog(LedgerCommand command)
     {
-        var result = GameLedger.TryApply(CreateView(), command);
+        var result = _custodian.TryApply(command);
         if (result.Succeeded && _logWriter is not null)
         {
             var entry = GameEventLog.Deserialize(GameEventLog.SerializeLedger(_turnNumber, command));
