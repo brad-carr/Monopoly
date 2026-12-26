@@ -78,14 +78,7 @@ public static class GameLedger
                     players = UpdatePlayer(players, toId, p => p with { Cash = p.Cash + transfer.Amount });
                 }
 
-                var events = new List<GameEvent>();
-                if (transfer.ToPlayerId is PlayerId creditorId && from is not null && !from.Id.IsBank)
-                {
-                    var tile = state.Tiles[from.Position];
-                    events.Add(new GameEvent.RentPaid(from.Id, creditorId, tile.Position, tile.Name, transfer.Amount));
-                }
-
-                return new ApplyResult(state with { Players = players }, events);
+                return new ApplyResult(state with { Players = players }, []);
             }
 
             case LedgerCommand.MortgageProperty mortgage:
