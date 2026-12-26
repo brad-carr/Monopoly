@@ -158,3 +158,18 @@ if (winnerPersona is { VictoryCatchPhrases.Count: > 0 })
     Console.WriteLine($"\nWinner: {winnerPersona.Name} ({winnerPersona.Description})");
     Console.WriteLine($"  \"{phrase}\"");
 }
+
+Console.WriteLine("\n=== Player Identities Revealed ===");
+var identityLines = new List<string> { "=== Player Identities Revealed ===" };
+for (var i = 0; i < players.Count; i++)
+{
+    var line = $"  [{i + 1}] {players[i].Name,-10} -> {players[i].Description}";
+    Console.WriteLine(line);
+    identityLines.Add(line);
+}
+
+var lastLogPath = Path.Combine(Directory.GetCurrentDirectory(), "data", "training", "last_game.log");
+if (File.Exists(lastLogPath))
+{
+    await File.AppendAllLinesAsync(lastLogPath, identityLines);
+}

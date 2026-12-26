@@ -167,18 +167,34 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     {
         Console.WriteLine("\n--- Propose Trade ---");
         Console.WriteLine("  [0] Cancel");
-        for (var i = 0; i < targets.Count; i++)
+        var byNumber = new Dictionary<int, PlayerSnapshot>();
+        var allPlayers = view.Players.ToList();
+        foreach (var t in targets)
         {
-            Console.WriteLine($"  [{i + 1}] {targets[i].Name} (£{targets[i].Cash}, {targets[i].OwnedPositions.Count} props)");
+            var seatNumber = allPlayers.FindIndex(p => p.Id == t.Id) + 1;
+            byNumber[seatNumber] = t;
+            Console.WriteLine($"  [{seatNumber}] {t.Name} (£{t.Cash}, {t.OwnedPositions.Count} props)");
         }
 
-        var tChoice = ReadChoice(0, targets.Count);
-        if (tChoice == 0)
+        var allowedKeys = string.Join(", ", byNumber.Keys.OrderBy(k => k));
+        PlayerSnapshot? target = null;
+        while (target is null)
         {
-            return null;
+            Console.Write($"Choose (0 to cancel, or {allowedKeys}): ");
+            var input = Console.ReadLine()?.Trim();
+            if (int.TryParse(input, out var num))
+            {
+                if (num == 0)
+                {
+                    return null;
+                }
+                byNumber.TryGetValue(num, out target);
+            }
+            if (target is null)
+            {
+                Console.WriteLine($"Please enter 0 or one of: {allowedKeys}.");
+            }
         }
-
-        var target = targets[tChoice - 1];
         var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
         var theirTradeable = target.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
 
