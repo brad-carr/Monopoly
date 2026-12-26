@@ -9,6 +9,25 @@ public sealed record GameLogEntry(
     string Type,
     JsonElement Data);
 
+public interface IGameLogWriter
+{
+    void Write(GameLogEntry entry);
+}
+
+public interface IGameLogReader
+{
+    IReadOnlyList<GameLogEntry> ReadAll();
+}
+
+public sealed class InMemoryGameLog : IGameLogWriter, IGameLogReader
+{
+    private readonly List<GameLogEntry> _entries = [];
+
+    public void Write(GameLogEntry entry) => _entries.Add(entry);
+
+    public IReadOnlyList<GameLogEntry> ReadAll() => _entries.AsReadOnly();
+}
+
 public static class GameEventLog
 {
     private static readonly JsonSerializerOptions Options = new()
@@ -28,7 +47,7 @@ public static class GameEventLog
 
     private static string Serialize<T>(int turn, string kind, string type, T payload)
     {
-        var element = JsonSerializer.SerializeToElement(payload, Options);
+        var element = JsonSerializer.SerializeToElement(payload, payload!.GetType(), Options);
         return JsonSerializer.Serialize(new GameLogEntry(turn, kind, type, element), Options);
     }
 }
