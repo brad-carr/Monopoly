@@ -712,4 +712,17 @@ public class GameLedgerTests
         Assert.Equal(PlayerId.Bank, result.State.GetProperty(1).OwnerId);
         Assert.Contains(1, result.State.GetPlayer(PlayerId.Bank).OwnedPositions);
     }
+
+    [Fact]
+    public void TryApply_TransferProperty_WhenNegativePrice_Throws()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = PlayerId.New();
+
+        var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 500)).State;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, -100)));
+    }
 }

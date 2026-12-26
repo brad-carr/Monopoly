@@ -214,6 +214,10 @@ public static class GameLedger
 
             case LedgerCommand.TransferProperty transfer:
             {
+                if (transfer.Price < 0)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(command), transfer.Price, "Property transfer price cannot be negative.");
+                }
                 var tile = state.Tiles[transfer.Position];
                 var prop = state.GetProperty(transfer.Position);
                 var sellerIsImplicitBank = transfer.SellerId.IsBank && !state.Players.Any(p => p.Id.IsBank);
