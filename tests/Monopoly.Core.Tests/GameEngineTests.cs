@@ -212,4 +212,32 @@ public class GameEngineTests
         Assert.Equal(1500, engine.CreateView().GetPlayer(aliceId).Cash);
         Assert.Equal(1500, engine.CreateView().GetPlayer(bobId).Cash);
     }
+
+    [Fact]
+    public async Task ProposeTradeAsync_DeduplicatesRepeatedPositions()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var alice = new RecordingPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car") { AcceptTrades = true };
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new RandomDiceRoller(new Random(1)),
+            NoOpRenderer.Instance);
+
+        var view = engine.CreateView();
+        var aliceId = view.Players[0].Id;
+        var bobId = view.Players[1].Id;
+
+        var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var custodian = (Custodian)custodianField.GetValue(engine)!;
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
+
+        var accepted = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 0, 0, [1, 1], []));
+
+        Assert.True(accepted);
+        Assert.Equal(bobId, engine.CreateView().GetProperty(1).OwnerId);
+    }
 }

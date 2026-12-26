@@ -618,12 +618,12 @@ public sealed class GameEngine
             TryApplyAndLog(new LedgerCommand.TransferCash(to.Id, from.Id, -netCash, "Trade cash"));
         }
 
-        foreach (var pos in trade.OfferedPositions)
+        foreach (var pos in trade.OfferedPositions.Distinct())
         {
             TryApplyAndLog(new LedgerCommand.TransferProperty(pos, from.Id, to.Id, 0));
         }
 
-        foreach (var pos in trade.RequestedPositions)
+        foreach (var pos in trade.RequestedPositions.Distinct())
         {
             TryApplyAndLog(new LedgerCommand.TransferProperty(pos, to.Id, from.Id, 0));
         }
