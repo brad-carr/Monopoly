@@ -52,8 +52,8 @@ public sealed class CautiousBot(string name, string token, int minCashReserve = 
     public IReadOnlyList<string> VictoryCatchPhrases { get; } =
     [
         "My precious! They tried to steal it from us!",
-        "We keeps the pennies, yes we does!",
-        "Nasty hobbitses landing on our streets!"
+        "Sneaky little hobbitses! Wicked, tricksy, false—and now bankrupt!",
+        "We keeps the pennies, yes we does!"
     ];
 
     public Task<GameAction> ChooseActionAsync(
