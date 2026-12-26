@@ -727,7 +727,12 @@ public sealed class GameEngine
             await ApplyManagementActionAsync(playerId, choice, ct);
         }
 
+        var heldCards = creditorId is null ? Player(playerId).Cards.ToArray() : [];
         var bankruptResult = TryApplyAndLog(new LedgerCommand.DeclareBankruptcy(playerId, creditorId));
+        foreach (var card in heldCards)
+        {
+            (card.Deck == DeckType.Chance ? _chanceDeck : _communityChestDeck).ReturnToBottom(card);
+        }
         foreach (var ev in bankruptResult.Events)
             await _renderer.OnEventAsync(ev, CreateView(), ct);
     }

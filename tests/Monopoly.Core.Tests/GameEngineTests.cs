@@ -268,4 +268,41 @@ public class GameEngineTests
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
         Assert.Equal(40, engine.CreateView().FreeParkingPot);
     }
+
+    [Fact]
+    public async Task ChargePlayerAsync_BankruptcyToBank_ReturnsHeldJailFreeCardsToDeck()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var chanceDeck = new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1));
+        var chestDeck = new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1));
+        var alice = new RecordingPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car");
+        var engine = new GameEngine(board, chanceDeck, chestDeck, [alice, bob], new RandomDiceRoller(new Random(1)), NoOpRenderer.Instance);
+
+        var aliceId = engine.CreateView().Players[0].Id;
+        var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var custodian = (Custodian)custodianField.GetValue(engine)!;
+
+        // Draw the Chance Get Out of Jail Free card out of chanceDeck (count drops from 16 to 15)
+        Card? jailFree = null;
+        for (var i = 0; i < 16; i++)
+        {
+            var c = chanceDeck.Draw();
+            if (c.Effect == CardEffect.GetOutOfJailFree)
+            {
+                jailFree = c;
+                break;
+            }
+        }
+        Assert.NotNull(jailFree);
+        Assert.Equal(15, chanceDeck.Count);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCard(PlayerId.Bank, aliceId, jailFree)).Succeeded);
+
+        // Force Alice to go bankrupt to the Bank
+        var chargeMethod = typeof(GameEngine).GetMethod("ChargePlayerAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        await (Task)chargeMethod.Invoke(engine, [aliceId, 5000, null, CancellationToken.None])!;
+
+        Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
+        Assert.Equal(16, chanceDeck.Count);
+    }
 }
