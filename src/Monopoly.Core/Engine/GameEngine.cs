@@ -167,7 +167,7 @@ public sealed class GameEngine
                 return true;
 
             case GameAction.PayJailFine when player.Cash >= JailFine:
-                player.Cash -= JailFine;
+                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(player.Id, null, JailFine, "Jail fine")).State);
                 player.InJail = false;
                 player.JailTurns = 0;
                 await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(player.Id, "Paid £50 fine"), CreateView(), ct);
@@ -211,7 +211,7 @@ public sealed class GameEngine
 
         if (passedGo)
         {
-            player.Cash += GoSalary;
+            SyncFromView(TryApplyAndLog(new LedgerCommand.CreditCash(player.Id, GoSalary, "Passed Go")).State);
         }
 
         await _renderer.OnEventAsync(new GameEvent.PlayerMoved(player.Id, from, to, passedGo), CreateView(), ct);
@@ -226,7 +226,7 @@ public sealed class GameEngine
 
         if (passedGo || (collectGo && targetPosition == Board.GoPosition && from != Board.GoPosition))
         {
-            player.Cash += GoSalary;
+            SyncFromView(TryApplyAndLog(new LedgerCommand.CreditCash(player.Id, GoSalary, "Passed Go")).State);
             passedGo = true;
         }
 
@@ -268,7 +268,7 @@ public sealed class GameEngine
                 {
                     var pot = _freeParkingPot;
                     _freeParkingPot = 0;
-                    player.Cash += pot;
+                    SyncFromView(TryApplyAndLog(new LedgerCommand.CreditCash(player.Id, pot, "Free Parking pot")).State);
                     await _renderer.OnEventAsync(new GameEvent.FreeParkingCollected(player.Id, pot), CreateView(), ct);
                 }
                 break;
@@ -301,7 +301,7 @@ public sealed class GameEngine
             var choice = await _personas[player.Id].ChooseActionAsync(CreateView(), actions, ct);
             if (choice is GameAction.BuyProperty && player.Cash >= tile.Price)
             {
-                player.Cash -= tile.Price;
+                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(player.Id, null, tile.Price, $"Buy {tile.Name}")).State);
                 property.OwnerId = player.Id;
                 player.OwnedPositions.Add(tile.Position);
                 await _renderer.OnEventAsync(new GameEvent.PropertyPurchased(player.Id, tile.Position, tile.Name, tile.Price), CreateView(), ct);
@@ -369,7 +369,7 @@ public sealed class GameEngine
                 break;
 
             case CardEffect.Receive:
-                player.Cash += card.Amount;
+                SyncFromView(TryApplyAndLog(new LedgerCommand.CreditCash(player.Id, card.Amount, card.Text)).State);
                 break;
 
             case CardEffect.Pay:
@@ -551,7 +551,7 @@ public sealed class GameEngine
 
         if (highestBidder is not null)
         {
-            highestBidder.Cash -= currentBid;
+            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(highestBidder.Id, null, currentBid, $"Auction {tile.Name}")).State);
             _properties[tile.Position].OwnerId = highestBidder.Id;
             highestBidder.OwnedPositions.Add(tile.Position);
             await _renderer.OnEventAsync(new GameEvent.AuctionWon(highestBidder.Id, tile.Position, tile.Name, currentBid), CreateView(), ct);
@@ -633,7 +633,7 @@ public sealed class GameEngine
             {
                 var tile = _board.GetTile(b.Position);
                 var prop = _properties[b.Position];
-                player.Cash -= tile.HouseCost;
+                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(player.Id, null, tile.HouseCost, $"Build on {tile.Name}")).State);
                 if (prop.Houses == 4)
                 {
                     _availableHotels--;
