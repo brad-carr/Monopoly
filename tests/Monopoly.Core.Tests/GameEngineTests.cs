@@ -50,9 +50,16 @@ public class GameEngineTests
         public string Token { get; } = token;
         public PlayerId? LastSeenCurrentPlayerId { get; private set; }
 
+        public bool AcceptTrades { get; init; }
+
         public Task<GameAction> ChooseActionAsync(GameView view, IReadOnlyList<GameAction> validActions, CancellationToken ct = default)
         {
             LastSeenCurrentPlayerId = view.CurrentPlayerId;
+            if (AcceptTrades)
+            {
+                var accept = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+                if (accept is not null) return Task.FromResult<GameAction>(accept);
+            }
             return Task.FromResult<GameAction>(validActions.OfType<GameAction.RejectTrade>().FirstOrDefault() ?? validActions[0]);
         }
     }
@@ -62,7 +69,7 @@ public class GameEngineTests
     {
         var board = UkEditionLoader.LoadBoard();
         var alice = new RecordingPersona("Alice", "Top Hat");
-        var bob = new RecordingPersona("Bob", "Car");
+        var bob = new RecordingPersona("Bob", "Car") { AcceptTrades = true };
         var engine = new GameEngine(
             board,
             new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
@@ -78,5 +85,43 @@ public class GameEngineTests
         await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 100, 0, [], []));
 
         Assert.Equal(bobId, bob.LastSeenCurrentPlayerId);
+    }
+
+    [Fact]
+    public async Task ProposeTradeAsync_RejectsWhenSiblingInColorGroupHasHouses_WithoutMovingCash()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var alice = new RecordingPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car") { AcceptTrades = true };
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new RandomDiceRoller(new Random(1)),
+            NoOpRenderer.Instance);
+
+        var view = engine.CreateView();
+        var aliceId = view.Players[0].Id;
+        var bobId = view.Players[1].Id;
+
+        // Give Alice Old Kent Road (1) and Whitechapel Road (3), build 1 house on Whitechapel Road (3)
+        var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var syncMethod = typeof(GameEngine).GetMethod("SyncFromView", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var custodian = (Custodian)custodianField.GetValue(engine)!;
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(3, PlayerId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.BuildHouse(aliceId, 3)).Succeeded);
+        syncMethod.Invoke(engine, [custodian.Current]);
+
+        var aliceCashBefore = engine.CreateView().GetPlayer(aliceId).Cash;
+        var bobCashBefore = engine.CreateView().GetPlayer(bobId).Cash;
+
+        // Attempting to trade Old Kent Road (1) with cash should return false cleanly without moving cash
+        var accepted = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 100, 0, [1], []));
+
+        Assert.False(accepted);
+        Assert.Equal(aliceCashBefore, engine.CreateView().GetPlayer(aliceId).Cash);
+        Assert.Equal(bobCashBefore, engine.CreateView().GetPlayer(bobId).Cash);
     }
 }

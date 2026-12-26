@@ -602,10 +602,17 @@ public sealed class GameEngine
         if (from.Cash < trade.OfferedCash || to.Cash < trade.RequestedCash)
             return false;
 
-        if (trade.OfferedPositions.Any(pos => _properties[pos].OwnerId != from.Id || _properties[pos].Houses > 0))
+        bool HasBuildingsInColorGroup(int pos)
+        {
+            var group = _board.GetTile(pos).ColorGroup;
+            return group != ColorGroup.None &&
+                _board.Tiles.Where(t => t.ColorGroup == group).Any(t => _properties[t.Position].Houses > 0);
+        }
+
+        if (trade.OfferedPositions.Any(pos => _properties[pos].OwnerId != from.Id || HasBuildingsInColorGroup(pos)))
             return false;
 
-        if (trade.RequestedPositions.Any(pos => _properties[pos].OwnerId != to.Id || _properties[pos].Houses > 0))
+        if (trade.RequestedPositions.Any(pos => _properties[pos].OwnerId != to.Id || HasBuildingsInColorGroup(pos)))
             return false;
 
         var response = await _personas[to.Id].ChooseActionAsync(
