@@ -1,22 +1,52 @@
 # Monopoly (.NET 10 — UK Edition)
 
-A modular, strongly-typed **UK Edition Monopoly** engine, console renderer, human/AI player personas, and evolutionary self-play trainer built in **C# / .NET 10**.
+A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console UI, classic UK AI player personas, invariant-preserving double-entry ledger, and evolutionary self-play trainer built in **C# / .NET 10**.
 
-## Architecture
+## Highlights
 
-The core rules engine is completely decoupled from UI and player decision-making:
+* **Decoupled Architecture:** pure rules engine (`Monopoly.Core`) completely independent of UI (`IGameRenderer`) and player decision-making (`IPlayerPersona`).
+* **Invariant-Preserving Ledger (`GameLedger`):** `TryApply(state, command)` enforces conservation of cash (`PlayerId.Bank` holds the classic `£20,580` treasury) and deed ownership (`28` title deeds). Returns a `Shortfall` without mutating state when a player cannot afford a command, letting the mediator coordinate fundraising (selling houses, mortgaging, bankruptcy) before retrying.
+* **Structured Event & Ledger Logging:** emits both human-readable `last_game.log` and crash-safe JSONL `last_game.jsonl` via `IGameLogWriter` / `IGameLogReader` / `InMemoryGameLog`.
+* **Rich Console UI (`BoardConsoleRenderer`):** flicker-free ANSI 11×11 board (Ghostty-friendly cursor-home redraws), rounded 3-line pip dice, colored street banners, centered icons (`🚆`, `⚡`, `💧`, `?`, `📦`, tax amounts, Free Parking pot), right-aligned houses/hotels (`⌂`), and a unified color-coded player/sets/bank dashboard.
+* **Interactive Console Play (`HumanConsolePersona`):** grouped turn menus, progressive trade offers with full offer details, board-seat-numbered trade target selection, and end-of-game identity reveals with victory catchphrases.
+* **Evolutionary AI & Self-Play (`Trainer`):** optimize `SmartBotWeights` against static bots (`--train`), via Recursive Self-Improvement (`--rsi`), against 3× Dealmakers (`--train-dealmaker`), or run 100-game table benchmarks (`--bench`).
 
-* **`Monopoly.Core`** — pure class library containing:
-  * Board, Chance, and Community Chest UK edition data (`src/Monopoly.Core/Data/*.json`)
-  * `GameEngine` (turn loop, buying, rent, auctions, trading, houses/hotels, mortgaging/unmortgaging, debt resolution before bankruptcy, Jail, Free Parking pot, classic 10% Income Tax)
-  * `IPlayerPersona` abstraction (`AlwaysBuyBot`, `CautiousBot`, `SmartBot`)
-  * `IGameRenderer` abstraction (`NoOpRenderer` for fast headless simulations/tests)
-  * `GameSnapshotSerializer` (JSON save/load snapshots)
-* **`Monopoly.Console`** — interactive console UI & trainer:
-  * `BoardConsoleRenderer` — flicker-free ANSI 11×11 board with colored street banners, icons (`🚆`, `⚡`, `💧`, `?`, `📦`), Free Parking pot & tax amounts, right-aligned houses/hotels (`⌂`), and live log saved to `data/training/last_game.log`
-  * `HumanConsolePersona` — grouped turn menus, trading proposals, and clear trade offer prompts
-  * `Trainer` — parallel evolutionary optimizer (`--train`) and Recursive Self-Improvement (`--rsi`)
-* **`Monopoly.Core.Tests`** — xUnit test suite covering rules, mechanics, serialization, and `SmartBot`.
+## The Cast (AI Personas)
+
+Each new console game seats **you + 3 randomly selected AI opponents** (with non-colliding first initials). Their true identities are revealed at the end of the game alongside a random victory catchphrase:
+
+| Archetype | Nickname | Style | Example Catchphrase |
+|---|---|---|---|
+| **The Broker** | **Del-boy** *(Only Fools and Horses)* | Evolved vs. 3× Dealmakers (`smartbot.anti-dealmaker.json`) — fluid deals & heavy blocking (`2.43x`). | *"I told you Rodney, this time next year we'll be millionaires!"* |
+| **The Shark** | **Ebenezer Scrooge** *(A Christmas Carol)* | Evolved via RSI self-play (`smartbot.rsi.json`) — ruthless monopoly focus (`4.00x`). | *"Bah, humbug! Now pay up."* |
+| **The Dealmaker** | **Fantastic Mr Fox** *(Roald Dahl)* | Bold, high-tempo negotiator (`RiskAppetite: 0.45`, `TradeCashFlexibility: 1.20`). | *"Cuss yeah—what a deal!"* |
+| **The Builder** | **Suggs** *(Madness)* | Low build buffer (`£30`) — puts houses down in the middle of every street. | *"Our house, in the middle of our street!"* |
+| **The Wildcard** | **Wallace** *(Wallace & Gromit)* | `AlwaysBuyBot` — buys everything with boundless optimism. | *"Cracking win, Gromit!"* |
+| **The Hoarder** | **Sméagol** *(The Hobbit / LOTR)* | `CautiousBot` — guards a `£350` cash cushion. | *"My precious! They tried to steal it from us!"* |
+
+## Console Board Preview
+
+```text
+┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
+│ FREE PRK │  Strand  │  Chance  │ Fleet St │Trafalgar │Fenchurch │Leicester │ Coventry │ Water Wk │Piccadlly │ GO JAIL! │
+│   £100   │         3│    ?     │          │          │    🚆   3│         1│         3│    💧   2│          │          │
+├──────────┼──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┼──────────┤
+│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 36  [Free Parking: £100]                                          │Regent St │
+│          │ ────────────────────────────────────────────────────────                                         │         2│
+├──────────┤ ╭───────╮  ╭───────╮                                                                             ├──────────┤
+│ Marlboro │ │ ●     │  │ ●   ● │  Charlie rolled 2 + 4 = 6                                                   │Oxford St │
+│         1│ │       │  │       │                                                                             │          │
+├──────────┤ │     ● │  │ ●   ● │                                                                             ├──────────┤
+│Community │ ╰───────╯  ╰───────╯                                                                             │Community │
+│    📦    │                                                                                                  │    📦    │
+├──────────┤    Player       Cash Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB                                ├──────────┤
+│  Bow St  │ 1  Brad       £  769 @38     ·    1    ·    1    ·    1    1    ·                                │ Bond St  │
+│          │ 2  Alice      £ 1220 @13     1    1    ·    ·    ·    ·    1    ·                                │         1│
+├──────────┤ 3  Charlie    £  511 @ 0 ◄   ·    ·    1    ·    1    1    ·    1                                ├──────────┤
+│Marylebne │    Bank       £18080         1    1    2    2    2    1    1    1                                │ Lpool St │
+│    🚆   3│                                                                                                  │    🚆    │
+└──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
+```
 
 ## Quick Start
 
@@ -30,15 +60,19 @@ dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj
 dotnet test Monopoly.slnx
 ```
 
-### Train `SmartBot`
-Train against static bots (`AlwaysBuyBot` & `CautiousBot`):
+### Training & Benchmark Modes
 ```bash
+# Train SmartBot against static bots (AlwaysBuyBot & CautiousBot)
 dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --train
-```
 
-Run Recursive Self-Improvement (challenger vs. 2× previous champion):
-```bash
+# Run Recursive Self-Improvement (challenger vs. 2x previous champion)
 dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --rsi
+
+# Evolve The Broker (Del-boy) against 3x Dealmakers
+dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --train-dealmaker
+
+# Run a 100-game 4-player table benchmark
+dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --bench
 ```
 
 ## Project Layout
@@ -48,15 +82,15 @@ Monopoly/
 ├── src/
 │   ├── Monopoly.Core/
 │   │   ├── Abstractions/       # IPlayerPersona, IGameRenderer, IDiceRoller, actions/events
-│   │   ├── Data/               # UK board, Chance, Community Chest JSON + trained bot weights
-│   │   ├── Engine/             # GameEngine
+│   │   ├── Data/               # UK board, Chance, Community Chest JSON, GameEventLog, trained weights
+│   │   ├── Engine/             # GameEngine (mediator) & GameLedger (pure invariant-preserving banker)
 │   │   ├── Model/              # Board, Card, PlayerState, GameView, GameRules
-│   │   └── Players/            # AlwaysBuyBot, CautiousBot, SmartBot
+│   │   └── Players/            # AlwaysBuyBot, CautiousBot, SmartBot (progressive negotiation & LTV)
 │   └── Monopoly.Console/
 │       ├── BoardConsoleRenderer.cs
 │       ├── HumanConsolePersona.cs
 │       ├── Trainer.cs
 │       └── Program.cs
 └── tests/
-    └── Monopoly.Core.Tests/
+    └── Monopoly.Core.Tests/    # Engine, ledger, SmartBot, event-log replay, and golden render tests
 ```
