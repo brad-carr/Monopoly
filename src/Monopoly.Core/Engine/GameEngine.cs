@@ -211,7 +211,7 @@ public sealed class GameEngine
 
         if (passedGo)
         {
-            SyncFromView(TryApplyAndLog(new LedgerCommand.CreditCash(player.Id, GoSalary, "Passed Go")).State);
+            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.Bank, player.Id, GoSalary, "Passed Go")).State);
         }
 
         await _renderer.OnEventAsync(new GameEvent.PlayerMoved(player.Id, from, to, passedGo), CreateView(), ct);
@@ -226,7 +226,7 @@ public sealed class GameEngine
 
         if (passedGo || (collectGo && targetPosition == Board.GoPosition && from != Board.GoPosition))
         {
-            SyncFromView(TryApplyAndLog(new LedgerCommand.CreditCash(player.Id, GoSalary, "Passed Go")).State);
+            SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.Bank, player.Id, GoSalary, "Passed Go")).State);
             passedGo = true;
         }
 
@@ -268,7 +268,7 @@ public sealed class GameEngine
                 {
                     var pot = _freeParkingPot;
                     _freeParkingPot = 0;
-                    SyncFromView(TryApplyAndLog(new LedgerCommand.CreditCash(player.Id, pot, "Free Parking pot")).State);
+                    SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.Bank, player.Id, pot, "Free Parking pot")).State);
                     await _renderer.OnEventAsync(new GameEvent.FreeParkingCollected(player.Id, pot), CreateView(), ct);
                 }
                 break;
@@ -369,7 +369,7 @@ public sealed class GameEngine
                 break;
 
             case CardEffect.Receive:
-                SyncFromView(TryApplyAndLog(new LedgerCommand.CreditCash(player.Id, card.Amount, card.Text)).State);
+                SyncFromView(TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.Bank, player.Id, card.Amount, card.Text)).State);
                 break;
 
             case CardEffect.Pay:

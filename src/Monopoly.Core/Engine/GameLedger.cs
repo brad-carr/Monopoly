@@ -6,7 +6,6 @@ namespace Monopoly.Core.Engine;
 public abstract record LedgerCommand
 {
     public sealed record TransferCash(PlayerId FromPlayerId, PlayerId? ToPlayerId, int Amount, string Reason = "") : LedgerCommand;
-    public sealed record CreditCash(PlayerId PlayerId, int Amount, string Reason = "") : LedgerCommand;
     public sealed record MortgageProperty(PlayerId PlayerId, int Position) : LedgerCommand;
     public sealed record UnmortgageProperty(PlayerId PlayerId, int Position) : LedgerCommand;
     public sealed record SellHouse(PlayerId PlayerId, int Position) : LedgerCommand;
@@ -62,28 +61,25 @@ public static class GameLedger
     {
         switch (command)
         {
-            case LedgerCommand.CreditCash credit:
-            {
-                var players = UpdatePlayer(state.Players, credit.PlayerId, p => p with { Cash = p.Cash + credit.Amount });
-                return new ApplyResult(state with { Players = players }, []);
-            }
-
             case LedgerCommand.TransferCash transfer:
             {
-                var from = state.GetPlayer(transfer.FromPlayerId);
-                if (from.Cash < transfer.Amount)
+                var fromIsImplicitBank = transfer.FromPlayerId.IsBank && !state.Players.Any(p => p.Id.IsBank);
+                var from = fromIsImplicitBank ? null : state.GetPlayer(transfer.FromPlayerId);
+                if (from is not null && from.Cash < transfer.Amount)
                 {
                     return new ApplyResult(state, [], Shortfall: transfer.Amount - from.Cash);
                 }
 
-                var players = UpdatePlayer(state.Players, transfer.FromPlayerId, p => p with { Cash = p.Cash - transfer.Amount });
+                var players = from is not null
+                    ? UpdatePlayer(state.Players, transfer.FromPlayerId, p => p with { Cash = p.Cash - transfer.Amount })
+                    : state.Players;
                 if (transfer.ToPlayerId is PlayerId toId)
                 {
                     players = UpdatePlayer(players, toId, p => p with { Cash = p.Cash + transfer.Amount });
                 }
 
                 var events = new List<GameEvent>();
-                if (transfer.ToPlayerId is PlayerId creditorId && !from.Id.IsBank)
+                if (transfer.ToPlayerId is PlayerId creditorId && from is not null && !from.Id.IsBank)
                 {
                     var tile = state.Tiles[from.Position];
                     events.Add(new GameEvent.RentPaid(from.Id, creditorId, tile.Position, tile.Name, transfer.Amount));
