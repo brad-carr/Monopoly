@@ -6,3 +6,4 @@ data/training/
 
 # JetBrains Rider / IDE
 .idea/
+src/Monopoly.Console/data/training/
