@@ -49,16 +49,6 @@ internal sealed class Custodian
     public void IncrementJailTurn(PlayerId playerId) =>
         UpdatePlayer(playerId, p => p with { JailTurns = p.JailTurns + 1 });
 
-    public void AddToFreeParkingPot(int amount) =>
-        _state = _state with { FreeParkingPot = _state.FreeParkingPot + amount };
-
-    public int ClearFreeParkingPot()
-    {
-        var pot = _state.FreeParkingPot;
-        _state = _state with { FreeParkingPot = 0 };
-        return pot;
-    }
-
     private void UpdatePlayer(PlayerId playerId, Func<PlayerSnapshot, PlayerSnapshot> update) =>
         _state = _state with
         {

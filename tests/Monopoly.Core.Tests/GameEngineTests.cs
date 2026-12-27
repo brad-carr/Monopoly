@@ -266,7 +266,7 @@ public class GameEngineTests
         await (Task)resolveMethod.Invoke(engine, [aliceId, board.GetTile(4), 4, CancellationToken.None])!;
 
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
-        Assert.Equal(40, engine.CreateView().FreeParkingPot);
+        Assert.Equal(40, engine.CreateView().GetPlayer(PlayerId.FreeParking).Cash);
     }
 
     [Fact]
@@ -350,7 +350,7 @@ public class GameEngineTests
         await (Task)resolveMethod.Invoke(engine, [aliceId, board.GetTile(4), 4, CancellationToken.None])!;
 
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
-        Assert.Equal(80, engine.CreateView().FreeParkingPot);
+        Assert.Equal(80, engine.CreateView().GetPlayer(PlayerId.FreeParking).Cash);
     }
 
     private sealed class EventCountRenderer : IGameRenderer

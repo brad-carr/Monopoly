@@ -45,10 +45,11 @@ public class GameEventLogTests
         var replayed = ReplayFromLog(finalState.Tiles, entries);
 
         Assert.Equal(finalState.TurnNumber, replayed.TurnNumber);
-        Assert.Equal(finalState.Players.Count, replayed.Players.Count);
-        for (var i = 0; i < finalState.Players.Count; i++)
+        var expectedPlayers = finalState.Players.Where(p => p.Type == AccountType.Player).ToArray();
+        Assert.Equal(expectedPlayers.Length, replayed.Players.Count);
+        for (var i = 0; i < expectedPlayers.Length; i++)
         {
-            var expected = finalState.Players[i];
+            var expected = expectedPlayers[i];
             var actual = replayed.GetPlayer(expected.Id);
             Assert.Equal(expected.Name, actual.Name);
             Assert.Equal(expected.Position, actual.Position);

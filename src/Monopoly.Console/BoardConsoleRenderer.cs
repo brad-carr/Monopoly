@@ -221,6 +221,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         for (var i = 0; i < view.Players.Count; i++)
         {
             var p = view.Players[i];
+            if (p.Type != AccountType.Player) continue;
             var idCol = $"{PlayerColor(i)}{PlayerMarker(i)}\x1b[0m";
             var name = p.Name.Length > nameWidth ? p.Name[..nameWidth] : p.Name.PadRight(nameWidth);
             var coloredName = $"{PlayerColor(i)}{name}\x1b[0m";
@@ -244,7 +245,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         }
 
         var bankPlayer = view.Players.FirstOrDefault(p => p.Id.IsBank);
-        var bankCash = bankPlayer?.Cash ?? Math.Max(0, Monopoly.Core.Engine.GameLedger.ClassicBankTreasury - view.Players.Sum(p => p.Cash));
+        var bankCash = bankPlayer?.Cash ?? Math.Max(0, Monopoly.Core.Engine.GameLedger.ClassicBankTreasury - view.Players.Where(p => p.Type != AccountType.FreeParking).Sum(p => p.Cash));
         var bankCells = colorGroups.Select(g =>
         {
             var groupTiles = view.Tiles.Where(t => t.ColorGroup == g.Group).ToList();
@@ -392,7 +393,8 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         for (var i = 0; i < view.Players.Count; i++)
         {
             var p = view.Players[i];
-            if (!p.IsBankrupt && p.Position == pos)
+            if (p.Type != AccountType.Player) continue;
+            if (!p.IsBankrupt && p.Type == AccountType.Player && p.Position == pos)
             {
                 var m = PlayerMarker(i);
                 leftParts.Add($"{PlayerColor(i)}{m}\x1b[0m");

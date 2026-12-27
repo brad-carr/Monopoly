@@ -41,7 +41,8 @@ public static class GameLedger
         int bankTreasury = ClassicBankTreasury)
     {
         var bank = new PlayerSnapshot(PlayerId.Bank, "Bank", "Bank", bankTreasury, -1, false, 0, 0, false,
-            board.Tiles.Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility).Select(t => t.Position).ToArray());
+            board.Tiles.Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility).Select(t => t.Position).ToArray(),
+            Type: AccountType.Bank);
 
         var playerList = new List<PlayerSnapshot> { bank };
         foreach (var (id, name, token) in players)

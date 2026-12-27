@@ -141,7 +141,7 @@ public class BoardConsoleRendererTests
             .Select(t => new PropertySnapshot(t.Position, null, 0, false))
             .ToArray();
 
-        var state = new GameView(0, PlayerId.Bank, board.Tiles, [], initialProps, 32, 12, 0);
+        var state = new GameView(0, PlayerId.Bank, board.Tiles, [], initialProps, 32, 12);
 
         var tempLog = Path.Combine(Path.GetTempPath(), $"monopoly-render-test-{Guid.NewGuid():N}.log");
         var originalOut = Console.Out;
@@ -187,6 +187,7 @@ public class BoardConsoleRendererTests
                                 pEl.GetProperty("IsBankrupt").GetBoolean(),
                                 []))
                             .ToArray();
+                        initialPlayers = [.. initialPlayers, new PlayerSnapshot(PlayerId.FreeParking, "Free Parking", "Pot", 0, -1, false, 0, 0, false, [], [], AccountType.FreeParking)];
                         state = state with { Players = initialPlayers, CurrentPlayerId = initialPlayers[0].Id };
                         gameEvent = new GameEvent.GameStarted(state.Players);
                         break;
@@ -255,7 +256,7 @@ public class BoardConsoleRendererTests
                     {
                         var pid = ReadId(d, "PlayerId");
                         var amt = d.GetProperty("Amount").GetInt32();
-                        state = state with { FreeParkingPot = state.FreeParkingPot + amt };
+                        state = UpdatePlayer(state, PlayerId.FreeParking, p => p with { Cash = p.Cash + amt });
                         gameEvent = new GameEvent.TaxPaid(pid, d.GetProperty("Position").GetInt32(), d.GetProperty("TileName").GetString()!, amt);
                         break;
                     }
@@ -264,7 +265,7 @@ public class BoardConsoleRendererTests
                     {
                         var pid = ReadId(d, "PlayerId");
                         var amt = d.GetProperty("Amount").GetInt32();
-                        state = state with { FreeParkingPot = 0 };
+                        state = UpdatePlayer(state, PlayerId.FreeParking, p => p with { Cash = 0 });
                         gameEvent = new GameEvent.FreeParkingCollected(pid, amt);
                         break;
                     }

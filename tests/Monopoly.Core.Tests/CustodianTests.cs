@@ -49,11 +49,15 @@ public class CustodianTests
         var board = UkEditionLoader.LoadBoard();
         var aliceId = PlayerId.New();
         var initial = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
+        initial = initial with
+        {
+            Players = [.. initial.Players, new PlayerSnapshot(PlayerId.FreeParking, "Free Parking", "Pot", 0, -1, false, 0, 0, false, [], [], AccountType.FreeParking)]
+        };
         var custodian = new Custodian(initial);
 
         custodian.AdvanceTurn(3, aliceId);
         custodian.MovePlayer(aliceId, 14);
-        custodian.AddToFreeParkingPot(200);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(PlayerId.Bank, PlayerId.FreeParking, 200)).Succeeded);
         custodian.SendToJail(aliceId);
         custodian.IncrementJailTurn(aliceId);
 
@@ -62,12 +66,13 @@ public class CustodianTests
         Assert.Equal(Board.JailPosition, custodian.Current.GetPlayer(aliceId).Position);
         Assert.True(custodian.Current.GetPlayer(aliceId).InJail);
         Assert.Equal(1, custodian.Current.GetPlayer(aliceId).JailTurns);
-        Assert.Equal(200, custodian.Current.FreeParkingPot);
+        Assert.Equal(200, custodian.Current.GetPlayer(PlayerId.FreeParking).Cash);
 
         custodian.ReleaseFromJail(aliceId);
         Assert.False(custodian.Current.GetPlayer(aliceId).InJail);
         Assert.Equal(0, custodian.Current.GetPlayer(aliceId).JailTurns);
-        Assert.Equal(200, custodian.ClearFreeParkingPot());
-        Assert.Equal(0, custodian.Current.FreeParkingPot);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(PlayerId.FreeParking, aliceId, 200)).Succeeded);
+        Assert.Equal(0, custodian.Current.GetPlayer(PlayerId.FreeParking).Cash);
+        Assert.Equal(200, custodian.Current.GetPlayer(aliceId).Cash);
     }
 }
