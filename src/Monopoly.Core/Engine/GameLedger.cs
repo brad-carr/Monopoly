@@ -312,7 +312,7 @@ public static class GameLedger
 
                 var availableHouses = state.AvailableHouses;
                 var availableHotels = state.AvailableHotels;
-                if (bankrupt.CreditorId is AccountId creditorId)
+                if (bankrupt.CreditorId is AccountId creditorId && !creditorId.IsBank && !creditorId.IsFreeParking)
                 {
                     var creditorIdx = players.FindIndex(p => p.Id == creditorId);
                     var creditor = players[creditorIdx];
@@ -352,13 +352,25 @@ public static class GameLedger
                         }
                     }
 
+                    if (bankrupt.CreditorId is AccountId { IsFreeParking: true })
+                    {
+                        var fpIdx = players.FindIndex(p => p.Id.IsFreeParking);
+                        if (fpIdx >= 0)
+                        {
+                            players[fpIdx] = players[fpIdx] with
+                            {
+                                Cash = players[fpIdx].Cash + Math.Max(0, debtor.Cash)
+                            };
+                        }
+                    }
+
                     if (bankIdx >= 0)
                     {
                         var bank = players[bankIdx];
                         var returnedCards = bank.Cards.Concat(debtor.Cards).ToArray();
                         players[bankIdx] = bank with
                         {
-                            Cash = bank.Cash + Math.Max(0, debtor.Cash),
+                            Cash = bankrupt.CreditorId is AccountId { IsFreeParking: true } ? bank.Cash : bank.Cash + Math.Max(0, debtor.Cash),
                             OwnedPositions = bank.OwnedPositions.Concat(returnedPositions).Distinct().ToArray(),
                             OwnedCards = returnedCards,
                             GetOutOfJailFreeCards = returnedCards.Count(c => c.Effect == CardEffect.GetOutOfJailFree)

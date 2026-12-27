@@ -574,7 +574,7 @@ public sealed class GameEngine
     {
         var from = _custodian.Current.Players.FirstOrDefault(p => p.Id == fromPlayerId && !p.IsBankrupt);
         var to = _custodian.Current.Players.FirstOrDefault(p => p.Id == trade.TargetPlayerId && !p.IsBankrupt);
-        if (from is null || to is null || from.Id == to.Id)
+        if (from is null || to is null || from.Id == to.Id || from.Type != AccountType.Player || to.Type != AccountType.Player)
             return false;
 
         if (trade.OfferedCash < 0 || trade.RequestedCash < 0)
