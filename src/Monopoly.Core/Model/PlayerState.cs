@@ -79,7 +79,7 @@ public sealed record GameView(
     public int FreeParkingPot => Players.FirstOrDefault(p => p.Type == AccountType.FreeParking)?.Cash ?? 0;
     public IReadOnlyList<Account> Accounts => Players.Select(p => new Account(p.Id, p.Type, p.Cash, p.OwnedPositions, p.Cards)).ToArray();
     public IReadOnlyList<Player> ActiveParticipants => Players
-        .Where(p => p.Type == AccountType.Player)
+        .Where(p => p.Type == AccountType.Player && !p.IsBankrupt)
         .Select(p => new Player(p.Id, p.Name, p.Token, p.Position, p.InJail, p.JailTurns, p.IsBankrupt))
         .ToArray();
     public Account GetAccount(AccountId id)

@@ -85,7 +85,7 @@ public sealed class GameEngine
         var currentIndex = 0;
         while (_custodian.Current.TurnNumber < maxTurns)
         {
-            var activePlayers = _custodian.Current.ActiveParticipants.Where(p => !p.IsBankrupt).ToList();
+            var activePlayers = _custodian.Current.ActiveParticipants;
             if (activePlayers.Count == 1)
             {
                 await _renderer.OnEventAsync(new GameEvent.GameEnded(activePlayers[0].AccountId, _custodian.Current.TurnNumber), CreateView(), ct);
@@ -102,7 +102,7 @@ public sealed class GameEngine
             currentIndex = (currentIndex + 1) % _turnOrder.Count;
         }
 
-        var winner = _custodian.Current.ActiveParticipants.Where(p => !p.IsBankrupt).MaxBy(p => Player(p.AccountId).Cash)!;
+        var winner = _custodian.Current.ActiveParticipants.MaxBy(p => Player(p.AccountId).Cash)!;
         await _renderer.OnEventAsync(new GameEvent.GameEnded(winner.AccountId, _custodian.Current.TurnNumber), CreateView(), ct);
         return winner.AccountId;
     }
@@ -374,14 +374,14 @@ public sealed class GameEngine
                 break;
 
             case CardEffect.ReceiveFromEachPlayer:
-                foreach (var otherId in _custodian.Current.ActiveParticipants.Where(p => p.AccountId != playerId && !p.IsBankrupt).Select(p => p.AccountId).ToArray())
+                foreach (var otherId in _custodian.Current.ActiveParticipants.Where(p => p.AccountId != playerId).Select(p => p.AccountId).ToArray())
                 {
                     await ChargePlayerAsync(otherId, card.Amount, playerId, ct);
                 }
                 break;
 
             case CardEffect.PayEachPlayer:
-                foreach (var otherId in _custodian.Current.ActiveParticipants.Where(p => p.AccountId != playerId && !p.IsBankrupt).Select(p => p.AccountId).ToArray())
+                foreach (var otherId in _custodian.Current.ActiveParticipants.Where(p => p.AccountId != playerId).Select(p => p.AccountId).ToArray())
                 {
                     if (Player(playerId).IsBankrupt) break;
                     await ChargePlayerAsync(playerId, card.Amount, otherId, ct);
@@ -508,7 +508,7 @@ public sealed class GameEngine
 
     private async Task RunAuctionAsync(Tile tile, CancellationToken ct)
     {
-        var activeBidders = _custodian.Current.ActiveParticipants.Where(p => !p.IsBankrupt).Select(p => p.AccountId).ToList();
+        var activeBidders = _custodian.Current.ActiveParticipants.Select(p => p.AccountId).ToList();
         if (activeBidders.Count == 0)
         {
             return;
