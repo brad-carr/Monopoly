@@ -12,11 +12,15 @@ internal sealed class WorkflowNode(string name, Func<int> run, Action<int>? clea
 {
     public string Name { get; } = name;
     public Func<int> Run { get; } = run;
-    public Action<int> Clear { get; } = clear ?? (lines =>
+    public Action<int> Clear { get; } = clear ?? (top =>
     {
-        if (lines > 0 && !Console.IsInputRedirected)
-            Console.Write(Ansi.ClearLinesUp(lines));
+        if (!Console.IsInputRedirected)
+        {
+            Console.SetCursorPosition(0, top);
+            Console.Write(Ansi.ClearToEnd);
+        }
     });
+    public int StartTop { get; set; }
     public int LinesRendered { get; set; }
 }
 
@@ -43,11 +47,23 @@ internal sealed class ConsoleWorkflow
 
     private StepOutcome _pendingOutcome = StepOutcome.Next;
 
+    public int? StartTopOf(string stepName)
+    {
+        for (var node = _steps.First; node is not null; node = node.Next)
+        {
+            if (node.Value.Name == stepName)
+                return node.Value.StartTop;
+        }
+        return null;
+    }
+
     public bool Run()
     {
         var current = _steps.First;
         while (current is not null)
         {
+            if (!Console.IsInputRedirected)
+                current.Value.StartTop = Console.CursorTop;
             current.Value.LinesRendered = current.Value.Run();
             switch (_pendingOutcome)
             {
@@ -56,11 +72,11 @@ internal sealed class ConsoleWorkflow
                 case StepOutcome.Cancel:
                     return false;
                 case StepOutcome.Back:
-                    current.Value.Clear(current.Value.LinesRendered);
+                    current.Value.Clear(current.Value.StartTop);
                     current = current.Previous;
                     if (current is null)
                         return false;
-                    current.Value.Clear(current.Value.LinesRendered);
+                    current.Value.Clear(current.Value.StartTop);
                     break;
                 default:
                     current = current.Next;

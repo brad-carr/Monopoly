@@ -11,7 +11,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private GameAction.ProposeTrade? _currentProposal;
     private bool _proposalPendingOutcome;
     private int _lastProposalMeCash;
-    private int _lastProposalLines;
+    private int _lastProposalTop;
     private string? _lastIncomingKey;
     private readonly List<string> _rejectedIncomingRequests = [];
     private readonly List<string> _rejectedIncomingOffers = [];
@@ -20,6 +20,14 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private int _lastIncomingLines;
 
     internal static int IncomingTradeClearLines(int optionCount) => 4 + 2 + optionCount + 1 + 1;
+
+    internal static bool IsTradeable(GameView view, int position)
+    {
+        var group = view.Tiles[position].ColorGroup;
+        if (group == ColorGroup.None)
+            return view.GetProperty(position).Houses == 0;
+        return !view.Tiles.Where(t => t.ColorGroup == group).Any(t => view.GetProperty(t.Position).Houses > 0);
+    }
 
     public string Name { get; } = name;
     public string Token { get; } = token;
@@ -185,18 +193,22 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                         if (next == "1")
                         {
                             if (!Console.IsInputRedirected)
-                                Console.Write(Ansi.ClearLinesUp(2)); // prompt + rejection line
+                            {
+                                Console.SetCursorPosition(0, _lastProposalTop);
+                                Console.Write(Ansi.ClearToEnd);
+                            }
                             var revised = BuildTradeProposal(me, tradeTargets, view, forceRefine: true);
                             if (revised is not null)
                                 return revised;
-                            if (!Console.IsInputRedirected && _lastProposalLines > 0)
-                                Console.Write(Ansi.ClearLinesUp(_lastProposalLines));
                         }
                         else
                         {
                             _currentProposal = null;
                             if (!Console.IsInputRedirected)
-                                Console.Write(Ansi.ClearLinesUp(2)); // prompt + rejection line
+                            {
+                                Console.SetCursorPosition(0, _lastProposalTop);
+                                Console.Write(Ansi.ClearToEnd);
+                            }
                         }
                     }
                     else
@@ -206,8 +218,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 }
 
                 var canTrade = tradeTargets.Count > 0 &&
-                    (me.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0) ||
-                     tradeTargets.Any(t => t.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0)));
+                    (me.OwnedPositions.Any(pos => IsTradeable(view, pos)) ||
+                     tradeTargets.Any(t => t.OwnedPositions.Any(pos => IsTradeable(view, pos))));
 
                 var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
         var isRevisedIncoming = false;
@@ -338,7 +350,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var offeredCash = 0;
         var requestedCash = 0;
         var refineOnly = false;
-        _lastProposalLines = 0;
+        _lastProposalTop = 0;
 
         // Offer to refine the previous trade proposal only if it's still valid (e.g. after a rejection)
         if (_currentProposal is not null
@@ -421,7 +433,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("offerProps", () =>
         {
-            var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
+            var myTradeable = me.OwnedPositions.Where(pos => IsTradeable(view, pos)).OrderBy(p => p).ToList();
             var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
             if (picked is null)
                 return (StepOutcome.Back, 0); // PickProperties clears itself on Esc
@@ -431,8 +443,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("requestProps", () =>
         {
-            var theirTradeable = target!.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
-            var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps);
+            var theirTradeable = target!.OwnedPositions.Where(pos => IsTradeable(view, pos)).OrderBy(p => p).ToList();
+            var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps, requireSelection: offeredProps.Count == 0);
             if (picked is null)
                 return (StepOutcome.Back, 0); // PickProperties clears itself on Esc
             requestedProps = picked;
@@ -496,7 +508,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             }
         });
 
-        return wf.Run() ? result : null;
+        var completed = wf.Run();
+        _lastProposalTop = completed && wf.StartTopOf("offerProps") is int top ? top : 0;
+        return completed ? result : null;
     }
 
     private static string FormatItems(int cash, List<int> positions, GameView view)
@@ -507,7 +521,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         return items.Count > 0 ? string.Join(", ", items) : "nothing";
     }
 
-    private static List<int>? PickProperties(string prompt, List<int> positions, GameView view, List<int>? preselected = null)
+    private static List<int>? PickProperties(string prompt, List<int> positions, GameView view, List<int>? preselected = null, bool requireSelection = false)
     {
         var chosen = new List<int>();
         if (positions.Count == 0)
@@ -547,7 +561,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         var cursor = 0;
         var selected = positions.Select(p => preselected?.Contains(p) == true).ToArray();
-        Console.WriteLine($"{prompt} (↑/↓ move, Space toggle, Enter confirm, Esc cancel):");
+        var requiredHint = requireSelection ? " [at least 1 required]" : "";
+        Console.WriteLine($"{prompt}{requiredHint} (↑/↓ move, Space toggle, Enter confirm, Esc cancel):");
         var firstRender = true;
 
         void RenderList()
@@ -584,6 +599,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     RenderList();
                     break;
                 case ConsoleKey.Enter:
+                    if (requireSelection && !selected.Any(s => s))
+                        break;
                     Console.Write(Ansi.ClearLinesUp(positions.Count));
                     for (var i = 0; i < positions.Count; i++)
                     {

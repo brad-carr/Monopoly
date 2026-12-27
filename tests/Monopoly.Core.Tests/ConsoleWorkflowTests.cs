@@ -33,7 +33,7 @@ public class ConsoleWorkflowTests
 
         Assert.True(result);
         Assert.Equal(["step1", "step2", "step1", "step2"], visits);
-        Assert.Equal([6, 4], cleared);
+        Assert.Equal([0, 0], cleared);
     }
 
     [Fact]
