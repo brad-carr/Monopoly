@@ -47,7 +47,7 @@ internal sealed class ConsoleWorkflow
         for (var i = 0; i < trail.Count; i++)
         {
             var isLast = i == trail.Count - 1;
-            var bg = isLast ? activeBg : inactiveBgs[i % inactiveBgs.Length];
+            var bg = i % 2 == 0 ? inactiveBgs[0] : activeBg;
             var fg = isLast ? 231 : 252; // bright white on active, light grey on completed
 
             if (i == 0)
