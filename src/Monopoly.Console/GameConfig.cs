@@ -1,11 +1,26 @@
+using System.ComponentModel;
+using System.Reflection;
+using System.Text;
+
 namespace Monopoly.ConsoleApp;
 
 internal sealed record GameConfig(
+    [property: Description("Your display name at the table.")]
     string PlayerName = "Brad",
+
+    [property: Description("Your playing piece. Options: Battleship, Top Hat, Car, Boot, Dog, Thimble, Iron, Wheelbarrow.")]
     string Token = "Battleship",
+
+    [property: Description("Collect Income Tax / Super Tax into the Free Parking pot (awarded on landing).")]
     bool FreeParkingPot = true,
+
+    [property: Description("Automatically auction unowned properties when a player declines to buy them.")]
     bool AuctionOnDecline = true,
+
+    [property: Description("Offer the classic choice between £200 flat or 10% net worth on Income Tax.")]
     bool ClassicTenPercentIncomeTax = false,
+
+    [property: Description("Delay between rendered board frames in milliseconds (0 = instant).")]
     int RenderDelayMs = 150)
 {
     public static GameConfig FromToml(string path)
@@ -38,5 +53,51 @@ internal sealed record GameConfig(
         }
 
         return cfg;
+    }
+
+    public void SaveToml(string path)
+    {
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+
+        var sb = new StringBuilder();
+        sb.AppendLine("# Monopoly (UK Edition) — User Configuration");
+        sb.AppendLine("# Uncomment or edit any line below to override its default value.");
+        sb.AppendLine();
+
+        foreach (var prop in typeof(GameConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            var desc = prop.GetCustomAttribute<DescriptionAttribute>()?.Description;
+            if (!string.IsNullOrWhiteSpace(desc))
+                sb.AppendLine($"# {desc}");
+
+            var key = ToSnakeCase(prop.Name);
+            var rawVal = prop.GetValue(this);
+            var formatted = rawVal switch
+            {
+                string s => $"\"{s}\"",
+                bool b => b ? "true" : "false",
+                _ => rawVal?.ToString() ?? ""
+            };
+
+            sb.AppendLine($"{key} = {formatted}");
+            sb.AppendLine();
+        }
+
+        File.WriteAllText(path, sb.ToString());
+    }
+
+    private static string ToSnakeCase(string name)
+    {
+        var sb = new StringBuilder();
+        for (var i = 0; i < name.Length; i++)
+        {
+            var c = name[i];
+            if (char.IsUpper(c) && i > 0)
+                sb.Append('_');
+            sb.Append(char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
     }
 }

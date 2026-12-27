@@ -32,10 +32,11 @@ if (args.Contains("--train-dealmaker", StringComparer.OrdinalIgnoreCase))
 var configPath = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
     ".config", "monopoly", "config.toml");
+var configExists = File.Exists(configPath);
 var config = GameConfig.FromToml(configPath);
 
 var playerName = config.PlayerName;
-if (string.IsNullOrWhiteSpace(playerName))
+if (!configExists || string.IsNullOrWhiteSpace(playerName))
 {
     Console.Write("Enter your name (default: You): ");
     playerName = Console.ReadLine()?.Trim();
@@ -43,6 +44,8 @@ if (string.IsNullOrWhiteSpace(playerName))
     {
         playerName = "You";
     }
+    config = config with { PlayerName = playerName };
+    config.SaveToml(configPath);
 }
 
 var humanInitial = char.ToUpperInvariant(playerName[0]);
@@ -140,7 +143,11 @@ var botFactories = new Func<string, string, IPlayerPersona>[]
 .Take(3)
 .ToArray();
 
-var tokens = new[] { "Top Hat", "Car", "Boot" };
+var tokens = new[] { "Top Hat", "Car", "Boot", "Dog", "Thimble", "Battleship", "Iron", "Wheelbarrow" }
+    .Where(t => !t.Equals(config.Token, StringComparison.OrdinalIgnoreCase))
+    .OrderBy(_ => rng.Next())
+    .Take(3)
+    .ToArray();
 var players = new List<IPlayerPersona>
 {
     new HumanConsolePersona(string.IsNullOrWhiteSpace(playerName) ? config.PlayerName : playerName, config.Token),
