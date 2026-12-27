@@ -285,8 +285,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var requestedProps = new List<int>();
         var offeredCash = 0;
         var requestedCash = 0;
-        var step = 0;
-        var stepLines = new Stack<int>();
+        var refineOnly = false;
 
         // Offer to refine the previous trade proposal (e.g. after a rejection)
         if (_lastTrade is not null && targets.FirstOrDefault(t => t.Id == _lastTrade.TargetPlayerId) is AccountSnapshot prevTarget)
@@ -307,161 +306,127 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 requestedProps = _lastTrade.RequestedPositions.Where(p => prevTarget.OwnedPositions.Contains(p)).ToList();
                 offeredCash = Math.Clamp(_lastTrade.OfferedCash, 0, me.Cash);
                 requestedCash = Math.Clamp(_lastTrade.RequestedCash, 0, prevTarget.Cash);
-                step = 3; // jump straight to Cash to offer
+                refineOnly = true;
             }
         }
 
-        while (true)
+        GameAction.ProposeTrade? result = null;
+        var wf = new ConsoleWorkflow();
+
+        if (!refineOnly)
         {
-            switch (step)
+            wf.AddStep("target", () =>
             {
-                case 0:
+                var lines = 0;
+                Console.WriteLine("\n--- Propose Trade (Esc to cancel) ---"); lines += 2;
+                Console.WriteLine("  [0] Cancel"); lines++;
+                var byNumber = new Dictionary<int, AccountSnapshot>();
+                var allPlayers = view.Players.ToList();
+                foreach (var t in targets)
                 {
-                    Console.WriteLine("\n--- Propose Trade (Esc to cancel) ---");
-                    Console.WriteLine("  [0] Cancel");
-                    var byNumber = new Dictionary<int, AccountSnapshot>();
-                    var allPlayers = view.Players.ToList();
-                    foreach (var t in targets)
-                    {
-                        var seatNumber = allPlayers.FindIndex(p => p.Id == t.Id) + 1;
-                        byNumber[seatNumber] = t;
-                        Console.WriteLine($"  [{seatNumber}] {t.Name} (£{t.Cash}, {t.OwnedPositions.Count} props)");
-                    }
-
-                    var allowedKeys = string.Join(", ", byNumber.Keys.OrderBy(k => k));
-                    target = null;
-                    while (target is null)
-                    {
-                        Console.Write($"Choose (0/Esc to cancel, or {allowedKeys}): ");
-                        var input = ReadLineOrEscape();
-                        if (input is null || input.Trim() == "0")
-                        {
-                            Console.WriteLine("Trade cancelled.");
-                            return null;
-                        }
-                        if (int.TryParse(input.Trim(), out var num))
-                        {
-                            byNumber.TryGetValue(num, out target);
-                        }
-                        if (target is null)
-                        {
-                            Console.WriteLine($"Please enter 0, Esc, or one of: {allowedKeys}.");
-                        }
-                    }
-                    stepLines.Push(byNumber.Count + 5);
-                    step = 1;
-                    break;
+                    var seatNumber = allPlayers.FindIndex(p => p.Id == t.Id) + 1;
+                    byNumber[seatNumber] = t;
+                    Console.WriteLine($"  [{seatNumber}] {t.Name} (£{t.Cash}, {t.OwnedPositions.Count} props)"); lines++;
                 }
 
-                case 1:
+                var allowedKeys = string.Join(", ", byNumber.Keys.OrderBy(k => k));
+                target = null;
+                while (target is null)
                 {
-                    var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
-                    var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
-                    if (picked is null)
+                    Console.Write($"Choose (0/Esc to cancel, or {allowedKeys}): "); lines++;
+                    var input = ReadLineOrEscape();
+                    if (input is null || input.Trim() == "0")
                     {
-                        if (stepLines.TryPop(out var prev) && !Console.IsInputRedirected)
-                            Console.Write($"\x1b[{prev}A\r\x1b[J");
-                        step = 0;
-                        break;
+                        Console.WriteLine("Trade cancelled.");
+                        return (StepOutcome.Cancel, lines);
                     }
-                    offeredProps = picked;
-                    step = 2;
-                    break;
+                    if (int.TryParse(input.Trim(), out var num))
+                        byNumber.TryGetValue(num, out target);
+                    if (target is null)
+                    {
+                        Console.WriteLine($"Please enter 0, Esc, or one of: {allowedKeys}."); lines++;
+                    }
                 }
+                return (StepOutcome.Next, lines);
+            });
 
-                case 2:
-                {
-                    var theirTradeable = target!.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
-                    var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps);
-                    if (picked is null)
-                    {
-                        if (offeredProps.Count > 0 || me.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0))
-                            Console.Write("\x1b[3A\r\x1b[J");
-                        step = 1;
-                        break;
-                    }
-                    requestedProps = picked;
-                    step = 3;
-                    break;
-                }
+            wf.AddStep("offerProps", () =>
+            {
+                var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
+                var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
+                if (picked is null)
+                    return (StepOutcome.Back, 0); // PickProperties clears itself on Esc
+                offeredProps = picked;
+                return (StepOutcome.Next, myTradeable.Count > 0 ? 2 : 0);
+            });
 
-                case 3:
-                {
-                    Console.Write($"Cash to offer (0-{me.Cash}, Enter={offeredCash}, Esc=back): ");
-                    var ocInput = ReadLineOrEscape();
-                    if (ocInput is null)
-                    {
-                        Console.Write("\x1b[3A\r\x1b[J");
-                        step = 2;
-                        break;
-                    }
-                    ocInput = ocInput.Trim();
-                    if (ocInput.Equals("c", StringComparison.OrdinalIgnoreCase))
-                    {
-                        step = 2;
-                        break;
-                    }
-                    if (!string.IsNullOrEmpty(ocInput) && int.TryParse(ocInput, out var oc))
-                        offeredCash = Math.Clamp(oc, 0, me.Cash);
-                    step = 4;
-                    break;
-                }
-
-                case 4:
-                {
-                    Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}, Esc=back): ");
-                    var rcInput = ReadLineOrEscape();
-                    if (rcInput is null)
-                    {
-                        if (!Console.IsInputRedirected)
-                            Console.Write("\x1b[2A\r\x1b[J");
-                        step = 3;
-                        break;
-                    }
-                    rcInput = rcInput.Trim();
-                    if (rcInput.Equals("c", StringComparison.OrdinalIgnoreCase))
-                    {
-                        step = 3;
-                        break;
-                    }
-                    if (!string.IsNullOrEmpty(rcInput) && int.TryParse(rcInput, out var rc))
-                        requestedCash = Math.Clamp(rc, 0, target.Cash);
-
-                    var hasOffer = offeredCash > 0 || offeredProps.Count > 0;
-                    var hasRequest = requestedCash > 0 || requestedProps.Count > 0;
-                    if (!hasOffer || !hasRequest)
-                    {
-                        Console.WriteLine("Both sides must offer something. Press Esc to adjust.");
-                        step = 3;
-                        break;
-                    }
-                    step = 5;
-                    break;
-                }
-
-                case 5:
-                {
-                    Console.WriteLine("\nConfirm trade proposal:");
-                    Console.WriteLine($"  You offer:   {FormatItems(offeredCash, offeredProps, view)}");
-                    Console.WriteLine($"  You request: {FormatItems(requestedCash, requestedProps, view)}");
-                    Console.Write("  [1] Send trade  [0/Esc] Back: ");
-                    var confirm = ReadLineOrEscape();
-                    if (confirm is null || confirm.Trim() == "0")
-                    {
-                        step = 4;
-                        break;
-                    }
-                    if (confirm.Trim() == "1")
-                    {
-                        var proposal = new GameAction.ProposeTrade(target!.Id, offeredCash, requestedCash, offeredProps, requestedProps);
-                        _lastTrade = proposal;
-                        return proposal;
-                    }
-                    Console.WriteLine("Please enter 1 to send, or 0/Esc to go back.");
-                    break;
-                }
-            }
+            wf.AddStep("requestProps", () =>
+            {
+                var theirTradeable = target!.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
+                var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps);
+                if (picked is null)
+                    return (StepOutcome.Back, 0); // PickProperties clears itself on Esc
+                requestedProps = picked;
+                return (StepOutcome.Next, theirTradeable.Count > 0 ? 2 : 0);
+            });
         }
+
+        wf.AddStep("offerCash", () =>
+        {
+            Console.Write($"Cash to offer (0-{me.Cash}, Enter={offeredCash}, Esc=back): ");
+            var ocInput = ReadLineOrEscape();
+            if (ocInput is null || ocInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
+                return (StepOutcome.Back, 1);
+            ocInput = ocInput.Trim();
+            if (!string.IsNullOrEmpty(ocInput) && int.TryParse(ocInput, out var oc))
+                offeredCash = Math.Clamp(oc, 0, me.Cash);
+            return (StepOutcome.Next, 1);
+        });
+
+        wf.AddStep("requestCash", () =>
+        {
+            var lines = 0;
+            Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}, Esc=back): "); lines++;
+            var rcInput = ReadLineOrEscape();
+            if (rcInput is null || rcInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
+                return (StepOutcome.Back, lines);
+            rcInput = rcInput.Trim();
+            if (!string.IsNullOrEmpty(rcInput) && int.TryParse(rcInput, out var rc))
+                requestedCash = Math.Clamp(rc, 0, target.Cash);
+
+            var hasOffer = offeredCash > 0 || offeredProps.Count > 0;
+            var hasRequest = requestedCash > 0 || requestedProps.Count > 0;
+            if (!hasOffer || !hasRequest)
+            {
+                Console.WriteLine("Both sides must offer something. Press Esc to adjust."); lines++;
+                return (StepOutcome.Back, lines);
+            }
+            return (StepOutcome.Next, lines);
+        });
+
+        wf.AddStep("confirm", () =>
+        {
+            var lines = 0;
+            Console.WriteLine("\nConfirm trade proposal:"); lines += 2;
+            Console.WriteLine($"  You offer:   {FormatItems(offeredCash, offeredProps, view)}"); lines++;
+            Console.WriteLine($"  You request: {FormatItems(requestedCash, requestedProps, view)}"); lines++;
+            while (true)
+            {
+                Console.Write("  [1] Send trade  [0/Esc] Back: "); lines++;
+                var confirm = ReadLineOrEscape();
+                if (confirm is null || confirm.Trim() == "0")
+                    return (StepOutcome.Back, lines);
+                if (confirm.Trim() == "1")
+                {
+                    result = new GameAction.ProposeTrade(target!.Id, offeredCash, requestedCash, offeredProps, requestedProps);
+                    _lastTrade = result;
+                    return (StepOutcome.Complete, lines);
+                }
+                Console.WriteLine("Please enter 1 to send, or 0/Esc to go back."); lines++;
+            }
+        });
+
+        return wf.Run() ? result : null;
     }
 
     private static string FormatItems(int cash, List<int> positions, GameView view)
