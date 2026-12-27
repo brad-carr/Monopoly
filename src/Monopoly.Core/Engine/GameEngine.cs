@@ -508,8 +508,8 @@ public sealed class GameEngine
 
     private async Task RunAuctionAsync(Tile tile, CancellationToken ct)
     {
-        var activeBidders = _custodian.Current.ActiveParticipants.Select(p => p.AccountId).ToList();
-        if (activeBidders.Count == 0)
+        var stillIn = _custodian.Current.ActiveParticipants.Select(p => p.AccountId).ToList();
+        if (stillIn.Count == 0)
         {
             return;
         }
@@ -518,7 +518,6 @@ public sealed class GameEngine
 
         var currentBid = 0;
         AccountId? highestBidderId = null;
-        var stillIn = activeBidders.ToList();
         var idx = 0;
 
         while (stillIn.Count > 1 || (stillIn.Count == 1 && highestBidderId is null))
