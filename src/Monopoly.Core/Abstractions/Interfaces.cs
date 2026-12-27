@@ -13,7 +13,7 @@ public abstract record GameAction
     public sealed record SellHouse(int Position) : GameAction;
     public sealed record MortgageProperty(int Position) : GameAction;
     public sealed record UnmortgageProperty(int Position) : GameAction;
-    public sealed record PlaceBid(int Position, int Amount) : GameAction;
+    public sealed record PlaceBid(int Position, int Amount, int HighBid = 0, AccountId? HighBidderId = null) : GameAction;
     public sealed record PassAuction(int Position) : GameAction;
     public sealed record PayIncomeTaxFlat(int Amount) : GameAction;
     public sealed record PayIncomeTaxPercent(int Amount) : GameAction;

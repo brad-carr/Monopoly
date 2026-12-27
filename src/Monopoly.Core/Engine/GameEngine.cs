@@ -534,7 +534,7 @@ public sealed class GameEngine
             var actions = new List<GameAction> { new GameAction.PassAuction(tile.Position) };
             if (Player(bidderId).Cash >= nextBid)
             {
-                actions.Insert(0, new GameAction.PlaceBid(tile.Position, nextBid));
+                actions.Insert(0, new GameAction.PlaceBid(tile.Position, nextBid, currentBid, highestBidderId));
             }
 
             var choice = await _personas[bidderId].ChooseActionAsync(CreateView(bidderId), actions, ct);

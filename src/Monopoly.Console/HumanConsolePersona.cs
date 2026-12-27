@@ -175,13 +175,37 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _lastIncomingLines = 0;
         }
 
+        var buyProp = validActions.OfType<GameAction.BuyProperty>().FirstOrDefault();
+        if (buyProp is not null)
+        {
+            var tile = view.Tiles[buyProp.Position];
+            Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", $"Buy {tile.Name} (£{tile.Price})"])}\n");
+            for (var i = 0; i < validActions.Count; i++)
+            {
+                var label = validActions[i] switch
+                {
+                    GameAction.BuyProperty => "Buy",
+                    GameAction.DeclineProperty => "Decline (send to auction)",
+                    _ => Describe(validActions[i], view)
+                };
+                Console.WriteLine($"  [{i + 1}] {label}");
+            }
+            var buyChoice = ReadChoice(1, validActions.Count);
+            return Task.FromResult(validActions[buyChoice - 1]);
+        }
+
         var passAuction = validActions.OfType<GameAction.PassAuction>().FirstOrDefault();
         if (passAuction is not null)
         {
             var tileName = view.Tiles[passAuction.Position].Name;
+            var placeBid = validActions.OfType<GameAction.PlaceBid>().FirstOrDefault();
+            var bestBidText = placeBid is { HighBid: > 0, HighBidderId: AccountId hbId }
+                ? $"£{placeBid.HighBid} ({view.GetPlayer(hbId).Name})"
+                : "none yet";
             if (!Console.IsInputRedirected)
                 Console.Write(Ansi.ClearLinesUp(5));
-            Console.WriteLine($"{ConsoleWorkflow.FormatBreadcrumbs(["Auction", tileName])}\n");
+            Console.WriteLine($"{ConsoleWorkflow.FormatBreadcrumbs(["Auction", tileName])}");
+            Console.WriteLine($"  Best bid: {bestBidText}\n");
             for (var i = 0; i < validActions.Count; i++)
             {
                 var label = validActions[i] switch
