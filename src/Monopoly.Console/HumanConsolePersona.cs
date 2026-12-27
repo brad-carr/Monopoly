@@ -77,7 +77,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 if (_lastIncomingOfferedCash > 0)
                     _rejectedIncomingOffers.Add($"£{_lastIncomingOfferedCash}");
                 if (!Console.IsInputRedirected)
-                    Console.Write("\x1b[10A\r\x1b[J");
+                    Console.Write("\x1b[12A\r\x1b[J");
             }
             else
             {
@@ -174,7 +174,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 if (_lastIncomingOfferedCash > 0)
                     _rejectedIncomingOffers.Add($"£{_lastIncomingOfferedCash}");
                 if (!Console.IsInputRedirected)
-                    Console.Write("\x1b[10A\r\x1b[J");
+                    Console.Write("\x1b[12A\r\x1b[J");
             }
             else
             {
