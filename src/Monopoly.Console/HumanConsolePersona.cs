@@ -394,14 +394,11 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             {
                 Console.Write(Ansi.ClearLinesUp(_lastSubmenuLines));
             }
-            Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", selectedGroup.Label])}\n");
-            Console.WriteLine($"--- {selectedGroup.Label} (£{me.Cash}) ---");
-            Console.WriteLine("  [0] Back");
+            var subOptions = new List<string> { "[0] Back" };
             for (var i = 0; i < selectedGroup.Actions.Count; i++)
-            {
-                Console.WriteLine($"  [{i + 1}] {Describe(selectedGroup.Actions[i], view)}");
-            }
-            _lastSubmenuLines = selectedGroup.Actions.Count + 7;
+                subOptions.Add($"[{i + 1}] {Describe(selectedGroup.Actions[i], view)}");
+            ConsoleWorkflow.RenderMenu(["Turn", selectedGroup.Label], subOptions, headerSuffix: $"£{me.Cash}");
+            _lastSubmenuLines = 3 + subOptions.Count + 2;
 
             var subChoice = ReadChoiceOrEscape(0, selectedGroup.Actions.Count);
             if (subChoice is null or 0)
@@ -523,7 +520,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 target = null;
                 while (target is null)
                 {
-                    Console.Write($"Choose (0/Esc to cancel, or {allowedKeys}): "); lines++;
+                    Console.Write($"Choose ({allowedKeys}): "); lines++;
                     var input = ReadLineOrEscape();
                     if (input is null || input.Trim() == "0")
                     {
@@ -576,7 +573,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         wf.AddStep("offerCash", () =>
         {
             RedrawFlowHeader([.. baseCrumbs, "Offer", "Request", "Cash offer"]);
-            Console.Write($"Cash to offer (0-{me.Cash}, Enter={offeredCash}, Esc=back): ");
+            Console.Write($"Cash to offer (0-{me.Cash}, Enter={offeredCash}): ");
             var ocInput = ReadLineOrEscape();
             if (ocInput is null || ocInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
                 return (StepOutcome.Back, 1);
@@ -595,7 +592,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             }
             RedrawFlowHeader([.. baseCrumbs, "Offer", "Request", "Cash offer", "Cash request"]);
             var lines = 0;
-            Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}, Esc=back): "); lines++;
+            Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}): "); lines++;
             var rcInput = ReadLineOrEscape();
             if (rcInput is null || rcInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
                 return (StepOutcome.Back, lines);
@@ -857,7 +854,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         Console.WriteLine();
         while (true)
         {
-            Console.Write($"Choose ({min}-{max}, Esc=back): ");
+            Console.Write($"Choose ({min}-{max}): ");
             var input = ReadLineOrEscape();
             if (input is null)
                 return null;
