@@ -8,6 +8,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private string? _activeSubmenu;
     private readonly Queue<GameAction> _pendingActions = [];
     private GameAction.ProposeTrade? _lastTrade;
+    private string? _lastIncomingKey;
+    private readonly List<string> _rejectedIncomingRequests = [];
+    private int _lastIncomingRequestedCash;
 
     public string Name { get; } = name;
     public string Token { get; } = token;
@@ -58,9 +61,25 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }
 
         var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+        var isRevisedIncoming = false;
         if (acceptTrade is not null && acceptTrade.FromPlayerId is AccountId fromId)
         {
             var fromName = view.GetPlayer(fromId).Name;
+            var offerKey = $"{fromId}:{string.Join(",", acceptTrade.OfferedPositions ?? [])}:{string.Join(",", acceptTrade.RequestedPositions ?? [])}";
+            if (_lastIncomingKey == offerKey && _lastIncomingRequestedCash > 0)
+            {
+                isRevisedIncoming = true;
+                _rejectedIncomingRequests.Add($"£{_lastIncomingRequestedCash}");
+                if (!Console.IsInputRedirected)
+                    Console.Write("\x1b[10A\r\x1b[J");
+            }
+            else
+            {
+                _lastIncomingKey = offerKey;
+                _rejectedIncomingRequests.Clear();
+            }
+            _lastIncomingRequestedCash = acceptTrade.RequestedCash;
+
             var offeredItems = new List<string>();
             if (acceptTrade.OfferedCash > 0) offeredItems.Add($"£{acceptTrade.OfferedCash}");
             if (acceptTrade.OfferedPositions is { Count: > 0 })
@@ -71,9 +90,19 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             if (acceptTrade.RequestedPositions is { Count: > 0 })
                 requestedItems.AddRange(acceptTrade.RequestedPositions.Select(p => view.Tiles[p].Name));
 
+            var rejectedSuffix = isRevisedIncoming && _rejectedIncomingRequests.Count > 0
+                ? $" (rejected: {string.Join(", ", _rejectedIncomingRequests)})"
+                : "";
+
             Console.WriteLine($"\n=== Trade Offer from {fromName} ===");
             Console.WriteLine($"  They offer:   {(offeredItems.Count > 0 ? string.Join(", ", offeredItems) : "nothing")}");
-            Console.WriteLine($"  They request: {(requestedItems.Count > 0 ? string.Join(", ", requestedItems) : "nothing")}");
+            Console.WriteLine($"  They request: {(requestedItems.Count > 0 ? string.Join(", ", requestedItems) : "nothing")}{rejectedSuffix}");
+        }
+        else
+        {
+            _lastIncomingKey = null;
+            _rejectedIncomingRequests.Clear();
+            _lastIncomingRequestedCash = 0;
         }
 
         Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
@@ -119,9 +148,25 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                      tradeTargets.Any(t => t.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0)));
 
                 var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+        var isRevisedIncoming = false;
         if (acceptTrade is not null && acceptTrade.FromPlayerId is AccountId fromId)
         {
             var fromName = view.GetPlayer(fromId).Name;
+            var offerKey = $"{fromId}:{string.Join(",", acceptTrade.OfferedPositions ?? [])}:{string.Join(",", acceptTrade.RequestedPositions ?? [])}";
+            if (_lastIncomingKey == offerKey && _lastIncomingRequestedCash > 0)
+            {
+                isRevisedIncoming = true;
+                _rejectedIncomingRequests.Add($"£{_lastIncomingRequestedCash}");
+                if (!Console.IsInputRedirected)
+                    Console.Write("\x1b[10A\r\x1b[J");
+            }
+            else
+            {
+                _lastIncomingKey = offerKey;
+                _rejectedIncomingRequests.Clear();
+            }
+            _lastIncomingRequestedCash = acceptTrade.RequestedCash;
+
             var offeredItems = new List<string>();
             if (acceptTrade.OfferedCash > 0) offeredItems.Add($"£{acceptTrade.OfferedCash}");
             if (acceptTrade.OfferedPositions is { Count: > 0 })
@@ -132,9 +177,19 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             if (acceptTrade.RequestedPositions is { Count: > 0 })
                 requestedItems.AddRange(acceptTrade.RequestedPositions.Select(p => view.Tiles[p].Name));
 
+            var rejectedSuffix = isRevisedIncoming && _rejectedIncomingRequests.Count > 0
+                ? $" (rejected: {string.Join(", ", _rejectedIncomingRequests)})"
+                : "";
+
             Console.WriteLine($"\n=== Trade Offer from {fromName} ===");
             Console.WriteLine($"  They offer:   {(offeredItems.Count > 0 ? string.Join(", ", offeredItems) : "nothing")}");
-            Console.WriteLine($"  They request: {(requestedItems.Count > 0 ? string.Join(", ", requestedItems) : "nothing")}");
+            Console.WriteLine($"  They request: {(requestedItems.Count > 0 ? string.Join(", ", requestedItems) : "nothing")}{rejectedSuffix}");
+        }
+        else
+        {
+            _lastIncomingKey = null;
+            _rejectedIncomingRequests.Clear();
+            _lastIncomingRequestedCash = 0;
         }
 
         Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
