@@ -78,6 +78,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         }
         else if (gameEvent is GameEvent.GameStarted or GameEvent.TurnStarted or GameEvent.PlayerMoved or GameEvent.PropertyPurchased
             or GameEvent.RentPaid or GameEvent.TaxPaid or GameEvent.SentToJail or GameEvent.PlayerBankrupt
+            or GameEvent.HouseBuilt or GameEvent.HouseSold or GameEvent.PropertyMortgaged or GameEvent.PropertyUnmortgaged
             or GameEvent.GameEnded)
         {
             Render(view);
