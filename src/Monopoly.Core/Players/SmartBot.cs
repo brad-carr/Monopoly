@@ -481,10 +481,19 @@ public sealed class SmartBot(
             if (target is null)
                 continue;
 
-            var askingCash = Math.Min(target.Cash, Math.Max(tile.Price, (int)Math.Ceiling(avgBoardThreat * 2)));
             var key = (target.Id, tile.Position);
             _tradeAttempts.TryGetValue(key, out var count);
             _tradeAttempts[key] = count + 1;
+
+            // Desperation discount: 100% -> 85% -> 70%, floored at mortgage value (since mortgaging beats selling below it).
+            var discount = count switch
+            {
+                0 => 1.00,
+                1 => 0.85,
+                _ => 0.70
+            };
+            var baseAsk = Math.Max(tile.Price, (int)Math.Ceiling(avgBoardThreat * 2));
+            var askingCash = Math.Min(target.Cash, Math.Max(tile.MortgageValue, (int)Math.Ceiling(baseAsk * discount)));
 
             return new GameAction.ProposeTrade(
                 target.Id,

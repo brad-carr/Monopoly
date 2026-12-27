@@ -287,4 +287,37 @@ public class SmartBotTests
         Assert.True(trade.RequestedCash >= board.GetTile(18).Price);
         Assert.Equal(0, trade.OfferedCash);
     }
+
+    [Fact]
+    public async Task CashStrappedBot_FireSale_DiscountsAskingPriceOnRetriesAndStopsAfter3()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = AccountId.New();
+        var bradId = AccountId.New();
+
+        var alice = new AccountSnapshot(aliceId, "Alice", "Top Hat", 48, 35, false, 0, 0, false, [18]);
+        var brad = new AccountSnapshot(bradId, "Brad", "Battleship", 5000, 24, false, 0, 0, false, [16, 19, 21, 23, 24]);
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(
+                t.Position,
+                t.Position == 18 ? aliceId : t.Position is 16 or 19 or 21 or 23 or 24 ? bradId : null,
+                t.Position is 21 or 23 or 24 ? 5 : 0,
+                false))
+            .ToArray();
+
+        var view = new GameView(482, aliceId, board.Tiles, [brad, alice], props, 32, 9);
+        var bot = new SmartBot("Alice", "Top Hat", new SmartBotWeights());
+        var actions = new GameAction[] { new GameAction.EndTurnManagement() };
+
+        var p1 = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+        var p2 = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+        var p3 = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+        var fourth = await bot.ChooseActionAsync(view, actions);
+
+        Assert.True(p2.RequestedCash < p1.RequestedCash);
+        Assert.True(p3.RequestedCash < p2.RequestedCash);
+        Assert.True(p3.RequestedCash >= board.GetTile(18).MortgageValue);
+        Assert.IsType<GameAction.EndTurnManagement>(fourth);
+    }
 }
