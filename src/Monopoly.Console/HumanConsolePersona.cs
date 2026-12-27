@@ -413,6 +413,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     var rcInput = ReadLineOrEscape();
                     if (rcInput is null)
                     {
+                        if (!Console.IsInputRedirected)
+                            Console.Write("\x1b[2A\r\x1b[J");
                         step = 3;
                         break;
                     }
@@ -510,7 +512,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         var cursor = 0;
         var selected = positions.Select(p => preselected?.Contains(p) == true).ToArray();
-        Console.WriteLine($"\n{prompt} (↑/↓ move, Space toggle, Enter confirm, Esc cancel):");
+        Console.WriteLine($"{prompt} (↑/↓ move, Space toggle, Enter confirm, Esc cancel):");
         var firstRender = true;
 
         void RenderList()
