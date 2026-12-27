@@ -47,7 +47,7 @@ internal sealed class ConsoleWorkflow
         for (var i = 0; i < trail.Count; i++)
         {
             var isLast = i == trail.Count - 1;
-            var bg = i % 2 == 0 ? inactiveBgs[0] : activeBg;
+            var bg = i % 2 == 0 ? activeBg : inactiveBgs[0];
             var fg = isLast ? 231 : 252; // bright white on active, light grey on completed
 
             if (i == 0)
@@ -66,6 +66,20 @@ internal sealed class ConsoleWorkflow
 
         sb.Append(Ansi.Reset).Append(Ansi.Fg256(prevBg)).Append(arrow).Append(Ansi.Reset);
         return sb.ToString();
+    }
+
+    public static void RenderMenu(
+        IReadOnlyList<string> breadcrumbs,
+        IReadOnlyList<string> options,
+        string? headerSuffix = null,
+        string? subtitle = null)
+    {
+        Console.WriteLine($"\n{FormatBreadcrumbs(breadcrumbs)}{(headerSuffix is not null ? $"  {headerSuffix}" : "")}");
+        if (subtitle is not null)
+            Console.WriteLine($"  {subtitle}");
+        Console.WriteLine();
+        foreach (var option in options)
+            Console.WriteLine($"  {option}");
     }
 
     public void AddStep(string name, Func<(StepOutcome Outcome, int LinesRendered)> step, Action<int>? clear = null)

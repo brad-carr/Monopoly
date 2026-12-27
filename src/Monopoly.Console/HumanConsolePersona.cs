@@ -180,17 +180,13 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         if (buyProp is not null)
         {
             var tile = view.Tiles[buyProp.Position];
-            Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", $"Buy {tile.Name} (£{tile.Price})"])}\n");
-            for (var i = 0; i < validActions.Count; i++)
+            var options = validActions.Select((a, i) => a switch
             {
-                var label = validActions[i] switch
-                {
-                    GameAction.BuyProperty => "Buy",
-                    GameAction.DeclineProperty => "Decline (send to auction)",
-                    _ => Describe(validActions[i], view)
-                };
-                Console.WriteLine($"  [{i + 1}] {label}");
-            }
+                GameAction.BuyProperty => $"[{i + 1}] Buy (£{me.Cash - tile.Price} left)",
+                GameAction.DeclineProperty => $"[{i + 1}] Decline (send to auction)",
+                _ => $"[{i + 1}] {Describe(a, view)}"
+            }).ToList();
+            ConsoleWorkflow.RenderMenu(["Turn", $"Buy {tile.Name} (£{tile.Price})"], options);
             var buyChoice = ReadChoice(1, validActions.Count);
             return Task.FromResult(validActions[buyChoice - 1]);
         }
@@ -204,30 +200,22 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 ? $"£{placeBid.HighBid} ({view.GetPlayer(hbId).Name})"
                 : "none yet";
             if (!Console.IsInputRedirected)
-                Console.Write(Ansi.ClearLinesUp(_lastAuctionLines > 0 ? _lastAuctionLines : 5));
-            Console.WriteLine($"{ConsoleWorkflow.FormatBreadcrumbs(["Auction", tileName])}");
-            Console.WriteLine($"  Best bid: {bestBidText}\n");
-            for (var i = 0; i < validActions.Count; i++)
+                Console.Write(Ansi.ClearLinesUp(_lastAuctionLines > 0 ? _lastAuctionLines : 6));
+            var options = validActions.Select((a, i) => a switch
             {
-                var label = validActions[i] switch
-                {
-                    GameAction.PlaceBid b => $"Bid £{b.Amount}",
-                    GameAction.PassAuction => "Withdraw",
-                    _ => Describe(validActions[i], view)
-                };
-                Console.WriteLine($"  [{i + 1}] {label}");
-            }
-            _lastAuctionLines = 3 + validActions.Count + 1;
+                GameAction.PlaceBid b => $"[{i + 1}] Bid £{b.Amount}",
+                GameAction.PassAuction => $"[{i + 1}] Withdraw",
+                _ => $"[{i + 1}] {Describe(a, view)}"
+            }).ToList();
+            ConsoleWorkflow.RenderMenu(["Auction", tileName], options, subtitle: $"Best bid: {bestBidText}");
+            _lastAuctionLines = 4 + validActions.Count + 2;
             var auctionChoice = ReadChoice(1, validActions.Count);
             return Task.FromResult(validActions[auctionChoice - 1]);
         }
         _lastAuctionLines = 0;
 
-        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn"])}  {Name} ({Token}) — £{me.Cash}");
-        for (var i = 0; i < validActions.Count; i++)
-        {
-            Console.WriteLine($"  [{i + 1}] {Describe(validActions[i], view)}");
-        }
+        var turnOptions = validActions.Select((a, i) => $"[{i + 1}] {Describe(a, view)}").ToList();
+        ConsoleWorkflow.RenderMenu(["Turn"], turnOptions, headerSuffix: $"{Name} — £{me.Cash}");
 
         var choice = ReadChoice(1, validActions.Count);
         return Task.FromResult(validActions[choice - 1]);
@@ -365,7 +353,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _lastIncomingLines = 0;
         }
 
-        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn"])}  {Name} ({Token}) — £{me.Cash}");
+        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn"])}  {Name} — £{me.Cash}\n");
                 Console.WriteLine("  [1] Continue / Roll dice");
                 var nextIdx = 2;
                 for (var i = 0; i < groups.Count; i++)
@@ -399,7 +387,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 selectedGroup = groups[choice - 2];
                 _activeSubmenu = selectedGroup.Label;
                 if (!Console.IsInputRedirected)
-                    Console.Write(Ansi.ClearLinesUp(2 + 1 + groups.Count + (canTrade ? 1 : 0) + 1));
+                    Console.Write(Ansi.ClearLinesUp(3 + 1 + groups.Count + (canTrade ? 1 : 0) + 2));
             }
 
             if (_lastSubmenuLines > 0 && !Console.IsInputRedirected)
@@ -413,7 +401,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             {
                 Console.WriteLine($"  [{i + 1}] {Describe(selectedGroup.Actions[i], view)}");
             }
-            _lastSubmenuLines = selectedGroup.Actions.Count + 6;
+            _lastSubmenuLines = selectedGroup.Actions.Count + 7;
 
             var subChoice = ReadChoiceOrEscape(0, selectedGroup.Actions.Count);
             if (subChoice is null or 0)
@@ -868,6 +856,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
     private static int? ReadChoiceOrEscape(int min, int max)
     {
+        Console.WriteLine();
         while (true)
         {
             Console.Write($"Choose ({min}-{max}, Esc=back): ");
@@ -883,6 +872,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
     private static int ReadChoice(int min, int max)
     {
+        Console.WriteLine();
         while (true)
         {
             Console.Write($"Choose ({min}-{max}): ");
