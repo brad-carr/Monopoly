@@ -428,7 +428,10 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                         Console.WriteLine($"Please enter 0, Esc, or one of: {allowedKeys}."); lines++;
                     }
                 }
-                return (StepOutcome.Next, lines);
+                if (!Console.IsInputRedirected)
+                    Console.Write(Ansi.ClearLinesUp(lines));
+                Console.WriteLine($"--- Trade Proposal for {target.Name} ---");
+                return (StepOutcome.Next, 1);
             });
         }
 
