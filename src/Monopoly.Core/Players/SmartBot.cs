@@ -492,8 +492,8 @@ public sealed class SmartBot(
                 1 => 0.85,
                 _ => 0.70
             };
-            var baseAsk = Math.Max(tile.Price, (int)Math.Ceiling(avgBoardThreat * 2));
-            var askingCash = Math.Min(target.Cash, Math.Max(tile.MortgageValue, (int)Math.Ceiling(baseAsk * discount)));
+            var baseAsk = Math.Min(target.Cash, Math.Max(tile.Price, (int)Math.Ceiling(avgBoardThreat * 2)));
+            var askingCash = Math.Max(tile.MortgageValue, (int)Math.Ceiling(baseAsk * discount));
 
             return new GameAction.ProposeTrade(
                 target.Id,

@@ -320,4 +320,36 @@ public class SmartBotTests
         Assert.True(p3.RequestedCash >= board.GetTile(18).MortgageValue);
         Assert.IsType<GameAction.EndTurnManagement>(fourth);
     }
+
+    [Fact]
+    public async Task CashStrappedBot_FireSale_StillDiscountsWhenInitialAskIsCappedByTargetCash()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var dianaId = AccountId.New();
+        var bradId = AccountId.New();
+
+        // Diana holds Bond St (34, mortgage 160), Brad has only £549 cash but huge hotel rents
+        var diana = new AccountSnapshot(dianaId, "Diana", "Boot", 48, 35, false, 0, 0, false, [34]);
+        var brad = new AccountSnapshot(bradId, "Brad", "Battleship", 549, 24, false, 0, 0, false, [37, 39]);
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(
+                t.Position,
+                t.Position == 34 ? dianaId : t.Position is 37 or 39 ? bradId : null,
+                t.Position is 37 or 39 ? 5 : 0,
+                false))
+            .ToArray();
+
+        var view = new GameView(200, dianaId, board.Tiles, [brad, diana], props, 32, 10);
+        var bot = new SmartBot("Diana", "Boot", new SmartBotWeights());
+        var actions = new GameAction[] { new GameAction.EndTurnManagement() };
+
+        var p1 = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+        var p2 = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+        var p3 = Assert.IsType<GameAction.ProposeTrade>(await bot.ChooseActionAsync(view, actions));
+
+        Assert.Equal(549, p1.RequestedCash);
+        Assert.True(p2.RequestedCash < p1.RequestedCash);
+        Assert.True(p3.RequestedCash < p2.RequestedCash);
+    }
 }
