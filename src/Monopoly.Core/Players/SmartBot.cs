@@ -225,6 +225,12 @@ public sealed class SmartBot(
                 return Task.FromResult<GameAction>(trade);
             }
 
+            var fireSale = TryBuildFireSaleTrade(view, me);
+            if (fireSale is not null)
+            {
+                return Task.FromResult<GameAction>(fireSale);
+            }
+
             return Task.FromResult<GameAction>(endMgmt);
         }
 
@@ -411,5 +417,83 @@ public sealed class SmartBot(
 
         // Cash-strapped relative to the proposer's actual board rents, and the offer buys >= 2 extra hits of survival.
         return me.Cash < Math.Max(maxThreat, avgThreat * 2) && netCashOffered >= avgThreat * 2;
+    }
+
+    private GameAction.ProposeTrade? TryBuildFireSaleTrade(GameView view, AccountSnapshot me)
+    {
+        var opponents = view.ActiveParticipants
+            .Where(p => p.AccountId != me.Id)
+            .Select(p => view.GetPlayer(p.AccountId))
+            .ToArray();
+        if (opponents.Length == 0 || me.OwnedPositions.Count == 0)
+            return null;
+
+        var opponentThreats = opponents
+            .Select(opp =>
+            {
+                var rents = opp.OwnedPositions
+                    .Select(view.GetProperty)
+                    .Where(p => !p.IsMortgaged)
+                    .Select(p =>
+                    {
+                        var tile = view.Tiles[p.Position];
+                        return tile.Rent is { Length: > 0 } r ? (p.Houses < r.Length ? r[p.Houses] : r[0]) : 0;
+                    })
+                    .Where(r => r > 0)
+                    .ToArray();
+                return (Opponent: opp, AvgRent: rents.Length > 0 ? rents.Average() : 0.0, MaxRent: rents.Length > 0 ? rents.Max() : 0);
+            })
+            .ToArray();
+
+        var maxBoardThreat = opponentThreats.Max(x => x.MaxRent);
+        var avgBoardThreat = opponentThreats.Where(x => x.AvgRent > 0).Select(x => x.AvgRent).DefaultIfEmpty(0).Average();
+        if (maxBoardThreat == 0 || me.Cash >= maxBoardThreat)
+            return null;
+
+        // Only offer spare unimproved properties whose color group has no buildings
+        var spareTiles = me.OwnedPositions
+            .Where(pos =>
+            {
+                var group = view.Tiles[pos].ColorGroup;
+                return group != ColorGroup.None
+                    ? !view.Tiles.Where(t => t.ColorGroup == group).Any(t => view.GetProperty(t.Position).Houses > 0)
+                    : view.GetProperty(pos).Houses == 0;
+            })
+            .Select(pos => view.Tiles[pos])
+            .Where(t => EvaluateStrategicFactor(view, me, t) < Weights.CompleteMonopolyBonus)
+            .OrderBy(t => t.Price)
+            .ToArray();
+
+        foreach (var tile in spareTiles)
+        {
+            // Prefer an opponent who would complete a monopoly with this tile; otherwise pick the largest threat
+            var target = opponents
+                .OrderByDescending(opp => EvaluateStrategicFactor(view, opp, tile) >= Weights.CompleteMonopolyBonus)
+                .ThenByDescending(opp => opponentThreats.First(x => x.Opponent.Id == opp.Id).MaxRent)
+                .ThenByDescending(opp => opp.Cash)
+                .FirstOrDefault(opp =>
+                {
+                    var key = (opp.Id, tile.Position);
+                    _tradeAttempts.TryGetValue(key, out var attempts);
+                    return attempts < MaxTradeAttempts && opp.Cash >= tile.Price;
+                });
+
+            if (target is null)
+                continue;
+
+            var askingCash = Math.Min(target.Cash, Math.Max(tile.Price, (int)Math.Ceiling(avgBoardThreat * 2)));
+            var key = (target.Id, tile.Position);
+            _tradeAttempts.TryGetValue(key, out var count);
+            _tradeAttempts[key] = count + 1;
+
+            return new GameAction.ProposeTrade(
+                target.Id,
+                OfferedCash: 0,
+                RequestedCash: askingCash,
+                OfferedPositions: [tile.Position],
+                RequestedPositions: []);
+        }
+
+        return null;
     }
 }

@@ -251,4 +251,40 @@ public class SmartBotTests
 
         Assert.DoesNotContain(6, second.OfferedPositions);
     }
+
+    [Fact]
+    public async Task CashStrappedBot_ProactivelyOffersFireSale_ToMonopolyCompleter()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = AccountId.New();
+        var bradId = AccountId.New();
+        var dianaId = AccountId.New();
+
+        // Alice is down to £48 facing Brad's Red hotels (21, 23, 24).
+        // Brad also holds Bow St (16) and Vine St (19), so Marlborough St (18) completes Brad's Orange monopoly.
+        var alice = new AccountSnapshot(aliceId, "Alice", "Top Hat", 48, 35, false, 0, 0, false, [18]);
+        var brad = new AccountSnapshot(bradId, "Brad", "Battleship", 13747, 24, false, 0, 0, false, [16, 19, 21, 23, 24]);
+        var diana = new AccountSnapshot(dianaId, "Diana", "Boot", 506, 31, false, 0, 0, false, [1, 3]);
+        var props = board.Tiles
+            .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
+            .Select(t => new PropertySnapshot(
+                t.Position,
+                t.Position == 18 ? aliceId :
+                t.Position is 16 or 19 or 21 or 23 or 24 ? bradId :
+                t.Position is 1 or 3 ? dianaId : null,
+                t.Position is 21 or 23 or 24 ? 5 : 0,
+                false))
+            .ToArray();
+
+        var view = new GameView(482, aliceId, board.Tiles, [brad, alice, diana], props, 32, 9);
+        var bot = new SmartBot("Alice", "Top Hat", new SmartBotWeights());
+
+        var choice = await bot.ChooseActionAsync(view, [new GameAction.EndTurnManagement()]);
+
+        var trade = Assert.IsType<GameAction.ProposeTrade>(choice);
+        Assert.Equal(bradId, trade.TargetPlayerId);
+        Assert.Equal([18], trade.OfferedPositions);
+        Assert.True(trade.RequestedCash >= board.GetTile(18).Price);
+        Assert.Equal(0, trade.OfferedCash);
+    }
 }
