@@ -102,7 +102,7 @@ public sealed class GameEngine
             currentIndex = (currentIndex + 1) % _turnOrder.Count;
         }
 
-        var winner = _custodian.Current.ActiveParticipants.Where(p => !p.IsBankrupt).OrderByDescending(p => Player(p.AccountId).Cash).First();
+        var winner = _custodian.Current.ActiveParticipants.Where(p => !p.IsBankrupt).MaxBy(p => Player(p.AccountId).Cash)!;
         await _renderer.OnEventAsync(new GameEvent.GameEnded(winner.AccountId, _custodian.Current.TurnNumber), CreateView(), ct);
         return winner.AccountId;
     }
