@@ -39,21 +39,6 @@ public sealed class GameEngine
         _rules = rules ?? new GameRules();
         _logWriter = logWriter;
 
-        var initialPlayers = new List<AccountSnapshot>();
-        foreach (var persona in personas)
-        {
-            var id = AccountId.New();
-            _turnOrder.Add(id);
-            _personas[id] = persona;
-            initialPlayers.Add(new AccountSnapshot(id, persona.Name, persona.Token, 1500, 0, false, 0, 0, false, [], []));
-        }
-        initialPlayers.Add(new AccountSnapshot(AccountId.FreeParking, "Free Parking", "Pot", 0, -1, false, 0, 0, false, [], [], AccountType.FreeParking));
-
-        if (_turnOrder.Count < 2)
-        {
-            throw new ArgumentException("Monopoly requires at least 2 players.", nameof(personas));
-        }
-
         var initialProps = _board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .OrderBy(t => t.Position)
@@ -62,12 +47,27 @@ public sealed class GameEngine
 
         _custodian = new Custodian(new GameView(
             0,
-            _turnOrder[0],
+            AccountId.Bank,
             _board.Tiles,
-            initialPlayers,
+            [],
             initialProps,
             32,
             12));
+
+        foreach (var persona in personas)
+        {
+            var account = _custodian.MintAccount(persona.Name, persona.Token, AccountType.Player, initialCash: 1500);
+            _turnOrder.Add(account.Id);
+            _personas[account.Id] = persona;
+        }
+
+        if (_turnOrder.Count < 2)
+        {
+            throw new ArgumentException("Monopoly requires at least 2 players.", nameof(personas));
+        }
+
+        _custodian.MintAccount("Free Parking", "Pot", AccountType.FreeParking);
+        _custodian.AdvanceTurn(0, _turnOrder[0]);
     }
 
     public GameView CreateView() => _custodian.Current;

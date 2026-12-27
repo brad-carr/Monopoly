@@ -75,4 +75,25 @@ public class CustodianTests
         Assert.Equal(0, custodian.Current.GetPlayer(AccountId.FreeParking).Cash);
         Assert.Equal(200, custodian.Current.GetPlayer(aliceId).Cash);
     }
+
+    [Fact]
+    public void MintAccount_CreatesUniquePlayerAccountsAndPassiveAccounts()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var emptyView = new GameView(0, AccountId.Bank, board.Tiles, [], [], 32, 12);
+        var custodian = new Custodian(emptyView);
+
+        var bank = custodian.MintAccount("Bank", "Bank", AccountType.Bank, GameLedger.ClassicBankTreasury);
+        var freeParking = custodian.MintAccount("Free Parking", "Pot", AccountType.FreeParking);
+        var alice = custodian.MintAccount("Alice", "Hat", AccountType.Player, 1500);
+        var bob = custodian.MintAccount("Bob", "Car", AccountType.Player, 1500);
+
+        Assert.Equal(AccountId.Bank, bank.Id);
+        Assert.Equal(AccountId.FreeParking, freeParking.Id);
+        Assert.NotEqual(alice.Id, bob.Id);
+        Assert.Equal(AccountType.Player, alice.Type);
+        Assert.Equal(1500, custodian.Current.GetPlayer(alice.Id).Cash);
+        Assert.Equal(4, custodian.Current.Players.Count);
+        Assert.Equal(2, custodian.Current.ActiveParticipants.Count);
+    }
 }

@@ -34,6 +34,24 @@ internal sealed class Custodian
         return result;
     }
 
+    /// <summary>
+    /// Mints a new unique <see cref="AccountId"/> and registers its account with the Custodian.
+    /// Players enter the game account-less and receive a minted account upon joining.
+    /// </summary>
+    public AccountSnapshot MintAccount(string name, string token, AccountType type = AccountType.Player, int initialCash = 0)
+    {
+        var id = type switch
+        {
+            AccountType.Bank => AccountId.Bank,
+            AccountType.FreeParking => AccountId.FreeParking,
+            _ => AccountId.New()
+        };
+        var position = type == AccountType.Player ? 0 : -1;
+        var account = new AccountSnapshot(id, name, token, initialCash, position, false, 0, 0, false, [], [], type);
+        _state = _state with { Players = [.. _state.Players, account] };
+        return account;
+    }
+
     public void AdvanceTurn(int turnNumber, AccountId currentPlayerId) =>
         _state = _state with { TurnNumber = turnNumber, CurrentPlayerId = currentPlayerId };
 
