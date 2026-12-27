@@ -137,6 +137,24 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         IReadOnlyList<GameAction> validActions,
         GameAction.EndTurnManagement endMgmt)
     {
+        if (_currentProposal is not null
+            && view.Players.FirstOrDefault(p => p.Type == AccountType.Player && !p.IsBankrupt && p.Id == _currentProposal.TargetPlayerId) is AccountSnapshot rejectedTarget
+            && _currentProposal.RequestedPositions.All(p => rejectedTarget.OwnedPositions.Contains(p))
+            && _currentProposal.OfferedPositions.All(p => me.OwnedPositions.Contains(p)))
+        {
+            Console.WriteLine($"  [1] Revise offer to {rejectedTarget.Name} ({FormatItems(_currentProposal.OfferedCash, _currentProposal.OfferedPositions.ToList(), view)} for {FormatItems(_currentProposal.RequestedCash, _currentProposal.RequestedPositions.ToList(), view)})");
+            Console.Write("  [2] Abort (back to turn menu): ");
+            var nextStep = ReadLineOrEscape()?.Trim();
+            if (nextStep == "1")
+            {
+                var tradeTargets = view.Players.Where(p => p.Type == AccountType.Player && p.Id != me.Id && !p.IsBankrupt).ToList();
+                var revised = BuildTradeProposal(me, tradeTargets, view);
+                if (revised is not null)
+                    return revised;
+            }
+            _currentProposal = null;
+        }
+
         var groups = new List<(string Label, List<GameAction> Actions)>
         {
             ("Build houses/hotels", validActions.OfType<GameAction.BuildHouse>().Cast<GameAction>().ToList()),
