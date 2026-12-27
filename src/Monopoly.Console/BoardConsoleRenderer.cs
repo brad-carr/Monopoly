@@ -76,10 +76,8 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         {
             Console.WriteLine($"\x1b[91m  ✗ {view.GetPlayer(rejected.ToPlayerId).Name} rejected the trade proposal from {view.GetPlayer(rejected.FromPlayerId).Name}.\x1b[0m");
         }
-        else if (gameEvent is GameEvent.GameStarted or GameEvent.TurnStarted or GameEvent.PlayerMoved or GameEvent.PropertyPurchased
-            or GameEvent.RentPaid or GameEvent.TaxPaid or GameEvent.SentToJail or GameEvent.PlayerBankrupt
-            or GameEvent.HouseBuilt or GameEvent.HouseSold or GameEvent.PropertyMortgaged or GameEvent.PropertyUnmortgaged
-            or GameEvent.GameEnded)
+        else if (gameEvent is not (GameEvent.DiceRolled or GameEvent.PropertyDeclined
+            or GameEvent.AuctionStarted or GameEvent.BidPlaced or GameEvent.AuctionNoSale))
         {
             Render(view);
             if (_delayMs > 0)
