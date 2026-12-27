@@ -32,6 +32,9 @@ internal sealed class ConsoleWorkflow
 {
     private readonly LinkedList<WorkflowNode> _steps = new();
 
+    public static string FormatBreadcrumbs(IReadOnlyList<string> trail)
+        => string.Join(" > ", trail.Select((label, i) => i < trail.Count - 1 ? $"[{label}]" : label));
+
     public void AddStep(string name, Func<(StepOutcome Outcome, int LinesRendered)> step, Action<int>? clear = null)
     {
         _steps.AddLast(new WorkflowNode(

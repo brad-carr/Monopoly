@@ -356,13 +356,14 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             {
                 Console.Write(Ansi.ClearLinesUp(_lastSubmenuLines));
             }
-            Console.WriteLine($"\n--- {selectedGroup.Label} (£{me.Cash}) ---");
+            Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", selectedGroup.Label])}\n");
+            Console.WriteLine($"--- {selectedGroup.Label} (£{me.Cash}) ---");
             Console.WriteLine("  [0] Back");
             for (var i = 0; i < selectedGroup.Actions.Count; i++)
             {
                 Console.WriteLine($"  [{i + 1}] {Describe(selectedGroup.Actions[i], view)}");
             }
-            _lastSubmenuLines = selectedGroup.Actions.Count + 4;
+            _lastSubmenuLines = selectedGroup.Actions.Count + 6;
 
             var subChoice = ReadChoice(0, selectedGroup.Actions.Count);
             if (subChoice == 0)
@@ -433,7 +434,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var wf = new ConsoleWorkflow();
         var headerTop = 0;
 
-        void RedrawFlowHeader()
+        void RedrawFlowHeader(params string[] trail)
         {
             if (target is null)
                 return;
@@ -441,6 +442,11 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             {
                 Console.SetCursorPosition(0, headerTop);
                 Console.Write(Ansi.ClearToEnd);
+            }
+            if (trail.Length > 0)
+            {
+                Console.WriteLine(ConsoleWorkflow.FormatBreadcrumbs(trail));
+                Console.WriteLine();
             }
             Console.WriteLine($"--- Trade Proposal for {target.Name} ---");
             var flowLines = FormatTradeFlow(
@@ -452,14 +458,19 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 requestedProps.Select(p => view.Tiles[p].Name).ToList());
             foreach (var line in flowLines)
                 Console.WriteLine(line);
+            Console.WriteLine();
         }
+
+        var baseCrumbs = refineOnly ? new[] { "Propose Trade" } : new[] { "Propose Trade", "Counterparty" };
 
         if (!refineOnly)
         {
             wf.AddStep("target", () =>
             {
                 var lines = 0;
-                Console.WriteLine("\n--- Propose Trade (Esc to cancel) ---"); lines += 2;
+                Console.WriteLine(ConsoleWorkflow.FormatBreadcrumbs(["Propose Trade", "Counterparty"])); lines++;
+                Console.WriteLine(); lines++;
+                Console.WriteLine("--- Propose Trade (Esc to cancel) ---"); lines++;
                 Console.WriteLine("  [0] Cancel"); lines++;
                 var byNumber = new Dictionary<int, AccountSnapshot>();
                 var allPlayers = view.Players.ToList();
@@ -504,7 +515,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("offerProps", () =>
         {
-            RedrawFlowHeader();
+            RedrawFlowHeader([.. baseCrumbs, "Offer"]);
             var myTradeable = me.OwnedPositions.Where(pos => IsTradeable(view, pos)).OrderBy(p => p).ToList();
             var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
             if (picked is null)
@@ -515,7 +526,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("requestProps", () =>
         {
-            RedrawFlowHeader();
+            RedrawFlowHeader([.. baseCrumbs, "Offer", "Request"]);
             var theirTradeable = target!.OwnedPositions.Where(pos => IsTradeable(view, pos)).OrderBy(p => p).ToList();
             var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps, requireSelection: offeredProps.Count == 0);
             if (picked is null)
@@ -526,7 +537,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("offerCash", () =>
         {
-            RedrawFlowHeader();
+            RedrawFlowHeader([.. baseCrumbs, "Offer", "Request", "Cash offer"]);
             Console.Write($"Cash to offer (0-{me.Cash}, Enter={offeredCash}, Esc=back): ");
             var ocInput = ReadLineOrEscape();
             if (ocInput is null || ocInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
@@ -544,7 +555,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 requestedCash = 0;
                 return (StepOutcome.Next, 0);
             }
-            RedrawFlowHeader();
+            RedrawFlowHeader([.. baseCrumbs, "Offer", "Request", "Cash offer", "Cash request"]);
             var lines = 0;
             Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}, Esc=back): "); lines++;
             var rcInput = ReadLineOrEscape();
@@ -566,7 +577,10 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("confirm", () =>
         {
-            RedrawFlowHeader();
+            string[] confirmCrumbs = offeredCash > 0
+                ? [.. baseCrumbs, "Offer", "Request", "Cash offer", "Confirm"]
+                : [.. baseCrumbs, "Offer", "Request", "Cash offer", "Cash request", "Confirm"];
+            RedrawFlowHeader(confirmCrumbs);
             var lines = 0;
             while (true)
             {
