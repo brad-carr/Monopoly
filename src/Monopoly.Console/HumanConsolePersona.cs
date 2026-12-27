@@ -273,38 +273,83 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             return chosen;
         }
 
-        Console.WriteLine($"\n{prompt} (comma-separated numbers, Enter for none, 0/Esc to cancel):");
-        for (var i = 0; i < positions.Count; i++)
+        if (Console.IsInputRedirected)
         {
-            var tile = view.Tiles[positions[i]];
-            Console.WriteLine($"  [{i + 1}] {tile.Name} (£{tile.Price})");
-        }
+            Console.WriteLine($"\n{prompt} (comma-separated numbers, Enter for none, 0/Esc to cancel):");
+            for (var i = 0; i < positions.Count; i++)
+            {
+                var tile = view.Tiles[positions[i]];
+                Console.WriteLine($"  [{i + 1}] {tile.Name} (£{tile.Price})");
+            }
 
-        var input = ReadLineOrEscape();
-        if (input is null || input.Trim() == "0")
-        {
-            return null;
-        }
+            var input = ReadLineOrEscape();
+            if (input is null || input.Trim() == "0")
+                return null;
 
-        input = input.Trim();
-        if (string.IsNullOrEmpty(input))
-        {
+            input = input.Trim();
+            if (string.IsNullOrEmpty(input))
+                return chosen;
+
+            foreach (var part in input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (int.TryParse(part, out var idx) && idx >= 1 && idx <= positions.Count)
+                {
+                    var pos = positions[idx - 1];
+                    if (!chosen.Contains(pos))
+                        chosen.Add(pos);
+                }
+            }
+
             return chosen;
         }
 
-        foreach (var part in input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        var cursor = 0;
+        var selected = new bool[positions.Count];
+        Console.WriteLine($"\n{prompt} (↑/↓ move, Space toggle, Enter confirm, Esc cancel):");
+        var listTop = Console.CursorTop;
+
+        void RenderList()
         {
-            if (int.TryParse(part, out var idx) && idx >= 1 && idx <= positions.Count)
+            Console.SetCursorPosition(0, listTop);
+            for (var i = 0; i < positions.Count; i++)
             {
-                var pos = positions[idx - 1];
-                if (!chosen.Contains(pos))
-                {
-                    chosen.Add(pos);
-                }
+                var tile = view.Tiles[positions[i]];
+                var pointer = i == cursor ? ">" : " ";
+                var box = selected[i] ? "[x]" : "[ ]";
+                var line = $"  {pointer} {box} {tile.Name} (£{tile.Price})";
+                Console.WriteLine(line.PadRight(Math.Max(line.Length, 48)));
             }
         }
 
-        return chosen;
+        RenderList();
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            switch (key.Key)
+            {
+                case ConsoleKey.UpArrow:
+                    cursor = (cursor - 1 + positions.Count) % positions.Count;
+                    RenderList();
+                    break;
+                case ConsoleKey.DownArrow:
+                    cursor = (cursor + 1) % positions.Count;
+                    RenderList();
+                    break;
+                case ConsoleKey.Spacebar:
+                    selected[cursor] = !selected[cursor];
+                    RenderList();
+                    break;
+                case ConsoleKey.Enter:
+                    for (var i = 0; i < positions.Count; i++)
+                    {
+                        if (selected[i])
+                            chosen.Add(positions[i]);
+                    }
+                    return chosen;
+                case ConsoleKey.Escape:
+                    return null;
+            }
+        }
     }
 
     private static string? ReadLineOrEscape()
