@@ -348,7 +348,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                             Console.WriteLine($"Please enter 0, Esc, or one of: {allowedKeys}.");
                         }
                     }
-                    stepLines.Push(byNumber.Count + 4);
+                    stepLines.Push(byNumber.Count + 5);
                     step = 1;
                     break;
                 }
