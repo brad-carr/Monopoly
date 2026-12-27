@@ -286,6 +286,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var offeredCash = 0;
         var requestedCash = 0;
         var step = 0;
+        var stepLines = new Stack<int>();
 
         // Offer to refine the previous trade proposal (e.g. after a rejection)
         if (_lastTrade is not null && targets.FirstOrDefault(t => t.Id == _lastTrade.TargetPlayerId) is AccountSnapshot prevTarget)
@@ -347,6 +348,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                             Console.WriteLine($"Please enter 0, Esc, or one of: {allowedKeys}.");
                         }
                     }
+                    stepLines.Push(byNumber.Count + 4);
                     step = 1;
                     break;
                 }
@@ -357,6 +359,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
                     if (picked is null)
                     {
+                        if (stepLines.TryPop(out var prev) && !Console.IsInputRedirected)
+                            Console.Write($"\x1b[{prev}A\r\x1b[J");
                         step = 0;
                         break;
                     }
