@@ -580,6 +580,11 @@ public sealed class GameEngine
         if (trade.OfferedCash < 0 || trade.RequestedCash < 0)
             return false;
 
+        var hasOffer = trade.OfferedCash > 0 || trade.OfferedPositions.Count > 0;
+        var hasRequest = trade.RequestedCash > 0 || trade.RequestedPositions.Count > 0;
+        if (!hasOffer || !hasRequest)
+            return false;
+
         if (from.Cash < trade.OfferedCash || to.Cash < trade.RequestedCash)
             return false;
 

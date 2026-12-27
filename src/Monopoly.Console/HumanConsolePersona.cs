@@ -267,9 +267,11 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }
         var requestedCash = int.TryParse(rcInput.Trim(), out var rc) ? Math.Clamp(rc, 0, target.Cash) : 0;
 
-        if (offeredProps.Count == 0 && requestedProps.Count == 0 && offeredCash == 0 && requestedCash == 0)
+        var hasOffer = offeredCash > 0 || offeredProps.Count > 0;
+        var hasRequest = requestedCash > 0 || requestedProps.Count > 0;
+        if (!hasOffer || !hasRequest)
         {
-            Console.WriteLine("Trade cancelled (empty proposal).");
+            Console.WriteLine("Trade cancelled (both sides must offer something).");
             return null;
         }
 

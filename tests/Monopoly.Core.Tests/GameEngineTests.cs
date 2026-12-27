@@ -82,7 +82,7 @@ public class GameEngineTests
         var aliceId = view.Players[0].Id;
         var bobId = view.Players[1].Id;
 
-        await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 100, 0, [], []));
+        await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 100, 50, [], []));
 
         Assert.Equal(bobId, bob.LastSeenCurrentPlayerId);
     }
@@ -235,7 +235,7 @@ public class GameEngineTests
         var custodian = (Custodian)custodianField.GetValue(engine)!;
         Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60)).Succeeded);
 
-        var accepted = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 0, 0, [1, 1], []));
+        var accepted = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 0, 60, [1, 1], []));
 
         Assert.True(accepted);
         Assert.Equal(bobId, engine.CreateView().GetProperty(1).OwnerId);
@@ -390,5 +390,32 @@ public class GameEngineTests
 
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
         Assert.Equal(1, renderer.BankruptcyEvents);
+    }
+
+    [Fact]
+    public async Task ProposeTradeAsync_RejectsOneSidedTrade()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var alice = new RecordingPersona("Alice", "Top Hat");
+        var bob = new RecordingPersona("Bob", "Car") { AcceptTrades = true };
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new RandomDiceRoller(new Random(1)),
+            NoOpRenderer.Instance);
+
+        var view = engine.CreateView();
+        var aliceId = view.Players[0].Id;
+        var bobId = view.Players[1].Id;
+
+        var acceptedGift = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 100, 0, [], []));
+        var acceptedDemand = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 0, 100, [], []));
+
+        Assert.False(acceptedGift);
+        Assert.False(acceptedDemand);
+        Assert.Equal(1500, engine.CreateView().GetPlayer(aliceId).Cash);
+        Assert.Equal(1500, engine.CreateView().GetPlayer(bobId).Cash);
     }
 }
