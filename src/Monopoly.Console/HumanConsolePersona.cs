@@ -9,6 +9,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private int _lastSubmenuLines;
     private readonly Queue<GameAction> _pendingActions = [];
     private GameAction.ProposeTrade? _currentProposal;
+    private bool _proposalPendingOutcome;
+    private int _lastProposalMeCash;
+    private int _lastProposalLines;
     private string? _lastIncomingKey;
     private readonly List<string> _rejectedIncomingRequests = [];
     private readonly List<string> _rejectedIncomingOffers = [];
@@ -164,6 +167,44 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 var tradeTargets = view.Players
                     .Where(p => p.Id != me.Id && !p.IsBankrupt)
                     .ToList();
+
+                // If our last proposal just came back rejected, offer a single inline Revise/Done prompt
+                if (_proposalPendingOutcome && _currentProposal is not null)
+                {
+                    _proposalPendingOutcome = false;
+                    var prevTarget = tradeTargets.FirstOrDefault(t => t.Id == _currentProposal.TargetPlayerId);
+                    var looksUnchanged = prevTarget is not null
+                        && _currentProposal.OfferedPositions.All(p => me.OwnedPositions.Contains(p))
+                        && _currentProposal.RequestedPositions.All(p => prevTarget.OwnedPositions.Contains(p))
+                        && me.Cash == _lastProposalMeCash;
+
+                    if (looksUnchanged)
+                    {
+                        Console.Write("  [1] Revise offer  [2] Done: ");
+                        var next = ReadLineOrEscape()?.Trim();
+                        if (next == "1")
+                        {
+                            if (!Console.IsInputRedirected)
+                                Console.Write(Ansi.ClearLinesUp(2)); // prompt + rejection line
+                            var revised = BuildTradeProposal(me, tradeTargets, view, forceRefine: true);
+                            if (revised is not null)
+                                return revised;
+                            if (!Console.IsInputRedirected && _lastProposalLines > 0)
+                                Console.Write(Ansi.ClearLinesUp(_lastProposalLines));
+                        }
+                        else
+                        {
+                            _currentProposal = null;
+                            if (!Console.IsInputRedirected)
+                                Console.Write(Ansi.ClearLinesUp(2)); // prompt + rejection line
+                        }
+                    }
+                    else
+                    {
+                        _currentProposal = null;
+                    }
+                }
+
                 var canTrade = tradeTargets.Count > 0 &&
                     (me.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0) ||
                      tradeTargets.Any(t => t.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0)));
@@ -287,7 +328,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private GameAction.ProposeTrade? BuildTradeProposal(
         AccountSnapshot me,
         List<AccountSnapshot> targets,
-        GameView view)
+        GameView view,
+        bool forceRefine = false)
     {
         targets = targets.Where(p => p.Type == AccountType.Player).ToList();
         AccountSnapshot? target = null;
@@ -296,6 +338,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var offeredCash = 0;
         var requestedCash = 0;
         var refineOnly = false;
+        _lastProposalLines = 0;
 
         // Offer to refine the previous trade proposal only if it's still valid (e.g. after a rejection)
         if (_currentProposal is not null
@@ -303,16 +346,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             && _currentProposal.RequestedPositions.All(p => prevTarget.OwnedPositions.Contains(p))
             && _currentProposal.OfferedPositions.All(p => me.OwnedPositions.Contains(p)))
         {
-            Console.WriteLine("\n--- Refine previous trade? ---");
-            Console.WriteLine($"  To {prevTarget.Name}: offer {FormatItems(_currentProposal.OfferedCash, _currentProposal.OfferedPositions.ToList(), view)} for {FormatItems(_currentProposal.RequestedCash, _currentProposal.RequestedPositions.ToList(), view)}");
-            Console.Write("  [1] Refine this offer  [2] New trade  [0/Esc] Cancel: ");
-            var refine = ReadLineOrEscape();
-            if (refine is null || refine.Trim() == "0")
-            {
-                Console.WriteLine("Trade cancelled.");
-                return null;
-            }
-            if (refine.Trim() == "1")
+            if (forceRefine)
             {
                 target = prevTarget;
                 offeredProps = _currentProposal.OfferedPositions.Where(p => me.OwnedPositions.Contains(p)).ToList();
@@ -320,6 +354,27 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 offeredCash = Math.Clamp(_currentProposal.OfferedCash, 0, me.Cash);
                 requestedCash = Math.Clamp(_currentProposal.RequestedCash, 0, prevTarget.Cash);
                 refineOnly = true;
+            }
+            else
+            {
+                Console.WriteLine("\n--- Refine previous trade? ---");
+                Console.WriteLine($"  To {prevTarget.Name}: offer {FormatItems(_currentProposal.OfferedCash, _currentProposal.OfferedPositions.ToList(), view)} for {FormatItems(_currentProposal.RequestedCash, _currentProposal.RequestedPositions.ToList(), view)}");
+                Console.Write("  [1] Refine this offer  [2] New trade  [0/Esc] Cancel: ");
+                var refine = ReadLineOrEscape();
+                if (refine is null || refine.Trim() == "0")
+                {
+                    Console.WriteLine("Trade cancelled.");
+                    return null;
+                }
+                if (refine.Trim() == "1")
+                {
+                    target = prevTarget;
+                    offeredProps = _currentProposal.OfferedPositions.Where(p => me.OwnedPositions.Contains(p)).ToList();
+                    requestedProps = _currentProposal.RequestedPositions.Where(p => prevTarget.OwnedPositions.Contains(p)).ToList();
+                    offeredCash = Math.Clamp(_currentProposal.OfferedCash, 0, me.Cash);
+                    requestedCash = Math.Clamp(_currentProposal.RequestedCash, 0, prevTarget.Cash);
+                    refineOnly = true;
+                }
             }
         }
 
@@ -433,6 +488,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 {
                     result = new GameAction.ProposeTrade(target!.Id, offeredCash, requestedCash, offeredProps, requestedProps);
                     _currentProposal = result;
+                    _proposalPendingOutcome = true;
+                    _lastProposalMeCash = me.Cash;
                     return (StepOutcome.Complete, lines);
                 }
                 Console.WriteLine("Please enter 1 to send, or 0/Esc to go back."); lines++;

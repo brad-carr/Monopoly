@@ -20,6 +20,14 @@ public sealed class AlwaysBuyBot(string name, string token) : IPlayerPersona
         IReadOnlyList<GameAction> validActions,
         CancellationToken ct = default)
     {
+        var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+        var rejectTrade = validActions.OfType<GameAction.RejectTrade>().FirstOrDefault();
+        if (acceptTrade is not null && rejectTrade is not null)
+        {
+            var accept = BotTradeEvaluator.IsFair(view, acceptTrade, minRatio: 0.9);
+            return Task.FromResult<GameAction>(accept ? acceptTrade : rejectTrade);
+        }
+
         var auctionPass = validActions.OfType<GameAction.PassAuction>().FirstOrDefault();
         if (auctionPass is not null)
         {
@@ -62,6 +70,15 @@ public sealed class CautiousBot(string name, string token, int minCashReserve = 
         CancellationToken ct = default)
     {
         var me = view.GetPlayer(view.CurrentPlayerId);
+        var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
+        var rejectTrade = validActions.OfType<GameAction.RejectTrade>().FirstOrDefault();
+        if (acceptTrade is not null && rejectTrade is not null)
+        {
+            var cashAfter = me.Cash + acceptTrade.OfferedCash - acceptTrade.RequestedCash;
+            var accept = cashAfter >= minCashReserve && BotTradeEvaluator.IsFair(view, acceptTrade, minRatio: 1.2);
+            return Task.FromResult<GameAction>(accept ? acceptTrade : rejectTrade);
+        }
+
         var buy = validActions.OfType<GameAction.BuyProperty>().FirstOrDefault();
         if (buy is not null)
         {
@@ -115,5 +132,19 @@ public sealed class CautiousBot(string name, string token, int minCashReserve = 
         }
 
         return Task.FromResult(validActions.First());
+    }
+}
+
+internal static class BotTradeEvaluator
+{
+    /// <summary>
+    /// Evaluates a trade proposal using face value (cash + tile prices):
+    /// accepts when receivedValue >= givenValue * minRatio.
+    /// </summary>
+    public static bool IsFair(GameView view, GameAction.AcceptTrade trade, double minRatio)
+    {
+        var receivedValue = trade.OfferedCash + (trade.OfferedPositions?.Sum(p => view.Tiles[p].Price) ?? 0);
+        var givenValue = trade.RequestedCash + (trade.RequestedPositions?.Sum(p => view.Tiles[p].Price) ?? 0);
+        return givenValue <= 0 || receivedValue >= givenValue * minRatio;
     }
 }
