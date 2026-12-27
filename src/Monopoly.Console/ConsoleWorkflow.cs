@@ -15,7 +15,7 @@ internal sealed class WorkflowNode(string name, Func<int> run, Action<int>? clea
     public Action<int> Clear { get; } = clear ?? (lines =>
     {
         if (lines > 0 && !Console.IsInputRedirected)
-            Console.Write($"\x1b[{lines}A\r\x1b[J");
+            Console.Write(Ansi.ClearLinesUp(lines));
     });
     public int LinesRendered { get; set; }
 }

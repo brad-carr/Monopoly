@@ -14,6 +14,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private readonly List<string> _rejectedIncomingOffers = [];
     private int _lastIncomingRequestedCash;
     private int _lastIncomingOfferedCash;
+    private int _lastIncomingLines;
+
+    internal static int IncomingTradeClearLines(int optionCount) => 4 + 2 + optionCount + 1 + 1;
 
     public string Name { get; } = name;
     public string Token { get; } = token;
@@ -79,8 +82,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     _rejectedIncomingRequests.Add($"£{_lastIncomingRequestedCash}");
                 if (_lastIncomingOfferedCash > 0)
                     _rejectedIncomingOffers.Add($"£{_lastIncomingOfferedCash}");
-                if (!Console.IsInputRedirected)
-                    Console.Write("\x1b[12A\r\x1b[J");
+                if (!Console.IsInputRedirected && _lastIncomingLines > 0)
+                    Console.Write(Ansi.ClearLinesUp(_lastIncomingLines));
             }
             else
             {
@@ -90,6 +93,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             }
             _lastIncomingRequestedCash = acceptTrade.RequestedCash;
             _lastIncomingOfferedCash = acceptTrade.OfferedCash;
+            _lastIncomingLines = IncomingTradeClearLines(validActions.Count);
 
             var offeredItems = new List<string>();
             if (acceptTrade.OfferedCash > 0) offeredItems.Add($"£{acceptTrade.OfferedCash}");
@@ -119,6 +123,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _rejectedIncomingOffers.Clear();
             _lastIncomingRequestedCash = 0;
             _lastIncomingOfferedCash = 0;
+            _lastIncomingLines = 0;
         }
 
         Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
@@ -176,8 +181,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     _rejectedIncomingRequests.Add($"£{_lastIncomingRequestedCash}");
                 if (_lastIncomingOfferedCash > 0)
                     _rejectedIncomingOffers.Add($"£{_lastIncomingOfferedCash}");
-                if (!Console.IsInputRedirected)
-                    Console.Write("\x1b[12A\r\x1b[J");
+                if (!Console.IsInputRedirected && _lastIncomingLines > 0)
+                    Console.Write(Ansi.ClearLinesUp(_lastIncomingLines));
             }
             else
             {
@@ -187,6 +192,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             }
             _lastIncomingRequestedCash = acceptTrade.RequestedCash;
             _lastIncomingOfferedCash = acceptTrade.OfferedCash;
+            _lastIncomingLines = IncomingTradeClearLines(validActions.Count);
 
             var offeredItems = new List<string>();
             if (acceptTrade.OfferedCash > 0) offeredItems.Add($"£{acceptTrade.OfferedCash}");
@@ -216,6 +222,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _rejectedIncomingOffers.Clear();
             _lastIncomingRequestedCash = 0;
             _lastIncomingOfferedCash = 0;
+            _lastIncomingLines = 0;
         }
 
         Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
@@ -255,7 +262,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
             if (_lastSubmenuLines > 0 && !Console.IsInputRedirected)
             {
-                Console.Write($"\x1b[{_lastSubmenuLines}A\r\x1b[J");
+                Console.Write(Ansi.ClearLinesUp(_lastSubmenuLines));
             }
             Console.WriteLine($"\n--- {selectedGroup.Label} (£{me.Cash}) ---");
             Console.WriteLine("  [0] Back");
@@ -355,27 +362,27 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 }
                 return (StepOutcome.Next, lines);
             });
-
-            wf.AddStep("offerProps", () =>
-            {
-                var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
-                var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
-                if (picked is null)
-                    return (StepOutcome.Back, 0); // PickProperties clears itself on Esc
-                offeredProps = picked;
-                return (StepOutcome.Next, myTradeable.Count > 0 ? 2 : 0);
-            });
-
-            wf.AddStep("requestProps", () =>
-            {
-                var theirTradeable = target!.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
-                var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps);
-                if (picked is null)
-                    return (StepOutcome.Back, 0); // PickProperties clears itself on Esc
-                requestedProps = picked;
-                return (StepOutcome.Next, theirTradeable.Count > 0 ? 2 : 0);
-            });
         }
+
+        wf.AddStep("offerProps", () =>
+        {
+            var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
+            var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
+            if (picked is null)
+                return (StepOutcome.Back, 0); // PickProperties clears itself on Esc
+            offeredProps = picked;
+            return (StepOutcome.Next, myTradeable.Count > 0 ? 2 : 0);
+        });
+
+        wf.AddStep("requestProps", () =>
+        {
+            var theirTradeable = target!.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
+            var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps);
+            if (picked is null)
+                return (StepOutcome.Back, 0); // PickProperties clears itself on Esc
+            requestedProps = picked;
+            return (StepOutcome.Next, theirTradeable.Count > 0 ? 2 : 0);
+        });
 
         wf.AddStep("offerCash", () =>
         {
@@ -489,7 +496,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         void RenderList()
         {
             if (!firstRender)
-                Console.Write($"\x1b[{positions.Count}A\r");
+                Console.Write(Ansi.CursorUpLineStart(positions.Count));
             firstRender = false;
             for (var i = 0; i < positions.Count; i++)
             {
@@ -520,7 +527,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     RenderList();
                     break;
                 case ConsoleKey.Enter:
-                    Console.Write($"\x1b[{positions.Count}A\r\x1b[J");
+                    Console.Write(Ansi.ClearLinesUp(positions.Count));
                     for (var i = 0; i < positions.Count; i++)
                     {
                         if (selected[i])
@@ -532,7 +539,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     Console.WriteLine($"  Selected: {summary}");
                     return chosen;
                 case ConsoleKey.Escape:
-                    Console.Write($"\x1b[{positions.Count + 1}A\r\x1b[J");
+                    Console.Write(Ansi.ClearLinesUp(positions.Count + 1));
                     return null;
             }
         }
@@ -558,7 +565,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         void Render()
         {
             if (!firstRender)
-                Console.Write($"\x1b[{options.Count + 1}A\r");
+                Console.Write(Ansi.CursorUpLineStart(options.Count + 1));
             firstRender = false;
             var total = 0;
             for (var i = 0; i < options.Count; i++)
