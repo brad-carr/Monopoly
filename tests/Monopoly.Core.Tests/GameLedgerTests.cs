@@ -725,4 +725,27 @@ public class GameLedgerTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, -100)));
     }
+
+    [Fact]
+    public void TryApply_DeclareBankruptcy_ToFreeParking_SweepsCashToPotAndReturnsPropertyToBank()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var aliceId = AccountId.New();
+
+        var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
+        state = state with
+        {
+            Players = [.. state.Players, new AccountSnapshot(AccountId.FreeParking, "Free Parking", "Pot", 0, -1, false, 0, 0, false, [], [], AccountType.FreeParking)]
+        };
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 135)).State;
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60)).State;
+
+        var result = GameLedger.TryApply(state, new LedgerCommand.DeclareBankruptcy(aliceId, AccountId.FreeParking));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(75, result.State.GetPlayer(AccountId.FreeParking).Cash);
+        Assert.Empty(result.State.GetPlayer(AccountId.FreeParking).OwnedPositions);
+        Assert.Equal(AccountId.Bank, result.State.GetProperty(1).OwnerId);
+        Assert.Equal(GameLedger.ClassicBankTreasury, GameLedger.TotalCash(result.State));
+    }
 }
