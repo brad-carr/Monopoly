@@ -21,6 +21,44 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
     internal static int IncomingTradeClearLines(int optionCount) => 4 + 2 + optionCount + 1 + 1;
 
+    internal static IReadOnlyList<string> FormatTradeFlow(
+        string fromName,
+        string toName,
+        int offeredCash,
+        int requestedCash,
+        IReadOnlyList<string> offeredProps,
+        IReadOnlyList<string> requestedProps)
+    {
+        var items = new List<(bool Outgoing, string Label)>();
+        var netCash = offeredCash - requestedCash;
+        if (netCash > 0)
+            items.Add((true, $"£{netCash}"));
+        else if (netCash < 0)
+            items.Add((false, $"£{-netCash}"));
+
+        foreach (var p in offeredProps)
+            items.Add((true, p));
+        foreach (var p in requestedProps)
+            items.Add((false, p));
+
+        if (items.Count == 0)
+            return [];
+
+        var maxLen = items.Max(x => x.Label.Length);
+        var fromCol = fromName;
+        var toCol = toName;
+        var lines = new List<string>(items.Count);
+        foreach (var (outgoing, label) in items)
+        {
+            var padLeft = (maxLen - label.Length) / 2;
+            var centered = label.PadLeft(label.Length + padLeft).PadRight(maxLen);
+            var arrow = outgoing ? "──►" : "◄──";
+            var color = outgoing ? Ansi.BrightRed : Ansi.BrightGreen;
+            lines.Add($"  {fromCol}  {color}{arrow}  {centered}  {arrow}{Ansi.Reset}  {toCol}");
+        }
+        return lines;
+    }
+
     internal static bool IsTradeable(GameView view, int position)
     {
         var group = view.Tiles[position].ColorGroup;
@@ -106,26 +144,26 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _lastIncomingOfferedCash = acceptTrade.OfferedCash;
             _lastIncomingLines = IncomingTradeClearLines(validActions.Count);
 
-            var offeredItems = new List<string>();
-            if (acceptTrade.OfferedCash > 0) offeredItems.Add($"£{acceptTrade.OfferedCash}");
-            if (acceptTrade.OfferedPositions is { Count: > 0 })
-                offeredItems.AddRange(acceptTrade.OfferedPositions.Select(p => view.Tiles[p].Name));
+            var rejectedHistory = new List<string>();
+            if (isRevisedIncoming && _rejectedIncomingOffers.Count > 0)
+                rejectedHistory.Add($"their offer: {string.Join(", ", _rejectedIncomingOffers)}");
+            if (isRevisedIncoming && _rejectedIncomingRequests.Count > 0)
+                rejectedHistory.Add($"their request: {string.Join(", ", _rejectedIncomingRequests)}");
 
-            var requestedItems = new List<string>();
-            if (acceptTrade.RequestedCash > 0) requestedItems.Add($"£{acceptTrade.RequestedCash}");
-            if (acceptTrade.RequestedPositions is { Count: > 0 })
-                requestedItems.AddRange(acceptTrade.RequestedPositions.Select(p => view.Tiles[p].Name));
+            var flowLines = FormatTradeFlow(
+                me.Name,
+                fromName,
+                offeredCash: acceptTrade.RequestedCash,
+                requestedCash: acceptTrade.OfferedCash,
+                offeredProps: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Name).ToList(),
+                requestedProps: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Name).ToList());
 
-            var rejectedOfferSuffix = isRevisedIncoming && _rejectedIncomingOffers.Count > 0
-                ? $" (rejected: {string.Join(", ", _rejectedIncomingOffers)})"
-                : "";
-            var rejectedSuffix = isRevisedIncoming && _rejectedIncomingRequests.Count > 0
-                ? $" (rejected: {string.Join(", ", _rejectedIncomingRequests)})"
-                : "";
-
-            Console.WriteLine($"\n=== Trade Offer from {fromName} ===");
-            Console.WriteLine($"  They offer:   {(offeredItems.Count > 0 ? string.Join(", ", offeredItems) : "nothing")}{rejectedOfferSuffix}");
-            Console.WriteLine($"  They request: {(requestedItems.Count > 0 ? string.Join(", ", requestedItems) : "nothing")}{rejectedSuffix}");
+            Console.WriteLine($"\n--- Trade Proposal from {fromName} ---");
+            foreach (var line in flowLines)
+                Console.WriteLine(line);
+            if (rejectedHistory.Count > 0)
+                Console.WriteLine($"  (rejected: {string.Join("; ", rejectedHistory)})");
+            _lastIncomingLines = 2 + flowLines.Count + (rejectedHistory.Count > 0 ? 1 : 0) + 2 + validActions.Count + 1 + 1;
         }
         else
         {
@@ -248,26 +286,26 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _lastIncomingOfferedCash = acceptTrade.OfferedCash;
             _lastIncomingLines = IncomingTradeClearLines(validActions.Count);
 
-            var offeredItems = new List<string>();
-            if (acceptTrade.OfferedCash > 0) offeredItems.Add($"£{acceptTrade.OfferedCash}");
-            if (acceptTrade.OfferedPositions is { Count: > 0 })
-                offeredItems.AddRange(acceptTrade.OfferedPositions.Select(p => view.Tiles[p].Name));
+            var rejectedHistory = new List<string>();
+            if (isRevisedIncoming && _rejectedIncomingOffers.Count > 0)
+                rejectedHistory.Add($"their offer: {string.Join(", ", _rejectedIncomingOffers)}");
+            if (isRevisedIncoming && _rejectedIncomingRequests.Count > 0)
+                rejectedHistory.Add($"their request: {string.Join(", ", _rejectedIncomingRequests)}");
 
-            var requestedItems = new List<string>();
-            if (acceptTrade.RequestedCash > 0) requestedItems.Add($"£{acceptTrade.RequestedCash}");
-            if (acceptTrade.RequestedPositions is { Count: > 0 })
-                requestedItems.AddRange(acceptTrade.RequestedPositions.Select(p => view.Tiles[p].Name));
+            var flowLines = FormatTradeFlow(
+                me.Name,
+                fromName,
+                offeredCash: acceptTrade.RequestedCash,
+                requestedCash: acceptTrade.OfferedCash,
+                offeredProps: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Name).ToList(),
+                requestedProps: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Name).ToList());
 
-            var rejectedOfferSuffix = isRevisedIncoming && _rejectedIncomingOffers.Count > 0
-                ? $" (rejected: {string.Join(", ", _rejectedIncomingOffers)})"
-                : "";
-            var rejectedSuffix = isRevisedIncoming && _rejectedIncomingRequests.Count > 0
-                ? $" (rejected: {string.Join(", ", _rejectedIncomingRequests)})"
-                : "";
-
-            Console.WriteLine($"\n=== Trade Offer from {fromName} ===");
-            Console.WriteLine($"  They offer:   {(offeredItems.Count > 0 ? string.Join(", ", offeredItems) : "nothing")}{rejectedOfferSuffix}");
-            Console.WriteLine($"  They request: {(requestedItems.Count > 0 ? string.Join(", ", requestedItems) : "nothing")}{rejectedSuffix}");
+            Console.WriteLine($"\n--- Trade Proposal from {fromName} ---");
+            foreach (var line in flowLines)
+                Console.WriteLine(line);
+            if (rejectedHistory.Count > 0)
+                Console.WriteLine($"  (rejected: {string.Join("; ", rejectedHistory)})");
+            _lastIncomingLines = 2 + flowLines.Count + (rejectedHistory.Count > 0 ? 1 : 0) + 2 + validActions.Count + 1 + 1;
         }
         else
         {
@@ -393,6 +431,28 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         GameAction.ProposeTrade? result = null;
         var wf = new ConsoleWorkflow();
+        var headerTop = 0;
+
+        void RedrawFlowHeader()
+        {
+            if (target is null)
+                return;
+            if (!Console.IsInputRedirected)
+            {
+                Console.SetCursorPosition(0, headerTop);
+                Console.Write(Ansi.ClearToEnd);
+            }
+            Console.WriteLine($"--- Trade Proposal for {target.Name} ---");
+            var flowLines = FormatTradeFlow(
+                me.Name,
+                target.Name,
+                offeredCash,
+                requestedCash,
+                offeredProps.Select(p => view.Tiles[p].Name).ToList(),
+                requestedProps.Select(p => view.Tiles[p].Name).ToList());
+            foreach (var line in flowLines)
+                Console.WriteLine(line);
+        }
 
         if (!refineOnly)
         {
@@ -429,14 +489,22 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     }
                 }
                 if (!Console.IsInputRedirected)
+                {
                     Console.Write(Ansi.ClearLinesUp(lines));
+                    headerTop = Console.CursorTop;
+                }
                 Console.WriteLine($"--- Trade Proposal for {target.Name} ---");
                 return (StepOutcome.Next, 1);
             });
         }
+        else if (!Console.IsInputRedirected)
+        {
+            headerTop = Console.CursorTop;
+        }
 
         wf.AddStep("offerProps", () =>
         {
+            RedrawFlowHeader();
             var myTradeable = me.OwnedPositions.Where(pos => IsTradeable(view, pos)).OrderBy(p => p).ToList();
             var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
             if (picked is null)
@@ -447,6 +515,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("requestProps", () =>
         {
+            RedrawFlowHeader();
             var theirTradeable = target!.OwnedPositions.Where(pos => IsTradeable(view, pos)).OrderBy(p => p).ToList();
             var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps, requireSelection: offeredProps.Count == 0);
             if (picked is null)
@@ -457,6 +526,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("offerCash", () =>
         {
+            RedrawFlowHeader();
             Console.Write($"Cash to offer (0-{me.Cash}, Enter={offeredCash}, Esc=back): ");
             var ocInput = ReadLineOrEscape();
             if (ocInput is null || ocInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
@@ -469,6 +539,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("requestCash", () =>
         {
+            RedrawFlowHeader();
             var lines = 0;
             Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}, Esc=back): "); lines++;
             var rcInput = ReadLineOrEscape();
@@ -490,10 +561,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("confirm", () =>
         {
+            RedrawFlowHeader();
             var lines = 0;
-            Console.WriteLine("\nConfirm trade proposal:"); lines += 2;
-            Console.WriteLine($"  You offer:   {FormatItems(offeredCash, offeredProps, view)}"); lines++;
-            Console.WriteLine($"  You request: {FormatItems(requestedCash, requestedProps, view)}"); lines++;
             while (true)
             {
                 Console.Write("  [1] Send trade  [0/Esc] Back: "); lines++;

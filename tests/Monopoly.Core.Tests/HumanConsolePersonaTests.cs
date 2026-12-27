@@ -34,4 +34,21 @@ public class HumanConsolePersonaTests
         var improvedView = new GameView(1, owner, board.Tiles, [player], props.Values.ToList(), 31, 12);
         Assert.False(HumanConsolePersona.IsTradeable(improvedView, 23));
     }
+
+    [Fact]
+    public void FormatTradeFlow_DisplaysNetCashAndCenteredAssets()
+    {
+        var lines = HumanConsolePersona.FormatTradeFlow(
+            "Brad",
+            "Diana",
+            offeredCash: 250,
+            requestedCash: 50,
+            offeredProps: ["Old Kent Road"],
+            requestedProps: ["Regent Street"]);
+
+        Assert.Equal(3, lines.Count);
+        Assert.Equal($"  Brad  {Ansi.BrightRed}──►      £200       ──►{Ansi.Reset}  Diana", lines[0]);
+        Assert.Equal($"  Brad  {Ansi.BrightRed}──►  Old Kent Road  ──►{Ansi.Reset}  Diana", lines[1]);
+        Assert.Equal($"  Brad  {Ansi.BrightGreen}◄──  Regent Street  ◄──{Ansi.Reset}  Diana", lines[2]);
+    }
 }
