@@ -539,6 +539,11 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("requestCash", () =>
         {
+            if (offeredCash > 0)
+            {
+                requestedCash = 0;
+                return (StepOutcome.Next, 0);
+            }
             RedrawFlowHeader();
             var lines = 0;
             Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}, Esc=back): "); lines++;
