@@ -467,19 +467,28 @@ public sealed class SmartBot(
         foreach (var tile in spareTiles)
         {
             // Prefer an opponent who would complete a monopoly with this tile; otherwise pick the largest threat
-            var target = opponents
+            var eligibleTargets = opponents
                 .OrderByDescending(opp => EvaluateStrategicFactor(view, opp, tile) >= Weights.CompleteMonopolyBonus)
                 .ThenByDescending(opp => opponentThreats.First(x => x.Opponent.Id == opp.Id).MaxRent)
                 .ThenByDescending(opp => opp.Cash)
-                .FirstOrDefault(opp =>
+                .Where(opp =>
                 {
                     var key = (opp.Id, tile.Position);
                     _tradeAttempts.TryGetValue(key, out var attempts);
                     return attempts < MaxTradeAttempts && opp.Cash >= tile.Price;
-                });
+                })
+                .ToArray();
 
-            if (target is null)
+            if (eligibleTargets.Length == 0)
                 continue;
+
+            // After a rejection, randomly shop the property to the next eligible buyer instead of always discounting
+            var target = eligibleTargets.Length > 1
+                && _tradeAttempts.TryGetValue((eligibleTargets[0].Id, tile.Position), out var topAttempts)
+                && topAttempts > 0
+                && Random.Shared.NextDouble() < 0.5
+                    ? eligibleTargets[1]
+                    : eligibleTargets[0];
 
             var key = (target.Id, tile.Position);
             _tradeAttempts.TryGetValue(key, out var count);
