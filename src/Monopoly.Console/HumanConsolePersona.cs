@@ -182,7 +182,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var tile = view.Tiles[buyProp.Position];
             var options = validActions.Select((a, i) => a switch
             {
-                GameAction.BuyProperty => $"[{i + 1}] Buy (£{me.Cash - tile.Price} left)",
+                GameAction.BuyProperty => $"[{i + 1}] Buy (leaves £{me.Cash - tile.Price})",
                 GameAction.DeclineProperty => $"[{i + 1}] Decline (send to auction)",
                 _ => $"[{i + 1}] {Describe(a, view)}"
             }).ToList();
@@ -203,7 +203,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 ConsoleWorkflow.ClearFrom(prevTop);
             var options = validActions.Select((a, i) => a switch
             {
-                GameAction.PlaceBid b => $"[{i + 1}] Bid £{b.Amount}",
+                GameAction.PlaceBid b => $"[{i + 1}] Bid £{b.Amount} (leaves £{me.Cash - b.Amount})",
                 GameAction.PassAuction => $"[{i + 1}] Withdraw",
                 _ => $"[{i + 1}] {Describe(a, view)}"
             }).ToList();
