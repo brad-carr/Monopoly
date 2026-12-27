@@ -200,7 +200,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 ? $"£{placeBid.HighBid} ({view.GetPlayer(hbId).Name})"
                 : "none yet";
             if (!Console.IsInputRedirected)
-                Console.Write(Ansi.ClearLinesUp(_lastAuctionLines > 0 ? _lastAuctionLines : 6));
+                Console.Write(Ansi.ClearLinesUp(_lastAuctionLines > 0 ? _lastAuctionLines : 7));
             var options = validActions.Select((a, i) => a switch
             {
                 GameAction.PlaceBid b => $"[{i + 1}] Bid £{b.Amount}",

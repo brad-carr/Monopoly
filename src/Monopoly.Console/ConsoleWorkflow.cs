@@ -52,8 +52,8 @@ internal sealed class ConsoleWorkflow
 
             if (i == 0)
             {
-                // Inverted left edge so the first segment opens like a dart
-                sb.Append(Ansi.Fg256(16)).Append(Ansi.Bg256(bg)).Append(arrow);
+                // Reverse video swaps the terminal's true background into the left-edge triangle
+                sb.Append(Ansi.Reverse).Append(Ansi.Fg256(bg)).Append(arrow).Append(Ansi.Reset);
             }
             else
             {

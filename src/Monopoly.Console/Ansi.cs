@@ -6,6 +6,7 @@ namespace Monopoly.ConsoleApp;
 internal static class Ansi
 {
     public const string Reset = "\x1b[0m";
+    public const string Reverse = "\x1b[7m";
     public const string Home = "\x1b[H";
     public const string ClearScreen = "\x1b[2J\x1b[H";
     public const string ClearToEnd = "\x1b[J";
