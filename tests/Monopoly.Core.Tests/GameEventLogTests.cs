@@ -69,16 +69,16 @@ public class GameEventLogTests
 
     private static GameView ReplayFromLog(IReadOnlyList<Tile> tiles, IReadOnlyList<GameLogEntry> entries)
     {
-        var players = new Dictionary<PlayerId, (string Name, string Token, int Cash, int Position, bool InJail, bool Bankrupt, List<int> Owned)>();
-        var order = new List<PlayerId>();
+        var players = new Dictionary<AccountId, (string Name, string Token, int Cash, int Position, bool InJail, bool Bankrupt, List<int> Owned)>();
+        var order = new List<AccountId>();
         var props = tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
-            .ToDictionary(t => t.Position, _ => (OwnerId: (PlayerId?)null, Houses: 0, Mortgaged: false));
+            .ToDictionary(t => t.Position, _ => (OwnerId: (AccountId?)null, Houses: 0, Mortgaged: false));
 
         var turn = 0;
-        var current = PlayerId.Bank;
+        var current = AccountId.Bank;
 
-        static PlayerId ReadId(System.Text.Json.JsonElement el, string prop) =>
+        static AccountId ReadId(System.Text.Json.JsonElement el, string prop) =>
             new(el.GetProperty(prop).GetProperty("Value").GetGuid());
 
         foreach (var e in entries.Where(x => x.Kind == "event"))
@@ -90,7 +90,7 @@ public class GameEventLogTests
                 case nameof(GameEvent.GameStarted):
                     foreach (var p in d.GetProperty("Players").EnumerateArray())
                     {
-                        var id = new PlayerId(p.GetProperty("Id").GetProperty("Value").GetGuid());
+                        var id = new AccountId(p.GetProperty("Id").GetProperty("Value").GetGuid());
                         players[id] = (p.GetProperty("Name").GetString()!, p.GetProperty("Token").GetString()!,
                             p.GetProperty("Cash").GetInt32(), p.GetProperty("Position").GetInt32(),
                             p.GetProperty("InJail").GetBoolean(), p.GetProperty("IsBankrupt").GetBoolean(), []);
@@ -101,7 +101,7 @@ public class GameEventLogTests
 
                 case nameof(GameEvent.PlayerMoved):
                 {
-                    var id = ReadId(d, "PlayerId");
+                    var id = ReadId(d, "AccountId");
                     var p = players[id];
                     p.Position = d.GetProperty("ToPosition").GetInt32();
                     if (d.GetProperty("PassedGo").GetBoolean()) p.Cash += 200;
@@ -112,7 +112,7 @@ public class GameEventLogTests
 
                 case nameof(GameEvent.PropertyPurchased):
                 {
-                    var id = ReadId(d, "PlayerId");
+                    var id = ReadId(d, "AccountId");
                     var pos = d.GetProperty("Position").GetInt32();
                     var p = players[id];
                     p.Cash -= d.GetProperty("Price").GetInt32();
@@ -195,27 +195,27 @@ public class GameEventLogTests
 
                 case nameof(GameEvent.SentToJail):
                 {
-                    var id = ReadId(d, "PlayerId");
+                    var id = ReadId(d, "AccountId");
                     var p = players[id]; p.Position = Board.JailPosition; p.InJail = true; players[id] = p;
                     break;
                 }
 
                 case nameof(GameEvent.ReleasedFromJail):
                 {
-                    var id = ReadId(d, "PlayerId");
+                    var id = ReadId(d, "AccountId");
                     var p = players[id]; p.InJail = false; players[id] = p;
                     break;
                 }
 
                 case nameof(GameEvent.PlayerBankrupt):
                 {
-                    var debtorId = ReadId(d, "PlayerId");
+                    var debtorId = ReadId(d, "AccountId");
                     var creditorEl = d.GetProperty("CreditorId");
-                    PlayerId? creditorId = creditorEl.ValueKind == System.Text.Json.JsonValueKind.Object
-                        ? new PlayerId(creditorEl.GetProperty("Value").GetGuid())
+                    AccountId? creditorId = creditorEl.ValueKind == System.Text.Json.JsonValueKind.Object
+                        ? new AccountId(creditorEl.GetProperty("Value").GetGuid())
                         : null;
                     var dp = players[debtorId];
-                    if (creditorId is PlayerId cid)
+                    if (creditorId is AccountId cid)
                     {
                         var cp = players[cid];
                         foreach (var pos in dp.Owned)
@@ -248,7 +248,7 @@ public class GameEventLogTests
             order.Select(id =>
             {
                 var p = players[id];
-                return new PlayerSnapshot(id, p.Name, p.Token, p.Cash, p.Position, p.InJail, 0, 0, p.Bankrupt, p.Owned.ToArray());
+                return new AccountSnapshot(id, p.Name, p.Token, p.Cash, p.Position, p.InJail, 0, 0, p.Bankrupt, p.Owned.ToArray());
             }).ToArray(),
             props.OrderBy(kv => kv.Key).Select(kv => new PropertySnapshot(kv.Key, kv.Value.OwnerId, kv.Value.Houses, kv.Value.Mortgaged)).ToArray(),
             32,
@@ -257,9 +257,9 @@ public class GameEventLogTests
     [Fact]
     public void EventAndLedgerEntries_RoundTripAsStructuredJsonl()
     {
-        var alice = PlayerId.New();
-        var bob = PlayerId.New();
-        var charlie = PlayerId.New();
+        var alice = AccountId.New();
+        var bob = AccountId.New();
+        var charlie = AccountId.New();
 
         // Grand Opera Night mediator event followed by resulting ledger commands (including bankruptcy)
         var lines = new[]

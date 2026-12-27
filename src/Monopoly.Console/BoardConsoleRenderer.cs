@@ -64,7 +64,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
         if (gameEvent is GameEvent.DiceRolled rolled)
         {
-            _lastRoll = (rolled.Die1, rolled.Die2, rolled.IsDouble, view.GetPlayer(rolled.PlayerId).Name);
+            _lastRoll = (rolled.Die1, rolled.Die2, rolled.IsDouble, view.GetPlayer(rolled.AccountId).Name);
         }
 
         if (gameEvent is GameEvent.TradeAccepted accepted)
@@ -249,7 +249,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         var bankCells = colorGroups.Select(g =>
         {
             var groupTiles = view.Tiles.Where(t => t.ColorGroup == g.Group).ToList();
-            var unowned = groupTiles.Count(t => view.GetProperty(t.Position).OwnerId is not PlayerId oid || oid.IsBank);
+            var unowned = groupTiles.Count(t => view.GetProperty(t.Position).OwnerId is not AccountId oid || oid.IsBank);
             return unowned == 0 ? " ·  " : $" {unowned,-3}";
         });
         lines.Add($"   {"Bank",-nameWidth} £{bankCash,5} {"",-6} " + string.Join(" ", bankCells));
@@ -270,7 +270,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private static string InnerBorder(char left, char mid, char right, int cols) =>
         $"{left}{new string('─', CellWidth)}┼{string.Join(mid, Enumerable.Repeat(new string('─', CellWidth), cols - 2))}┼{new string('─', CellWidth)}{right}";
 
-    private static string RenderRow(int[] positions, GameView view, Dictionary<int, List<PlayerSnapshot>> playersByPos) =>
+    private static string RenderRow(int[] positions, GameView view, Dictionary<int, List<AccountSnapshot>> playersByPos) =>
         $"│{string.Join('│', positions.Select(pos => FormatTileCell(view.Tiles[pos], pos, playersByPos)))}│";
 
     private static string RenderOwnerRow(int[] positions, GameView view) =>
@@ -287,7 +287,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         _ => ("     ", $"  {value}  ", "     ")
     };
 
-    private static string BuildPortfolioSummary(PlayerSnapshot player, GameView view)
+    private static string BuildPortfolioSummary(AccountSnapshot player, GameView view)
     {
         var groups = view.Tiles
             .Where(t => t.ColorGroup != ColorGroup.None)
@@ -317,7 +317,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         return string.Join(" ", groups);
     }
 
-    private static string FormatTileCell(Tile tile, int pos, Dictionary<int, List<PlayerSnapshot>> playersByPos)
+    private static string FormatTileCell(Tile tile, int pos, Dictionary<int, List<AccountSnapshot>> playersByPos)
     {
         var label = ShortName(tile);
         var color = StreetBannerColor(tile.ColorGroup);
@@ -406,7 +406,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         // Right: owner ID + house/hotel/mortgage badge
         var rightParts = new List<string>();
         var rightLen = 0;
-        if (tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is PlayerId ownerId)
+        if (tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is AccountId ownerId)
         {
             var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == ownerId);
             if (ownerIdx >= 0)
@@ -539,31 +539,31 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
     private static string? FormatEvent(GameEvent gameEvent, GameView view)
     {
-        string Name(PlayerId id) => view.GetPlayer(id).Name;
+        string Name(AccountId id) => view.GetPlayer(id).Name;
         return gameEvent switch
         {
             GameEvent.GameStarted e => $"Started: {string.Join(", ", e.Players.Select(p => p.Name))}",
-            GameEvent.DiceRolled e => $"{Name(e.PlayerId)} rolled {e.Die1}+{e.Die2}{(e.IsDouble ? " (double)" : "")}",
-            GameEvent.PlayerMoved e => $"{Name(e.PlayerId)} -> {view.Tiles[e.ToPosition].Name}{(e.PassedGo ? " (+£200)" : "")}",
-            GameEvent.PropertyPurchased e => $"{Name(e.PlayerId)} bought {e.TileName} (£{e.Price})",
-            GameEvent.PropertyDeclined e => $"{Name(e.PlayerId)} declined {e.TileName}",
+            GameEvent.DiceRolled e => $"{Name(e.AccountId)} rolled {e.Die1}+{e.Die2}{(e.IsDouble ? " (double)" : "")}",
+            GameEvent.PlayerMoved e => $"{Name(e.AccountId)} -> {view.Tiles[e.ToPosition].Name}{(e.PassedGo ? " (+£200)" : "")}",
+            GameEvent.PropertyPurchased e => $"{Name(e.AccountId)} bought {e.TileName} (£{e.Price})",
+            GameEvent.PropertyDeclined e => $"{Name(e.AccountId)} declined {e.TileName}",
             GameEvent.RentPaid e => $"{Name(e.FromPlayerId)} paid £{e.Amount} rent to {Name(e.ToPlayerId)}",
-            GameEvent.TaxPaid e => $"{Name(e.PlayerId)} paid £{e.Amount} ({e.TileName})",
-            GameEvent.CardDrawn e => $"{Name(e.PlayerId)} {e.Deck}: {e.Text}",
-            GameEvent.SentToJail e => $"{Name(e.PlayerId)} sent to Jail!",
-            GameEvent.ReleasedFromJail e => $"{Name(e.PlayerId)} left Jail ({e.Reason})",
-            GameEvent.HouseBuilt e => $"{Name(e.PlayerId)} built on {e.TileName} (lvl {e.NewHouseCount}, -£{e.Cost})",
-            GameEvent.HouseSold e => $"{Name(e.PlayerId)} sold house on {e.TileName} (lvl {e.NewHouseCount}, +£{e.Refund})",
-            GameEvent.PropertyMortgaged e => $"{Name(e.PlayerId)} mortgaged {e.TileName} (+£{e.AmountReceived})",
-            GameEvent.PropertyUnmortgaged e => $"{Name(e.PlayerId)} unmortgaged {e.TileName} (-£{e.Cost})",
+            GameEvent.TaxPaid e => $"{Name(e.AccountId)} paid £{e.Amount} ({e.TileName})",
+            GameEvent.CardDrawn e => $"{Name(e.AccountId)} {e.Deck}: {e.Text}",
+            GameEvent.SentToJail e => $"{Name(e.AccountId)} sent to Jail!",
+            GameEvent.ReleasedFromJail e => $"{Name(e.AccountId)} left Jail ({e.Reason})",
+            GameEvent.HouseBuilt e => $"{Name(e.AccountId)} built on {e.TileName} (lvl {e.NewHouseCount}, -£{e.Cost})",
+            GameEvent.HouseSold e => $"{Name(e.AccountId)} sold house on {e.TileName} (lvl {e.NewHouseCount}, +£{e.Refund})",
+            GameEvent.PropertyMortgaged e => $"{Name(e.AccountId)} mortgaged {e.TileName} (+£{e.AmountReceived})",
+            GameEvent.PropertyUnmortgaged e => $"{Name(e.AccountId)} unmortgaged {e.TileName} (-£{e.Cost})",
             GameEvent.AuctionStarted e => $"Auction started for {e.TileName}",
-            GameEvent.BidPlaced e => $"{Name(e.PlayerId)} bid £{e.Amount}",
+            GameEvent.BidPlaced e => $"{Name(e.AccountId)} bid £{e.Amount}",
             GameEvent.AuctionWon e => $"{Name(e.WinnerId)} won {e.TileName} auction for £{e.Amount}",
             GameEvent.AuctionNoSale e => $"No bids for {e.TileName}",
-            GameEvent.FreeParkingCollected e => $"{Name(e.PlayerId)} collected £{e.Amount} from Free Parking!",
+            GameEvent.FreeParkingCollected e => $"{Name(e.AccountId)} collected £{e.Amount} from Free Parking!",
             GameEvent.TradeAccepted e => $"{Name(e.FromPlayerId)} traded with {Name(e.ToPlayerId)} ({FormatTrade(e.OfferedCash, e.OfferedPositions, e.RequestedCash, e.RequestedPositions, view)})",
             GameEvent.TradeRejected e => $"{Name(e.ToPlayerId)} rejected trade from {Name(e.FromPlayerId)} ({FormatTrade(e.OfferedCash, e.OfferedPositions, e.RequestedCash, e.RequestedPositions, view)})",
-            GameEvent.PlayerBankrupt e => $"{Name(e.PlayerId)} went BANKRUPT!",
+            GameEvent.PlayerBankrupt e => $"{Name(e.AccountId)} went BANKRUPT!",
             GameEvent.GameEnded e => $"Game over ({e.TotalTurns} turns). Winner: {Name(e.WinnerId)} (£{view.GetPlayer(e.WinnerId).Cash})",
             _ => null
         };

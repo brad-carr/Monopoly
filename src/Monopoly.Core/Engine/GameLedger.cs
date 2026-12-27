@@ -5,14 +5,14 @@ namespace Monopoly.Core.Engine;
 
 public abstract record LedgerCommand
 {
-    public sealed record TransferCash(PlayerId FromPlayerId, PlayerId? ToPlayerId, int Amount, string Reason = "") : LedgerCommand;
-    public sealed record MortgageProperty(PlayerId PlayerId, int Position) : LedgerCommand;
-    public sealed record UnmortgageProperty(PlayerId PlayerId, int Position) : LedgerCommand;
-    public sealed record BuildHouse(PlayerId PlayerId, int Position) : LedgerCommand;
-    public sealed record SellHouse(PlayerId PlayerId, int Position) : LedgerCommand;
-    public sealed record TransferProperty(int Position, PlayerId SellerId, PlayerId BuyerId, int Price) : LedgerCommand;
-    public sealed record TransferCard(PlayerId FromPlayerId, PlayerId ToPlayerId, Card Card) : LedgerCommand;
-    public sealed record DeclareBankruptcy(PlayerId DebtorId, PlayerId? CreditorId) : LedgerCommand;
+    public sealed record TransferCash(AccountId FromPlayerId, AccountId? ToPlayerId, int Amount, string Reason = "") : LedgerCommand;
+    public sealed record MortgageProperty(AccountId AccountId, int Position) : LedgerCommand;
+    public sealed record UnmortgageProperty(AccountId AccountId, int Position) : LedgerCommand;
+    public sealed record BuildHouse(AccountId AccountId, int Position) : LedgerCommand;
+    public sealed record SellHouse(AccountId AccountId, int Position) : LedgerCommand;
+    public sealed record TransferProperty(int Position, AccountId SellerId, AccountId BuyerId, int Price) : LedgerCommand;
+    public sealed record TransferCard(AccountId FromPlayerId, AccountId ToPlayerId, Card Card) : LedgerCommand;
+    public sealed record DeclareBankruptcy(AccountId DebtorId, AccountId? CreditorId) : LedgerCommand;
 }
 
 internal sealed record ApplyResult(
@@ -37,25 +37,25 @@ public static class GameLedger
     /// </summary>
     internal static GameView CreateInitialWithBank(
         Board board,
-        IEnumerable<(PlayerId Id, string Name, string Token)> players,
+        IEnumerable<(AccountId Id, string Name, string Token)> players,
         int bankTreasury = ClassicBankTreasury)
     {
-        var bank = new PlayerSnapshot(PlayerId.Bank, "Bank", "Bank", bankTreasury, -1, false, 0, 0, false,
+        var bank = new AccountSnapshot(AccountId.Bank, "Bank", "Bank", bankTreasury, -1, false, 0, 0, false,
             board.Tiles.Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility).Select(t => t.Position).ToArray(),
             Type: AccountType.Bank);
 
-        var playerList = new List<PlayerSnapshot> { bank };
+        var playerList = new List<AccountSnapshot> { bank };
         foreach (var (id, name, token) in players)
         {
-            playerList.Add(new PlayerSnapshot(id, name, token, 0, 0, false, 0, 0, false, []));
+            playerList.Add(new AccountSnapshot(id, name, token, 0, 0, false, 0, 0, false, []));
         }
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
-            .Select(t => new PropertySnapshot(t.Position, PlayerId.Bank, 0, false))
+            .Select(t => new PropertySnapshot(t.Position, AccountId.Bank, 0, false))
             .ToArray();
 
-        return new GameView(0, PlayerId.Bank, board.Tiles, playerList, props, 32, 12);
+        return new GameView(0, AccountId.Bank, board.Tiles, playerList, props, 32, 12);
     }
 
     internal static int TotalCash(GameView state) => state.Players.Sum(p => p.Cash);
@@ -80,7 +80,7 @@ public static class GameLedger
                 var players = from is not null
                     ? UpdatePlayer(state.Players, transfer.FromPlayerId, p => p with { Cash = p.Cash - transfer.Amount })
                     : state.Players;
-                if (transfer.ToPlayerId is PlayerId toId)
+                if (transfer.ToPlayerId is AccountId toId)
                 {
                     players = UpdatePlayer(players, toId, p => p with { Cash = p.Cash + transfer.Amount });
                 }
@@ -92,16 +92,16 @@ public static class GameLedger
             {
                 var tile = state.Tiles[mortgage.Position];
                 var prop = state.GetProperty(mortgage.Position);
-                if (prop.OwnerId != mortgage.PlayerId || prop.IsMortgaged || prop.Houses > 0)
+                if (prop.OwnerId != mortgage.AccountId || prop.IsMortgaged || prop.Houses > 0)
                 {
                     throw new InvalidOperationException($"Property {tile.Name} cannot be mortgaged.");
                 }
 
                 var props = UpdateProperty(state.Properties, mortgage.Position, p => p with { IsMortgaged = true });
-                var players = UpdatePlayer(state.Players, mortgage.PlayerId, p => p with { Cash = p.Cash + tile.MortgageValue });
+                var players = UpdatePlayer(state.Players, mortgage.AccountId, p => p with { Cash = p.Cash + tile.MortgageValue });
                 var events = new GameEvent[]
                 {
-                    new GameEvent.PropertyMortgaged(mortgage.PlayerId, tile.Position, tile.Name, tile.MortgageValue)
+                    new GameEvent.PropertyMortgaged(mortgage.AccountId, tile.Position, tile.Name, tile.MortgageValue)
                 };
 
                 return new ApplyResult(state with { Players = players, Properties = props }, events);
@@ -111,23 +111,23 @@ public static class GameLedger
             {
                 var tile = state.Tiles[unmortgage.Position];
                 var prop = state.GetProperty(unmortgage.Position);
-                if (prop.OwnerId != unmortgage.PlayerId || !prop.IsMortgaged)
+                if (prop.OwnerId != unmortgage.AccountId || !prop.IsMortgaged)
                 {
                     throw new InvalidOperationException($"Property {tile.Name} cannot be unmortgaged.");
                 }
 
                 var cost = (int)Math.Ceiling(tile.MortgageValue * 1.1);
-                var player = state.GetPlayer(unmortgage.PlayerId);
+                var player = state.GetPlayer(unmortgage.AccountId);
                 if (player.Cash < cost)
                 {
                     return new ApplyResult(state, [], Shortfall: cost - player.Cash);
                 }
 
                 var props = UpdateProperty(state.Properties, unmortgage.Position, p => p with { IsMortgaged = false });
-                var players = UpdatePlayer(state.Players, unmortgage.PlayerId, p => p with { Cash = p.Cash - cost });
+                var players = UpdatePlayer(state.Players, unmortgage.AccountId, p => p with { Cash = p.Cash - cost });
                 var events = new GameEvent[]
                 {
-                    new GameEvent.PropertyUnmortgaged(unmortgage.PlayerId, tile.Position, tile.Name, cost)
+                    new GameEvent.PropertyUnmortgaged(unmortgage.AccountId, tile.Position, tile.Name, cost)
                 };
 
                 return new ApplyResult(state with { Players = players, Properties = props }, events);
@@ -137,7 +137,7 @@ public static class GameLedger
             {
                 var tile = state.Tiles[build.Position];
                 var prop = state.GetProperty(build.Position);
-                if (prop.OwnerId != build.PlayerId || prop.IsMortgaged || prop.Houses >= 5)
+                if (prop.OwnerId != build.AccountId || prop.IsMortgaged || prop.Houses >= 5)
                 {
                     throw new InvalidOperationException($"Cannot build house on {tile.Name}.");
                 }
@@ -152,7 +152,7 @@ public static class GameLedger
                     throw new InvalidOperationException($"No houses available to build on {tile.Name}.");
                 }
 
-                var player = state.GetPlayer(build.PlayerId);
+                var player = state.GetPlayer(build.AccountId);
                 if (player.Cash < tile.HouseCost)
                 {
                     return new ApplyResult(state, [], Shortfall: tile.HouseCost - player.Cash);
@@ -161,10 +161,10 @@ public static class GameLedger
                 var availableHouses = isHotel ? state.AvailableHouses + 4 : state.AvailableHouses - 1;
                 var availableHotels = isHotel ? state.AvailableHotels - 1 : state.AvailableHotels;
                 var props = UpdateProperty(state.Properties, build.Position, p => p with { Houses = p.Houses + 1 });
-                var players = UpdatePlayer(state.Players, build.PlayerId, p => p with { Cash = p.Cash - tile.HouseCost });
+                var players = UpdatePlayer(state.Players, build.AccountId, p => p with { Cash = p.Cash - tile.HouseCost });
                 var events = new GameEvent[]
                 {
-                    new GameEvent.HouseBuilt(build.PlayerId, tile.Position, tile.Name, prop.Houses + 1, tile.HouseCost)
+                    new GameEvent.HouseBuilt(build.AccountId, tile.Position, tile.Name, prop.Houses + 1, tile.HouseCost)
                 };
 
                 return new ApplyResult(
@@ -182,7 +182,7 @@ public static class GameLedger
             {
                 var tile = state.Tiles[sell.Position];
                 var prop = state.GetProperty(sell.Position);
-                if (prop.OwnerId != sell.PlayerId || prop.Houses <= 0)
+                if (prop.OwnerId != sell.AccountId || prop.Houses <= 0)
                 {
                     throw new InvalidOperationException($"Cannot sell house on {tile.Name}.");
                 }
@@ -196,10 +196,10 @@ public static class GameLedger
                 var availableHotels = prop.Houses == 5 ? state.AvailableHotels + 1 : state.AvailableHotels;
 
                 var props = UpdateProperty(state.Properties, sell.Position, p => p with { Houses = p.Houses - 1 });
-                var players = UpdatePlayer(state.Players, sell.PlayerId, p => p with { Cash = p.Cash + refund });
+                var players = UpdatePlayer(state.Players, sell.AccountId, p => p with { Cash = p.Cash + refund });
                 var events = new GameEvent[]
                 {
-                    new GameEvent.HouseSold(sell.PlayerId, tile.Position, tile.Name, prop.Houses - 1, refund)
+                    new GameEvent.HouseSold(sell.AccountId, tile.Position, tile.Name, prop.Houses - 1, refund)
                 };
 
                 return new ApplyResult(
@@ -312,7 +312,7 @@ public static class GameLedger
 
                 var availableHouses = state.AvailableHouses;
                 var availableHotels = state.AvailableHotels;
-                if (bankrupt.CreditorId is PlayerId creditorId)
+                if (bankrupt.CreditorId is AccountId creditorId)
                 {
                     var creditorIdx = players.FindIndex(p => p.Id == creditorId);
                     var creditor = players[creditorIdx];
@@ -337,7 +337,7 @@ public static class GameLedger
                 else
                 {
                     var bankIdx = players.FindIndex(p => p.Id.IsBank);
-                    PlayerId? returnedOwnerId = bankIdx >= 0 ? PlayerId.Bank : null;
+                    AccountId? returnedOwnerId = bankIdx >= 0 ? AccountId.Bank : null;
                     var returnedPositions = new List<int>();
                     for (var i = 0; i < props.Count; i++)
                     {
@@ -391,10 +391,10 @@ public static class GameLedger
         }
     }
 
-    private static IReadOnlyList<PlayerSnapshot> UpdatePlayer(
-        IReadOnlyList<PlayerSnapshot> players,
-        PlayerId id,
-        Func<PlayerSnapshot, PlayerSnapshot> updater) =>
+    private static IReadOnlyList<AccountSnapshot> UpdatePlayer(
+        IReadOnlyList<AccountSnapshot> players,
+        AccountId id,
+        Func<AccountSnapshot, AccountSnapshot> updater) =>
         players.Select(p => p.Id == id ? updater(p) : p).ToArray();
 
     private static IReadOnlyList<PropertySnapshot> UpdateProperty(

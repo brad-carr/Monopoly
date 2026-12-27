@@ -18,19 +18,19 @@ public abstract record GameAction
     public sealed record PayIncomeTaxFlat(int Amount) : GameAction;
     public sealed record PayIncomeTaxPercent(int Amount) : GameAction;
     public sealed record ProposeTrade(
-        PlayerId TargetPlayerId,
+        AccountId TargetPlayerId,
         int OfferedCash,
         int RequestedCash,
         IReadOnlyList<int> OfferedPositions,
         IReadOnlyList<int> RequestedPositions) : GameAction;
     public sealed record AcceptTrade(
-        PlayerId? FromPlayerId = null,
+        AccountId? FromPlayerId = null,
         int OfferedCash = 0,
         int RequestedCash = 0,
         IReadOnlyList<int>? OfferedPositions = null,
         IReadOnlyList<int>? RequestedPositions = null) : GameAction;
     public sealed record RejectTrade(
-        PlayerId? FromPlayerId = null,
+        AccountId? FromPlayerId = null,
         int OfferedCash = 0,
         int RequestedCash = 0,
         IReadOnlyList<int>? OfferedPositions = null,
@@ -41,42 +41,42 @@ public abstract record GameAction
 
 public abstract record GameEvent
 {
-    public sealed record GameStarted(IReadOnlyList<PlayerSnapshot> Players) : GameEvent;
-    public sealed record TurnStarted(int TurnNumber, PlayerId PlayerId) : GameEvent;
-    public sealed record DiceRolled(PlayerId PlayerId, int Die1, int Die2, bool IsDouble) : GameEvent;
-    public sealed record PlayerMoved(PlayerId PlayerId, int FromPosition, int ToPosition, bool PassedGo) : GameEvent;
-    public sealed record PropertyPurchased(PlayerId PlayerId, int Position, string TileName, int Price) : GameEvent;
-    public sealed record PropertyDeclined(PlayerId PlayerId, int Position, string TileName) : GameEvent;
-    public sealed record RentPaid(PlayerId FromPlayerId, PlayerId ToPlayerId, int Position, string TileName, int Amount) : GameEvent;
-    public sealed record TaxPaid(PlayerId PlayerId, int Position, string TileName, int Amount) : GameEvent;
-    public sealed record CardDrawn(PlayerId PlayerId, DeckType Deck, string Text) : GameEvent;
-    public sealed record SentToJail(PlayerId PlayerId) : GameEvent;
-    public sealed record ReleasedFromJail(PlayerId PlayerId, string Reason) : GameEvent;
-    public sealed record HouseBuilt(PlayerId PlayerId, int Position, string TileName, int NewHouseCount, int Cost) : GameEvent;
-    public sealed record HouseSold(PlayerId PlayerId, int Position, string TileName, int NewHouseCount, int Refund) : GameEvent;
-    public sealed record PropertyMortgaged(PlayerId PlayerId, int Position, string TileName, int AmountReceived) : GameEvent;
-    public sealed record PropertyUnmortgaged(PlayerId PlayerId, int Position, string TileName, int Cost) : GameEvent;
+    public sealed record GameStarted(IReadOnlyList<AccountSnapshot> Players) : GameEvent;
+    public sealed record TurnStarted(int TurnNumber, AccountId AccountId) : GameEvent;
+    public sealed record DiceRolled(AccountId AccountId, int Die1, int Die2, bool IsDouble) : GameEvent;
+    public sealed record PlayerMoved(AccountId AccountId, int FromPosition, int ToPosition, bool PassedGo) : GameEvent;
+    public sealed record PropertyPurchased(AccountId AccountId, int Position, string TileName, int Price) : GameEvent;
+    public sealed record PropertyDeclined(AccountId AccountId, int Position, string TileName) : GameEvent;
+    public sealed record RentPaid(AccountId FromPlayerId, AccountId ToPlayerId, int Position, string TileName, int Amount) : GameEvent;
+    public sealed record TaxPaid(AccountId AccountId, int Position, string TileName, int Amount) : GameEvent;
+    public sealed record CardDrawn(AccountId AccountId, DeckType Deck, string Text) : GameEvent;
+    public sealed record SentToJail(AccountId AccountId) : GameEvent;
+    public sealed record ReleasedFromJail(AccountId AccountId, string Reason) : GameEvent;
+    public sealed record HouseBuilt(AccountId AccountId, int Position, string TileName, int NewHouseCount, int Cost) : GameEvent;
+    public sealed record HouseSold(AccountId AccountId, int Position, string TileName, int NewHouseCount, int Refund) : GameEvent;
+    public sealed record PropertyMortgaged(AccountId AccountId, int Position, string TileName, int AmountReceived) : GameEvent;
+    public sealed record PropertyUnmortgaged(AccountId AccountId, int Position, string TileName, int Cost) : GameEvent;
     public sealed record AuctionStarted(int Position, string TileName) : GameEvent;
-    public sealed record BidPlaced(PlayerId PlayerId, int Position, int Amount) : GameEvent;
-    public sealed record AuctionWon(PlayerId WinnerId, int Position, string TileName, int Amount) : GameEvent;
+    public sealed record BidPlaced(AccountId AccountId, int Position, int Amount) : GameEvent;
+    public sealed record AuctionWon(AccountId WinnerId, int Position, string TileName, int Amount) : GameEvent;
     public sealed record AuctionNoSale(int Position, string TileName) : GameEvent;
-    public sealed record FreeParkingCollected(PlayerId PlayerId, int Amount) : GameEvent;
+    public sealed record FreeParkingCollected(AccountId AccountId, int Amount) : GameEvent;
     public sealed record TradeAccepted(
-        PlayerId FromPlayerId,
-        PlayerId ToPlayerId,
+        AccountId FromPlayerId,
+        AccountId ToPlayerId,
         int OfferedCash = 0,
         int RequestedCash = 0,
         IReadOnlyList<int>? OfferedPositions = null,
         IReadOnlyList<int>? RequestedPositions = null) : GameEvent;
     public sealed record TradeRejected(
-        PlayerId FromPlayerId,
-        PlayerId ToPlayerId,
+        AccountId FromPlayerId,
+        AccountId ToPlayerId,
         int OfferedCash = 0,
         int RequestedCash = 0,
         IReadOnlyList<int>? OfferedPositions = null,
         IReadOnlyList<int>? RequestedPositions = null) : GameEvent;
-    public sealed record PlayerBankrupt(PlayerId PlayerId, PlayerId? CreditorId) : GameEvent;
-    public sealed record GameEnded(PlayerId WinnerId, int TotalTurns) : GameEvent;
+    public sealed record PlayerBankrupt(AccountId AccountId, AccountId? CreditorId) : GameEvent;
+    public sealed record GameEnded(AccountId WinnerId, int TotalTurns) : GameEvent;
 }
 
 public interface IPlayerPersona

@@ -10,12 +10,12 @@ public class CustodianTests
     public void TryApply_OnShortfall_LeavesCurrentSnapshotUnchanged()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
         var initial = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat"), (bobId, "Bob", "Car")]);
         var custodian = new Custodian(initial);
 
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 50)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 50)).Succeeded);
         var before = custodian.Current;
 
         var failed = custodian.TryApply(new LedgerCommand.TransferCash(aliceId, bobId, 200));
@@ -30,12 +30,12 @@ public class CustodianTests
     public void TryApply_OnSuccess_AdvancesCurrentSnapshot()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
         var initial = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
         var custodian = new Custodian(initial);
 
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 1500)).Succeeded);
-        var bought = custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60));
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 1500)).Succeeded);
+        var bought = custodian.TryApply(new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60));
 
         Assert.True(bought.Succeeded);
         Assert.Equal(1440, custodian.Current.GetPlayer(aliceId).Cash);
@@ -47,17 +47,17 @@ public class CustodianTests
     public void LifecycleMethods_UpdateOnlyBoardAndTurnFields()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
         var initial = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
         initial = initial with
         {
-            Players = [.. initial.Players, new PlayerSnapshot(PlayerId.FreeParking, "Free Parking", "Pot", 0, -1, false, 0, 0, false, [], [], AccountType.FreeParking)]
+            Players = [.. initial.Players, new AccountSnapshot(AccountId.FreeParking, "Free Parking", "Pot", 0, -1, false, 0, 0, false, [], [], AccountType.FreeParking)]
         };
         var custodian = new Custodian(initial);
 
         custodian.AdvanceTurn(3, aliceId);
         custodian.MovePlayer(aliceId, 14);
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(PlayerId.Bank, PlayerId.FreeParking, 200)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(AccountId.Bank, AccountId.FreeParking, 200)).Succeeded);
         custodian.SendToJail(aliceId);
         custodian.IncrementJailTurn(aliceId);
 
@@ -66,13 +66,13 @@ public class CustodianTests
         Assert.Equal(Board.JailPosition, custodian.Current.GetPlayer(aliceId).Position);
         Assert.True(custodian.Current.GetPlayer(aliceId).InJail);
         Assert.Equal(1, custodian.Current.GetPlayer(aliceId).JailTurns);
-        Assert.Equal(200, custodian.Current.GetPlayer(PlayerId.FreeParking).Cash);
+        Assert.Equal(200, custodian.Current.GetPlayer(AccountId.FreeParking).Cash);
 
         custodian.ReleaseFromJail(aliceId);
         Assert.False(custodian.Current.GetPlayer(aliceId).InJail);
         Assert.Equal(0, custodian.Current.GetPlayer(aliceId).JailTurns);
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(PlayerId.FreeParking, aliceId, 200)).Succeeded);
-        Assert.Equal(0, custodian.Current.GetPlayer(PlayerId.FreeParking).Cash);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(AccountId.FreeParking, aliceId, 200)).Succeeded);
+        Assert.Equal(0, custodian.Current.GetPlayer(AccountId.FreeParking).Cash);
         Assert.Equal(200, custodian.Current.GetPlayer(aliceId).Cash);
     }
 }

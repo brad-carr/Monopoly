@@ -48,7 +48,7 @@ public class GameEngineTests
     {
         public string Name { get; } = name;
         public string Token { get; } = token;
-        public PlayerId? LastSeenCurrentPlayerId { get; private set; }
+        public AccountId? LastSeenCurrentPlayerId { get; private set; }
 
         public bool AcceptTrades { get; init; }
 
@@ -108,8 +108,8 @@ public class GameEngineTests
         // Give Alice Old Kent Road (1) and Whitechapel Road (3), build 1 house on Whitechapel Road (3)
         var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
         var custodian = (Custodian)custodianField.GetValue(engine)!;
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(3, PlayerId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(3, AccountId.Bank, aliceId, 60)).Succeeded);
         Assert.True(custodian.TryApply(new LedgerCommand.BuildHouse(aliceId, 3)).Succeeded);
 
         var aliceCashBefore = engine.CreateView().GetPlayer(aliceId).Cash;
@@ -168,8 +168,8 @@ public class GameEngineTests
         var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
         var stateField = typeof(Custodian).GetField("_state", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
         var custodian = (Custodian)custodianField.GetValue(engine)!;
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(3, PlayerId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(3, AccountId.Bank, aliceId, 60)).Succeeded);
         var modified = custodian.Current with
         {
             AvailableHouses = 2,
@@ -233,7 +233,7 @@ public class GameEngineTests
 
         var custodianField = typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
         var custodian = (Custodian)custodianField.GetValue(engine)!;
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60)).Succeeded);
 
         var accepted = await engine.ProposeTradeAsync(aliceId, new GameAction.ProposeTrade(bobId, 0, 0, [1, 1], []));
 
@@ -266,7 +266,7 @@ public class GameEngineTests
         await (Task)resolveMethod.Invoke(engine, [aliceId, board.GetTile(4), 4, CancellationToken.None])!;
 
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
-        Assert.Equal(40, engine.CreateView().GetPlayer(PlayerId.FreeParking).Cash);
+        Assert.Equal(40, engine.CreateView().GetPlayer(AccountId.FreeParking).Cash);
     }
 
     [Fact]
@@ -296,7 +296,7 @@ public class GameEngineTests
         }
         Assert.NotNull(jailFree);
         Assert.Equal(15, chanceDeck.Count);
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferCard(PlayerId.Bank, aliceId, jailFree)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCard(AccountId.Bank, aliceId, jailFree)).Succeeded);
 
         // Force Alice to go bankrupt to the Bank
         var chargeMethod = typeof(GameEngine).GetMethod("ChargePlayerAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
@@ -341,7 +341,7 @@ public class GameEngineTests
         var custodian = (Custodian)custodianField.GetValue(engine)!;
 
         // Buy Old Kent Road (1, price 60, mortgage value 30), then reduce cash to £50
-        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).Succeeded);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60)).Succeeded);
         Assert.True(custodian.TryApply(new LedgerCommand.TransferCash(aliceId, null, 1390)).Succeeded);
         Assert.Equal(50, engine.CreateView().GetPlayer(aliceId).Cash);
 
@@ -350,7 +350,7 @@ public class GameEngineTests
         await (Task)resolveMethod.Invoke(engine, [aliceId, board.GetTile(4), 4, CancellationToken.None])!;
 
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
-        Assert.Equal(80, engine.CreateView().GetPlayer(PlayerId.FreeParking).Cash);
+        Assert.Equal(80, engine.CreateView().GetPlayer(AccountId.FreeParking).Cash);
     }
 
     private sealed class EventCountRenderer : IGameRenderer

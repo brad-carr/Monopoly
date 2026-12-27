@@ -7,17 +7,17 @@ namespace Monopoly.Core.Tests;
 
 public class GameLedgerTests
 {
-    private static GameView CreateState(int aliceCash, int bobCash, params (int Position, PlayerId Owner, int Houses, bool Mortgaged)[] owned)
+    private static GameView CreateState(int aliceCash, int bobCash, params (int Position, AccountId Owner, int Houses, bool Mortgaged)[] owned)
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         var aliceOwned = owned.Where(o => o.Owner == aliceId).Select(o => o.Position).ToArray();
         var bobOwned = owned.Where(o => o.Owner == bobId).Select(o => o.Position).ToArray();
 
-        var alice = new PlayerSnapshot(aliceId, "Alice", "Hat", aliceCash, 1, false, 0, 0, false, aliceOwned);
-        var bob = new PlayerSnapshot(bobId, "Bob", "Car", bobCash, 3, false, 0, 0, false, bobOwned);
+        var alice = new AccountSnapshot(aliceId, "Alice", "Hat", aliceCash, 1, false, 0, 0, false, aliceOwned);
+        var bob = new AccountSnapshot(bobId, "Bob", "Car", bobCash, 3, false, 0, 0, false, bobOwned);
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -53,11 +53,11 @@ public class GameLedgerTests
     public void TryApply_MortgageRaisesFunds_ThenRetryTransferSucceeds()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
-        var alice = new PlayerSnapshot(aliceId, "Alice", "Hat", 20, 1, false, 0, 0, false, [1]);
-        var bob = new PlayerSnapshot(bobId, "Bob", "Car", 100, 3, false, 0, 0, false, []);
+        var alice = new AccountSnapshot(aliceId, "Alice", "Hat", 20, 1, false, 0, 0, false, [1]);
+        var bob = new AccountSnapshot(bobId, "Bob", "Car", 100, 3, false, 0, 0, false, []);
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .Select(t => new PropertySnapshot(t.Position, t.Position == 1 ? aliceId : null, 0, false))
@@ -88,11 +88,11 @@ public class GameLedgerTests
     public void TryApply_DeclareBankruptcy_TransfersAssetsToCreditor()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
-        var alice = new PlayerSnapshot(aliceId, "Alice", "Hat", 15, 1, false, 0, 0, false, [1, 3]);
-        var bob = new PlayerSnapshot(bobId, "Bob", "Car", 200, 5, false, 0, 0, false, []);
+        var alice = new AccountSnapshot(aliceId, "Alice", "Hat", 15, 1, false, 0, 0, false, [1, 3]);
+        var bob = new AccountSnapshot(bobId, "Bob", "Car", 200, 5, false, 0, 0, false, []);
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .Select(t => new PropertySnapshot(t.Position, t.Position is 1 or 3 ? aliceId : null, 0, false))
@@ -114,22 +114,22 @@ public class GameLedgerTests
     public void CreateInitialWithBank_ConservesTotalCashAndDeedOwnership()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat"), (bobId, "Bob", "Car")]);
         var initialTotal = GameLedger.TotalCash(state);
         Assert.Equal(GameLedger.ClassicBankTreasury, initialTotal);
-        Assert.Equal(28, state.GetPlayer(PlayerId.Bank).OwnedPositions.Count);
+        Assert.Equal(28, state.GetPlayer(AccountId.Bank).OwnedPositions.Count);
 
         // Opening moves: transfer starting cash (£1,500 each) from Bank to Alice and Bob
-        var r1 = GameLedger.TryApply(state, new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 1500));
-        var r2 = GameLedger.TryApply(r1.State, new LedgerCommand.TransferCash(PlayerId.Bank, bobId, 1500));
+        var r1 = GameLedger.TryApply(state, new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 1500));
+        var r2 = GameLedger.TryApply(r1.State, new LedgerCommand.TransferCash(AccountId.Bank, bobId, 1500));
 
         Assert.True(r1.Succeeded && r2.Succeeded);
         Assert.Equal(1500, r2.State.GetPlayer(aliceId).Cash);
         Assert.Equal(1500, r2.State.GetPlayer(bobId).Cash);
-        Assert.Equal(GameLedger.ClassicBankTreasury - 3000, r2.State.GetPlayer(PlayerId.Bank).Cash);
+        Assert.Equal(GameLedger.ClassicBankTreasury - 3000, r2.State.GetPlayer(AccountId.Bank).Cash);
         // Total cash across the entire game remains strictly constant
         Assert.Equal(initialTotal, GameLedger.TotalCash(r2.State));
     }
@@ -138,18 +138,18 @@ public class GameLedgerTests
     public void TryApply_TransferProperty_FromBankToPlayer_ConservesCashAndDeeds()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
 
         var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
-        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 1500)).State;
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 1500)).State;
 
-        var result = GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60));
+        var result = GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60));
 
         Assert.True(result.Succeeded);
         Assert.Equal(1440, result.State.GetPlayer(aliceId).Cash);
-        Assert.Equal(GameLedger.ClassicBankTreasury - 1440, result.State.GetPlayer(PlayerId.Bank).Cash);
+        Assert.Equal(GameLedger.ClassicBankTreasury - 1440, result.State.GetPlayer(AccountId.Bank).Cash);
         Assert.Equal(aliceId, result.State.GetProperty(1).OwnerId);
-        Assert.Equal(27, result.State.GetPlayer(PlayerId.Bank).OwnedPositions.Count);
+        Assert.Equal(27, result.State.GetPlayer(AccountId.Bank).OwnedPositions.Count);
         Assert.Equal([1], result.State.GetPlayer(aliceId).OwnedPositions);
         Assert.Equal(GameLedger.ClassicBankTreasury, GameLedger.TotalCash(result.State));
     }
@@ -158,11 +158,11 @@ public class GameLedgerTests
     public void TryApply_TransferProperty_WhenSellerDoesNotOwn_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat"), (bobId, "Bob", "Car")]);
-        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 1500)).State;
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 1500)).State;
 
         Assert.Throws<InvalidOperationException>(() =>
             GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, bobId, aliceId, 60)));
@@ -188,8 +188,8 @@ public class GameLedgerTests
     public void TryApply_MortgageProperty_WhenNotOwnedAlreadyMortgagedOrHasHouses_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -205,8 +205,8 @@ public class GameLedgerTests
         var state = new GameView(
             1, aliceId, board.Tiles,
             [
-                new PlayerSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [3, 6]),
-                new PlayerSnapshot(bobId, "Bob", "Car", 100, 3, false, 0, 0, false, [1])
+                new AccountSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [3, 6]),
+                new AccountSnapshot(bobId, "Bob", "Car", 100, 3, false, 0, 0, false, [1])
             ],
             props, 31, 12);
 
@@ -222,7 +222,7 @@ public class GameLedgerTests
     public void TryApply_UnmortgageProperty_HappyPath_DeductsCostAndClearsFlag()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
         var mortgageValue = board.GetTile(1).MortgageValue; // Old Kent Road: 30
         var expectedCost = (int)Math.Ceiling(mortgageValue * 1.1); // 33
 
@@ -233,7 +233,7 @@ public class GameLedgerTests
 
         var state = new GameView(
             1, aliceId, board.Tiles,
-            [new PlayerSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [1])],
+            [new AccountSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [1])],
             props, 32, 12);
 
         var result = GameLedger.TryApply(state, new LedgerCommand.UnmortgageProperty(aliceId, 1));
@@ -249,7 +249,7 @@ public class GameLedgerTests
     public void TryApply_UnmortgageProperty_WhenInsufficientCash_ReturnsShortfall()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -258,7 +258,7 @@ public class GameLedgerTests
 
         var state = new GameView(
             1, aliceId, board.Tiles,
-            [new PlayerSnapshot(aliceId, "Alice", "Hat", 10, 1, false, 0, 0, false, [1])],
+            [new AccountSnapshot(aliceId, "Alice", "Hat", 10, 1, false, 0, 0, false, [1])],
             props, 32, 12);
 
         var result = GameLedger.TryApply(state, new LedgerCommand.UnmortgageProperty(aliceId, 1));
@@ -273,8 +273,8 @@ public class GameLedgerTests
     public void TryApply_UnmortgageProperty_WhenNotOwnedOrNotMortgaged_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -289,8 +289,8 @@ public class GameLedgerTests
         var state = new GameView(
             1, aliceId, board.Tiles,
             [
-                new PlayerSnapshot(aliceId, "Alice", "Hat", 200, 1, false, 0, 0, false, [3]),
-                new PlayerSnapshot(bobId, "Bob", "Car", 200, 3, false, 0, 0, false, [1])
+                new AccountSnapshot(aliceId, "Alice", "Hat", 200, 1, false, 0, 0, false, [3]),
+                new AccountSnapshot(bobId, "Bob", "Car", 200, 3, false, 0, 0, false, [1])
             ],
             props, 32, 12);
 
@@ -304,7 +304,7 @@ public class GameLedgerTests
     public void TryApply_SellHouse_HappyPath_RefundsHalfAndUpdatesInventory()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
         var refund = board.GetTile(1).HouseCost / 2; // 25
 
         var props = board.Tiles
@@ -319,7 +319,7 @@ public class GameLedgerTests
 
         var state = new GameView(
             1, aliceId, board.Tiles,
-            [new PlayerSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [1, 3])],
+            [new AccountSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [1, 3])],
             props, AvailableHouses: 26, AvailableHotels: 11);
 
         var r1 = GameLedger.TryApply(state, new LedgerCommand.SellHouse(aliceId, 1));
@@ -341,8 +341,8 @@ public class GameLedgerTests
     public void TryApply_SellHouse_WhenNotOwnedOrNoHouses_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -357,8 +357,8 @@ public class GameLedgerTests
         var state = new GameView(
             1, aliceId, board.Tiles,
             [
-                new PlayerSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [3]),
-                new PlayerSnapshot(bobId, "Bob", "Car", 100, 3, false, 0, 0, false, [1])
+                new AccountSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [3]),
+                new AccountSnapshot(bobId, "Bob", "Car", 100, 3, false, 0, 0, false, [1])
             ],
             props, 31, 12);
 
@@ -372,24 +372,24 @@ public class GameLedgerTests
     public void TryApply_TransferProperty_WhenInsufficientCash_ReturnsShortfall()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
 
         var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
-        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 20)).State;
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 20)).State;
 
-        var result = GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60));
+        var result = GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60));
 
         Assert.False(result.Succeeded);
         Assert.Equal(40, result.Shortfall);
         Assert.Same(state, result.State);
-        Assert.Equal(PlayerId.Bank, result.State.GetProperty(1).OwnerId);
+        Assert.Equal(AccountId.Bank, result.State.GetProperty(1).OwnerId);
     }
 
     [Fact]
     public void TryApply_DeclareBankruptcy_ToBank_ReturnsPropertiesUnmortgaged()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -398,7 +398,7 @@ public class GameLedgerTests
 
         var state = new GameView(
             1, aliceId, board.Tiles,
-            [new PlayerSnapshot(aliceId, "Alice", "Hat", 15, 1, false, 0, 0, false, [1, 3])],
+            [new AccountSnapshot(aliceId, "Alice", "Hat", 15, 1, false, 0, 0, false, [1, 3])],
             props, 30, 12);
 
         var result = GameLedger.TryApply(state, new LedgerCommand.DeclareBankruptcy(aliceId, null));
@@ -418,7 +418,7 @@ public class GameLedgerTests
     public void TryApply_TransferCard_BankToPlayerAndBack_MovesToRearOfBankPile()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
         var jailFreeChance = new Card("jail_chance", "Get Out of Jail Free", CardEffect.GetOutOfJailFree, Deck: DeckType.Chance);
         var otherCard = new Card("other_chance", "Bank pays dividend", CardEffect.Receive, Amount: 50, Deck: DeckType.Chance);
 
@@ -430,31 +430,31 @@ public class GameLedgerTests
         };
 
         // Transfer from Bank to Alice
-        var toAlice = GameLedger.TryApply(state, new LedgerCommand.TransferCard(PlayerId.Bank, aliceId, jailFreeChance));
+        var toAlice = GameLedger.TryApply(state, new LedgerCommand.TransferCard(AccountId.Bank, aliceId, jailFreeChance));
         Assert.True(toAlice.Succeeded);
         Assert.True(toAlice.State.GetPlayer(aliceId).HoldsGetOutOfJailCard);
         Assert.Equal([jailFreeChance], toAlice.State.GetPlayer(aliceId).Cards);
-        Assert.Equal([otherCard], toAlice.State.GetPlayer(PlayerId.Bank).Cards);
+        Assert.Equal([otherCard], toAlice.State.GetPlayer(AccountId.Bank).Cards);
 
         // Transfer back from Alice to Bank -> joins rear of Bank's pile
-        var backToBank = GameLedger.TryApply(toAlice.State, new LedgerCommand.TransferCard(aliceId, PlayerId.Bank, jailFreeChance));
+        var backToBank = GameLedger.TryApply(toAlice.State, new LedgerCommand.TransferCard(aliceId, AccountId.Bank, jailFreeChance));
         Assert.True(backToBank.Succeeded);
         Assert.False(backToBank.State.GetPlayer(aliceId).HoldsGetOutOfJailCard);
         Assert.Empty(backToBank.State.GetPlayer(aliceId).Cards);
-        Assert.Equal([otherCard, jailFreeChance], backToBank.State.GetPlayer(PlayerId.Bank).Cards);
+        Assert.Equal([otherCard, jailFreeChance], backToBank.State.GetPlayer(AccountId.Bank).Cards);
     }
 
     [Fact]
     public void TryApply_TransferCard_WhenSenderDoesNotHoldCard_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
         var jailFreeCard = new Card("jail_chest", "Get Out of Jail Free", CardEffect.GetOutOfJailFree, Deck: DeckType.CommunityChest);
 
         var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
 
         Assert.Throws<InvalidOperationException>(() =>
-            GameLedger.TryApply(state, new LedgerCommand.TransferCard(aliceId, PlayerId.Bank, jailFreeCard)));
+            GameLedger.TryApply(state, new LedgerCommand.TransferCard(aliceId, AccountId.Bank, jailFreeCard)));
     }
 
     [Fact]
@@ -482,7 +482,7 @@ public class GameLedgerTests
     public void TryApply_BuildHouse_HappyPath_DeductsCostAndUpdatesInventory()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
         var cost = board.GetTile(1).HouseCost; // Old Kent Road: 50
 
         var props = board.Tiles
@@ -497,7 +497,7 @@ public class GameLedgerTests
 
         var state = new GameView(
             1, aliceId, board.Tiles,
-            [new PlayerSnapshot(aliceId, "Alice", "Hat", 200, 1, false, 0, 0, false, [1, 3])],
+            [new AccountSnapshot(aliceId, "Alice", "Hat", 200, 1, false, 0, 0, false, [1, 3])],
             props, AvailableHouses: 28, AvailableHotels: 12);
 
         // Normal house build
@@ -521,7 +521,7 @@ public class GameLedgerTests
     public void TryApply_BuildHouse_WhenInsufficientCash_ReturnsShortfall()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -530,7 +530,7 @@ public class GameLedgerTests
 
         var state = new GameView(
             1, aliceId, board.Tiles,
-            [new PlayerSnapshot(aliceId, "Alice", "Hat", 20, 1, false, 0, 0, false, [1])],
+            [new AccountSnapshot(aliceId, "Alice", "Hat", 20, 1, false, 0, 0, false, [1])],
             props, 32, 12);
 
         var result = GameLedger.TryApply(state, new LedgerCommand.BuildHouse(aliceId, 1));
@@ -544,8 +544,8 @@ public class GameLedgerTests
     public void TryApply_BuildHouse_WhenNotOwnedMortgagedOrAtHotel_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -561,8 +561,8 @@ public class GameLedgerTests
         var state = new GameView(
             1, aliceId, board.Tiles,
             [
-                new PlayerSnapshot(aliceId, "Alice", "Hat", 500, 1, false, 0, 0, false, [3, 6]),
-                new PlayerSnapshot(bobId, "Bob", "Car", 500, 3, false, 0, 0, false, [1])
+                new AccountSnapshot(aliceId, "Alice", "Hat", 500, 1, false, 0, 0, false, [3, 6]),
+                new AccountSnapshot(bobId, "Bob", "Car", 500, 3, false, 0, 0, false, [1])
             ],
             props, 27, 11);
 
@@ -589,7 +589,7 @@ public class GameLedgerTests
     public void TryApply_SellHouse_HotelWithInsufficientHousesInBank_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -598,7 +598,7 @@ public class GameLedgerTests
 
         var state = new GameView(
             1, aliceId, board.Tiles,
-            [new PlayerSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [1])],
+            [new AccountSnapshot(aliceId, "Alice", "Hat", 100, 1, false, 0, 0, false, [1])],
             props, AvailableHouses: 2, AvailableHotels: 11);
 
         Assert.Throws<InvalidOperationException>(() =>
@@ -609,7 +609,7 @@ public class GameLedgerTests
     public void TryApply_DeclareBankruptcy_ToBank_ReturnsBuildingsAndClearsCards()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
         var jailFree = new Card("get_out_of_jail_free", "Get Out of Jail Free", CardEffect.GetOutOfJailFree, Deck: DeckType.Chance);
 
         var props = board.Tiles
@@ -624,7 +624,7 @@ public class GameLedgerTests
 
         var state = new GameView(
             1, aliceId, board.Tiles,
-            [new PlayerSnapshot(aliceId, "Alice", "Hat", 15, 1, false, 0, 1, false, [1, 3], [jailFree])],
+            [new AccountSnapshot(aliceId, "Alice", "Hat", 15, 1, false, 0, 1, false, [1, 3], [jailFree])],
             props, AvailableHouses: 20, AvailableHotels: 10);
 
         var result = GameLedger.TryApply(state, new LedgerCommand.DeclareBankruptcy(aliceId, null));
@@ -640,8 +640,8 @@ public class GameLedgerTests
     public void TryApply_TransferProperty_WhenSiblingInColorGroupHasHouses_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -656,8 +656,8 @@ public class GameLedgerTests
         var state = new GameView(
             1, aliceId, board.Tiles,
             [
-                new PlayerSnapshot(aliceId, "Alice", "Hat", 500, 1, false, 0, 0, false, [1, 3]),
-                new PlayerSnapshot(bobId, "Bob", "Car", 500, 3, false, 0, 0, false, [])
+                new AccountSnapshot(aliceId, "Alice", "Hat", 500, 1, false, 0, 0, false, [1, 3]),
+                new AccountSnapshot(bobId, "Bob", "Car", 500, 3, false, 0, 0, false, [])
             ],
             props, 31, 12);
 
@@ -669,8 +669,8 @@ public class GameLedgerTests
     public void TryApply_DeclareBankruptcy_TransfersHeldCardsToCreditorOrBank()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
         var jailFree = new Card("get_out_of_jail_free", "Get Out of Jail Free", CardEffect.GetOutOfJailFree, Deck: DeckType.Chance);
 
         var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat"), (bobId, "Bob", "Car")]);
@@ -691,38 +691,38 @@ public class GameLedgerTests
         var toBank = GameLedger.TryApply(bankWithCard, new LedgerCommand.DeclareBankruptcy(aliceId, null));
         Assert.True(toBank.Succeeded);
         Assert.Empty(toBank.State.GetPlayer(aliceId).Cards);
-        Assert.Contains(jailFree, toBank.State.GetPlayer(PlayerId.Bank).Cards);
+        Assert.Contains(jailFree, toBank.State.GetPlayer(AccountId.Bank).Cards);
     }
 
     [Fact]
     public void TryApply_DeclareBankruptcy_ToExplicitBank_ConservesCashAndPropertyOwnership()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
 
         var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
-        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 160)).State;
-        state = GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, 60)).State;
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 160)).State;
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, 60)).State;
         var totalBefore = GameLedger.TotalCash(state);
 
         var result = GameLedger.TryApply(state, new LedgerCommand.DeclareBankruptcy(aliceId, null));
 
         Assert.True(result.Succeeded);
         Assert.Equal(totalBefore, GameLedger.TotalCash(result.State));
-        Assert.Equal(PlayerId.Bank, result.State.GetProperty(1).OwnerId);
-        Assert.Contains(1, result.State.GetPlayer(PlayerId.Bank).OwnedPositions);
+        Assert.Equal(AccountId.Bank, result.State.GetProperty(1).OwnerId);
+        Assert.Contains(1, result.State.GetPlayer(AccountId.Bank).OwnedPositions);
     }
 
     [Fact]
     public void TryApply_TransferProperty_WhenNegativePrice_Throws()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
+        var aliceId = AccountId.New();
 
         var state = GameLedger.CreateInitialWithBank(board, [(aliceId, "Alice", "Hat")]);
-        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(PlayerId.Bank, aliceId, 500)).State;
+        state = GameLedger.TryApply(state, new LedgerCommand.TransferCash(AccountId.Bank, aliceId, 500)).State;
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, PlayerId.Bank, aliceId, -100)));
+            GameLedger.TryApply(state, new LedgerCommand.TransferProperty(1, AccountId.Bank, aliceId, -100)));
     }
 }

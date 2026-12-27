@@ -28,7 +28,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }
 
         var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
-        if (acceptTrade is not null && acceptTrade.FromPlayerId is PlayerId fromId)
+        if (acceptTrade is not null && acceptTrade.FromPlayerId is AccountId fromId)
         {
             var fromName = view.GetPlayer(fromId).Name;
             var offeredItems = new List<string>();
@@ -57,7 +57,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     }
 
     private GameAction ChooseManagementAction(
-        PlayerSnapshot me,
+        AccountSnapshot me,
         GameView view,
         IReadOnlyList<GameAction> validActions,
         GameAction.EndTurnManagement endMgmt)
@@ -89,7 +89,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                      tradeTargets.Any(t => t.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0)));
 
                 var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
-        if (acceptTrade is not null && acceptTrade.FromPlayerId is PlayerId fromId)
+        if (acceptTrade is not null && acceptTrade.FromPlayerId is AccountId fromId)
         {
             var fromName = view.GetPlayer(fromId).Name;
             var offeredItems = new List<string>();
@@ -161,13 +161,13 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     }
 
     private static GameAction.ProposeTrade? BuildTradeProposal(
-        PlayerSnapshot me,
-        List<PlayerSnapshot> targets,
+        AccountSnapshot me,
+        List<AccountSnapshot> targets,
         GameView view)
     {
         Console.WriteLine("\n--- Propose Trade (Esc to cancel) ---");
         Console.WriteLine("  [0] Cancel");
-        var byNumber = new Dictionary<int, PlayerSnapshot>();
+        var byNumber = new Dictionary<int, AccountSnapshot>();
         var allPlayers = view.Players.ToList();
         foreach (var t in targets)
         {
@@ -177,7 +177,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }
 
         var allowedKeys = string.Join(", ", byNumber.Keys.OrderBy(k => k));
-        PlayerSnapshot? target = null;
+        AccountSnapshot? target = null;
         while (target is null)
         {
             Console.Write($"Choose (0/Esc to cancel, or {allowedKeys}): ");

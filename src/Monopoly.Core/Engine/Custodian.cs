@@ -34,22 +34,22 @@ internal sealed class Custodian
         return result;
     }
 
-    public void AdvanceTurn(int turnNumber, PlayerId currentPlayerId) =>
+    public void AdvanceTurn(int turnNumber, AccountId currentPlayerId) =>
         _state = _state with { TurnNumber = turnNumber, CurrentPlayerId = currentPlayerId };
 
-    public void MovePlayer(PlayerId playerId, int newPosition) =>
+    public void MovePlayer(AccountId playerId, int newPosition) =>
         UpdatePlayer(playerId, p => p with { Position = newPosition });
 
-    public void SendToJail(PlayerId playerId) =>
+    public void SendToJail(AccountId playerId) =>
         UpdatePlayer(playerId, p => p with { Position = Board.JailPosition, InJail = true, JailTurns = 0 });
 
-    public void ReleaseFromJail(PlayerId playerId) =>
+    public void ReleaseFromJail(AccountId playerId) =>
         UpdatePlayer(playerId, p => p with { InJail = false, JailTurns = 0 });
 
-    public void IncrementJailTurn(PlayerId playerId) =>
+    public void IncrementJailTurn(AccountId playerId) =>
         UpdatePlayer(playerId, p => p with { JailTurns = p.JailTurns + 1 });
 
-    private void UpdatePlayer(PlayerId playerId, Func<PlayerSnapshot, PlayerSnapshot> update) =>
+    private void UpdatePlayer(AccountId playerId, Func<AccountSnapshot, AccountSnapshot> update) =>
         _state = _state with
         {
             Players = _state.Players.Select(p => p.Id == playerId ? update(p) : p).ToArray()

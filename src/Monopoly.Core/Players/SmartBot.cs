@@ -52,7 +52,7 @@ public sealed class SmartBot(
     string? description = null,
     IReadOnlyList<string>? victoryCatchPhrases = null) : IPlayerPersona
 {
-    private readonly Dictionary<(PlayerId TargetId, int Position), int> _tradeAttempts = [];
+    private readonly Dictionary<(AccountId TargetId, int Position), int> _tradeAttempts = [];
     private int _lastTurnNumber;
     private const int MaxTradeAttempts = 3;
 
@@ -98,7 +98,7 @@ public sealed class SmartBot(
             var givenValue = (double)acceptTrade.RequestedCash;
             if (acceptTrade.RequestedPositions is { Count: > 0 })
             {
-                var proposer = acceptTrade.FromPlayerId is PlayerId fid
+                var proposer = acceptTrade.FromPlayerId is AccountId fid
                     ? view.Players.FirstOrDefault(p => p.Id == fid)
                     : null;
 
@@ -246,7 +246,7 @@ public sealed class SmartBot(
         return Task.FromResult(validActions.First());
     }
 
-    public static double EstimateLongTermValue(GameView view, PlayerSnapshot player, Tile tile, int lookaheadTurns = 20)
+    public static double EstimateLongTermValue(GameView view, AccountSnapshot player, Tile tile, int lookaheadTurns = 20)
     {
         if (tile.Rent is null || tile.Rent.Length == 0)
         {
@@ -273,7 +273,7 @@ public sealed class SmartBot(
         return tile.Price + (expectedLandings * tile.Rent[0]);
     }
 
-    private double EvaluateStrategicFactor(GameView view, PlayerSnapshot me, Tile tile)
+    private double EvaluateStrategicFactor(GameView view, AccountSnapshot me, Tile tile)
     {
         if (tile.ColorGroup == ColorGroup.None)
         {
@@ -304,7 +304,7 @@ public sealed class SmartBot(
         return factor;
     }
 
-    private GameAction.ProposeTrade? TryBuildMonopolyTrade(GameView view, PlayerSnapshot me)
+    private GameAction.ProposeTrade? TryBuildMonopolyTrade(GameView view, AccountSnapshot me)
     {
         var colorGroups = view.Tiles
             .Where(t => t.ColorGroup != ColorGroup.None)
@@ -319,7 +319,7 @@ public sealed class SmartBot(
 
             var targetTile = missing[0];
             var targetProp = view.GetProperty(targetTile.Position);
-            if (targetProp.OwnerId is not PlayerId ownerId || ownerId == me.Id || targetProp.Houses > 0)
+            if (targetProp.OwnerId is not AccountId ownerId || ownerId == me.Id || targetProp.Houses > 0)
                 continue;
 
             var key = (ownerId, targetTile.Position);
@@ -385,7 +385,7 @@ public sealed class SmartBot(
         return null;
     }
 
-    private static bool IsSurvivalLifeline(GameView view, PlayerSnapshot me, PlayerSnapshot proposer, int netCashOffered)
+    private static bool IsSurvivalLifeline(GameView view, AccountSnapshot me, AccountSnapshot proposer, int netCashOffered)
     {
         if (netCashOffered <= 0)
             return false;

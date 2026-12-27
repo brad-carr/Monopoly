@@ -17,8 +17,8 @@ public sealed class GameEngine
     private readonly IGameRenderer _renderer;
     private readonly IGameLogWriter? _logWriter;
     private readonly GameRules _rules;
-    private readonly Dictionary<PlayerId, IPlayerPersona> _personas = [];
-    private readonly List<PlayerId> _turnOrder = [];
+    private readonly Dictionary<AccountId, IPlayerPersona> _personas = [];
+    private readonly List<AccountId> _turnOrder = [];
     private readonly Custodian _custodian;
 
     public GameEngine(
@@ -39,15 +39,15 @@ public sealed class GameEngine
         _rules = rules ?? new GameRules();
         _logWriter = logWriter;
 
-        var initialPlayers = new List<PlayerSnapshot>();
+        var initialPlayers = new List<AccountSnapshot>();
         foreach (var persona in personas)
         {
-            var id = PlayerId.New();
+            var id = AccountId.New();
             _turnOrder.Add(id);
             _personas[id] = persona;
-            initialPlayers.Add(new PlayerSnapshot(id, persona.Name, persona.Token, 1500, 0, false, 0, 0, false, [], []));
+            initialPlayers.Add(new AccountSnapshot(id, persona.Name, persona.Token, 1500, 0, false, 0, 0, false, [], []));
         }
-        initialPlayers.Add(new PlayerSnapshot(PlayerId.FreeParking, "Free Parking", "Pot", 0, -1, false, 0, 0, false, [], [], AccountType.FreeParking));
+        initialPlayers.Add(new AccountSnapshot(AccountId.FreeParking, "Free Parking", "Pot", 0, -1, false, 0, 0, false, [], [], AccountType.FreeParking));
 
         if (_turnOrder.Count < 2)
         {
@@ -72,13 +72,13 @@ public sealed class GameEngine
 
     public GameView CreateView() => _custodian.Current;
 
-    private GameView CreateView(PlayerId actorId) => _custodian.Current with { CurrentPlayerId = actorId };
+    private GameView CreateView(AccountId actorId) => _custodian.Current with { CurrentPlayerId = actorId };
 
-    private PlayerSnapshot Player(PlayerId id) => _custodian.Current.GetPlayer(id);
+    private AccountSnapshot Player(AccountId id) => _custodian.Current.GetPlayer(id);
 
     private PropertySnapshot Property(int pos) => _custodian.Current.GetProperty(pos);
 
-    public async Task<PlayerId> RunAsync(int maxTurns = 500, CancellationToken ct = default)
+    public async Task<AccountId> RunAsync(int maxTurns = 500, CancellationToken ct = default)
     {
         await _renderer.OnEventAsync(new GameEvent.GameStarted(_custodian.Current.Players.Where(p => p.Type == AccountType.Player).ToArray()), CreateView(), ct);
 
@@ -107,7 +107,7 @@ public sealed class GameEngine
         return winner.Id;
     }
 
-    private async Task PlayTurnAsync(PlayerId playerId, CancellationToken ct)
+    private async Task PlayTurnAsync(AccountId playerId, CancellationToken ct)
     {
         await _renderer.OnEventAsync(new GameEvent.TurnStarted(_custodian.Current.TurnNumber, playerId), CreateView(), ct);
 
@@ -148,7 +148,7 @@ public sealed class GameEngine
         }
     }
 
-    private async Task<bool> HandleJailTurnAsync(PlayerId playerId, CancellationToken ct)
+    private async Task<bool> HandleJailTurnAsync(AccountId playerId, CancellationToken ct)
     {
         var player = Player(playerId);
         var actions = new List<GameAction> { new GameAction.RollForJailDouble() };
@@ -166,7 +166,7 @@ public sealed class GameEngine
         {
             case GameAction.UseGetOutOfJailFreeCard when Player(playerId).Cards.Any(c => c.Effect == CardEffect.GetOutOfJailFree):
                 var jailCard = Player(playerId).Cards.First(c => c.Effect == CardEffect.GetOutOfJailFree);
-                TryApplyAndLog(new LedgerCommand.TransferCard(playerId, PlayerId.Bank, jailCard));
+                TryApplyAndLog(new LedgerCommand.TransferCard(playerId, AccountId.Bank, jailCard));
                 (jailCard.Deck == DeckType.Chance ? _chanceDeck : _communityChestDeck).ReturnToBottom(jailCard);
                 _custodian.ReleaseFromJail(playerId);
                 await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(playerId, "Used Get Out of Jail Free card"), CreateView(), ct);
@@ -204,7 +204,7 @@ public sealed class GameEngine
         }
     }
 
-    private async Task MovePlayerAsync(PlayerId playerId, int steps, int lastDiceTotal, CancellationToken ct)
+    private async Task MovePlayerAsync(AccountId playerId, int steps, int lastDiceTotal, CancellationToken ct)
     {
         var from = Player(playerId).Position;
         var raw = from + steps;
@@ -214,14 +214,14 @@ public sealed class GameEngine
 
         if (passedGo)
         {
-            TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.Bank, playerId, GoSalary, "Passed Go"));
+            TryApplyAndLog(new LedgerCommand.TransferCash(AccountId.Bank, playerId, GoSalary, "Passed Go"));
         }
 
         await _renderer.OnEventAsync(new GameEvent.PlayerMoved(playerId, from, to, passedGo), CreateView(), ct);
         await ResolveLandingAsync(playerId, _board.GetTile(to), lastDiceTotal, ct);
     }
 
-    private async Task MovePlayerToAsync(PlayerId playerId, int targetPosition, bool collectGo, int lastDiceTotal, CancellationToken ct)
+    private async Task MovePlayerToAsync(AccountId playerId, int targetPosition, bool collectGo, int lastDiceTotal, CancellationToken ct)
     {
         var from = Player(playerId).Position;
         var passedGo = collectGo && targetPosition < from;
@@ -229,7 +229,7 @@ public sealed class GameEngine
 
         if (passedGo || (collectGo && targetPosition == Board.GoPosition && from != Board.GoPosition))
         {
-            TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.Bank, playerId, GoSalary, "Passed Go"));
+            TryApplyAndLog(new LedgerCommand.TransferCash(AccountId.Bank, playerId, GoSalary, "Passed Go"));
             passedGo = true;
         }
 
@@ -237,7 +237,7 @@ public sealed class GameEngine
         await ResolveLandingAsync(playerId, _board.GetTile(targetPosition), lastDiceTotal, ct);
     }
 
-    private async Task ResolveLandingAsync(PlayerId playerId, Tile tile, int lastDiceTotal, CancellationToken ct)
+    private async Task ResolveLandingAsync(AccountId playerId, Tile tile, int lastDiceTotal, CancellationToken ct)
     {
         switch (tile.Type)
         {
@@ -260,14 +260,14 @@ public sealed class GameEngine
                     taxAmount = taxChoice is GameAction.PayIncomeTaxPercent p ? p.Amount : tile.TaxAmount;
                 }
                 await _renderer.OnEventAsync(new GameEvent.TaxPaid(playerId, tile.Position, tile.Name, taxAmount), CreateView(), ct);
-                await ChargePlayerAsync(playerId, taxAmount, _rules.FreeParkingPot ? PlayerId.FreeParking : null, ct);
+                await ChargePlayerAsync(playerId, taxAmount, _rules.FreeParkingPot ? AccountId.FreeParking : null, ct);
                 break;
 
             case TileType.FreeParking:
-                if (_rules.FreeParkingPot && Player(PlayerId.FreeParking).Cash > 0)
+                if (_rules.FreeParkingPot && Player(AccountId.FreeParking).Cash > 0)
                 {
-                    var pot = Player(PlayerId.FreeParking).Cash;
-                    TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.FreeParking, playerId, pot, "Free Parking pot"));
+                    var pot = Player(AccountId.FreeParking).Cash;
+                    TryApplyAndLog(new LedgerCommand.TransferCash(AccountId.FreeParking, playerId, pot, "Free Parking pot"));
                     await _renderer.OnEventAsync(new GameEvent.FreeParkingCollected(playerId, pot), CreateView(), ct);
                 }
                 break;
@@ -286,7 +286,7 @@ public sealed class GameEngine
         }
     }
 
-    private async Task ResolveOwnableTileAsync(PlayerId playerId, Tile tile, int lastDiceTotal, CancellationToken ct)
+    private async Task ResolveOwnableTileAsync(AccountId playerId, Tile tile, int lastDiceTotal, CancellationToken ct)
     {
         var property = Property(tile.Position);
         if (property.OwnerId is null)
@@ -300,7 +300,7 @@ public sealed class GameEngine
             var choice = await _personas[playerId].ChooseActionAsync(CreateView(), actions, ct);
             if (choice is GameAction.BuyProperty && Player(playerId).Cash >= tile.Price)
             {
-                TryApplyAndLog(new LedgerCommand.TransferProperty(tile.Position, PlayerId.Bank, playerId, tile.Price));
+                TryApplyAndLog(new LedgerCommand.TransferProperty(tile.Position, AccountId.Bank, playerId, tile.Price));
                 await _renderer.OnEventAsync(new GameEvent.PropertyPurchased(playerId, tile.Position, tile.Name, tile.Price), CreateView(), ct);
             }
             else
@@ -325,7 +325,7 @@ public sealed class GameEngine
         await ChargePlayerAsync(playerId, rent, owner.Id, ct);
     }
 
-    private int CalculateRent(Tile tile, PropertySnapshot property, PlayerSnapshot owner, int lastDiceTotal) =>
+    private int CalculateRent(Tile tile, PropertySnapshot property, AccountSnapshot owner, int lastDiceTotal) =>
         tile.Type switch
         {
             TileType.Station => tile.Rent![Math.Clamp(CountOwnedOfType(owner, TileType.Station) - 1, 0, 3)],
@@ -335,14 +335,14 @@ public sealed class GameEngine
             _ => 0
         };
 
-    private int CountOwnedOfType(PlayerSnapshot owner, TileType type) =>
+    private int CountOwnedOfType(AccountSnapshot owner, TileType type) =>
         owner.OwnedPositions.Count(pos => _board.GetTile(pos).Type == type);
 
-    private bool HasColorMonopoly(PlayerSnapshot owner, ColorGroup group) =>
+    private bool HasColorMonopoly(AccountSnapshot owner, ColorGroup group) =>
         group != ColorGroup.None &&
         _board.GetColorGroup(group).All(t => Property(t.Position).OwnerId == owner.Id);
 
-    private async Task DrawAndApplyCardAsync(PlayerId playerId, Deck deck, int lastDiceTotal, CancellationToken ct)
+    private async Task DrawAndApplyCardAsync(AccountId playerId, Deck deck, int lastDiceTotal, CancellationToken ct)
     {
         var card = deck.Draw();
         await _renderer.OnEventAsync(new GameEvent.CardDrawn(playerId, deck.Type, card.Text), CreateView(), ct);
@@ -362,11 +362,11 @@ public sealed class GameEngine
                 break;
 
             case CardEffect.GetOutOfJailFree:
-                TryApplyAndLog(new LedgerCommand.TransferCard(PlayerId.Bank, playerId, card));
+                TryApplyAndLog(new LedgerCommand.TransferCard(AccountId.Bank, playerId, card));
                 break;
 
             case CardEffect.Receive:
-                TryApplyAndLog(new LedgerCommand.TransferCash(PlayerId.Bank, playerId, card.Amount, card.Text));
+                TryApplyAndLog(new LedgerCommand.TransferCash(AccountId.Bank, playerId, card.Amount, card.Text));
                 break;
 
             case CardEffect.Pay:
@@ -401,7 +401,7 @@ public sealed class GameEngine
         }
     }
 
-    private async Task SendToJailAsync(PlayerId playerId, CancellationToken ct)
+    private async Task SendToJailAsync(AccountId playerId, CancellationToken ct)
     {
         _custodian.SendToJail(playerId);
         await _renderer.OnEventAsync(new GameEvent.SentToJail(playerId), CreateView(), ct);
@@ -409,7 +409,7 @@ public sealed class GameEngine
 
     private static int UnmortgageCost(Tile tile) => (int)Math.Ceiling(tile.MortgageValue * 1.1);
 
-    private bool CanBuildHouse(PlayerId playerId, int position)
+    private bool CanBuildHouse(AccountId playerId, int position)
     {
         var tile = _board.GetTile(position);
         if (tile.Type != TileType.Property || tile.ColorGroup == ColorGroup.None)
@@ -437,7 +437,7 @@ public sealed class GameEngine
         return prop.Houses == 4 ? _custodian.Current.AvailableHotels > 0 : _custodian.Current.AvailableHouses > 0;
     }
 
-    private bool CanSellHouse(PlayerId playerId, int position)
+    private bool CanSellHouse(AccountId playerId, int position)
     {
         var tile = _board.GetTile(position);
         if (tile.Type != TileType.Property || tile.ColorGroup == ColorGroup.None)
@@ -454,7 +454,7 @@ public sealed class GameEngine
         return prop.Houses == maxHouses;
     }
 
-    private bool CanMortgage(PlayerId playerId, int position)
+    private bool CanMortgage(AccountId playerId, int position)
     {
         var tile = _board.GetTile(position);
         var prop = Property(position);
@@ -470,14 +470,14 @@ public sealed class GameEngine
         return true;
     }
 
-    private bool CanUnmortgage(PlayerId playerId, int position)
+    private bool CanUnmortgage(AccountId playerId, int position)
     {
         var tile = _board.GetTile(position);
         var prop = Property(position);
         return prop.OwnerId == playerId && prop.IsMortgaged && Player(playerId).Cash >= UnmortgageCost(tile);
     }
 
-    private async Task ManagePropertiesAsync(PlayerId playerId, CancellationToken ct)
+    private async Task ManagePropertiesAsync(AccountId playerId, CancellationToken ct)
     {
         while (!Player(playerId).IsBankrupt)
         {
@@ -517,7 +517,7 @@ public sealed class GameEngine
         await _renderer.OnEventAsync(new GameEvent.AuctionStarted(tile.Position, tile.Name), CreateView(), ct);
 
         var currentBid = 0;
-        PlayerId? highestBidderId = null;
+        AccountId? highestBidderId = null;
         var stillIn = activeBidders.ToList();
         var idx = 0;
 
@@ -550,9 +550,9 @@ public sealed class GameEngine
             }
         }
 
-        if (highestBidderId is PlayerId winnerId)
+        if (highestBidderId is AccountId winnerId)
         {
-            TryApplyAndLog(new LedgerCommand.TransferProperty(tile.Position, PlayerId.Bank, winnerId, currentBid));
+            TryApplyAndLog(new LedgerCommand.TransferProperty(tile.Position, AccountId.Bank, winnerId, currentBid));
             await _renderer.OnEventAsync(new GameEvent.AuctionWon(winnerId, tile.Position, tile.Name, currentBid), CreateView(), ct);
         }
         else
@@ -562,7 +562,7 @@ public sealed class GameEngine
     }
 
     public async Task<bool> ProposeTradeAsync(
-        PlayerId fromPlayerId,
+        AccountId fromPlayerId,
         GameAction.ProposeTrade trade,
         CancellationToken ct = default)
     {
@@ -630,11 +630,11 @@ public sealed class GameEngine
         return true;
     }
 
-    private bool CanProposeAnyTrade(PlayerId playerId) =>
+    private bool CanProposeAnyTrade(AccountId playerId) =>
         _custodian.Current.Players.Any(p => p.Id != playerId && !p.IsBankrupt &&
             (p.OwnedPositions.Any(pos => Property(pos).Houses == 0) || Player(playerId).OwnedPositions.Any(pos => Property(pos).Houses == 0)));
 
-    private async Task ApplyManagementActionAsync(PlayerId playerId, GameAction action, CancellationToken ct)
+    private async Task ApplyManagementActionAsync(AccountId playerId, GameAction action, CancellationToken ct)
     {
         switch (action)
         {
@@ -690,7 +690,7 @@ public sealed class GameEngine
         return result;
     }
 
-    private async Task<int> ChargePlayerAsync(PlayerId playerId, int amount, PlayerId? creditorId, CancellationToken ct)
+    private async Task<int> ChargePlayerAsync(AccountId playerId, int amount, AccountId? creditorId, CancellationToken ct)
     {
         // Mediator loop: attempt TransferCash on the ledger; if Shortfall > 0, let the player raise funds
         while (true)

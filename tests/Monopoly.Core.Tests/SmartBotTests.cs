@@ -56,10 +56,10 @@ public class SmartBotTests
     public async Task SmartBot_EvaluatesTradeAccordingToFairnessRatio()
     {
         var board = UkEditionLoader.LoadBoard();
-        var smartId = PlayerId.New();
-        var oppId = PlayerId.New();
-        var p1 = new PlayerSnapshot(smartId, "Smart", "Hat", 1000, 0, false, 0, 0, false, [1]);
-        var p2 = new PlayerSnapshot(oppId, "Opp", "Car", 1000, 0, false, 0, 0, false, []);
+        var smartId = AccountId.New();
+        var oppId = AccountId.New();
+        var p1 = new AccountSnapshot(smartId, "Smart", "Hat", 1000, 0, false, 0, 0, false, [1]);
+        var p2 = new AccountSnapshot(oppId, "Opp", "Car", 1000, 0, false, 0, 0, false, []);
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .Select(t => new PropertySnapshot(t.Position, t.Position == 1 ? smartId : null, 0, false))
@@ -84,12 +84,12 @@ public class SmartBotTests
     public async Task SmartBot_RefusesToHandMonopolyToAheadOpponent_EvenForHugeCash()
     {
         var board = UkEditionLoader.LoadBoard();
-        var smartId = PlayerId.New();
-        var leaderId = PlayerId.New();
+        var smartId = AccountId.New();
+        var leaderId = AccountId.New();
 
         // Dark Blue: Park Lane (37) owned by leader, Mayfair (39) owned by SmartBot
-        var smartSnap = new PlayerSnapshot(smartId, "Smart", "Hat", 500, 0, false, 0, 0, false, [39]);
-        var leaderSnap = new PlayerSnapshot(leaderId, "Leader", "Car", 20000, 0, false, 0, 0, false, [37]);
+        var smartSnap = new AccountSnapshot(smartId, "Smart", "Hat", 500, 0, false, 0, 0, false, [39]);
+        var leaderSnap = new AccountSnapshot(leaderId, "Leader", "Car", 20000, 0, false, 0, 0, false, [37]);
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .Select(t => new PropertySnapshot(
@@ -114,12 +114,12 @@ public class SmartBotTests
     public async Task SmartBot_ProposesMonopolyTradeOnce_AndDoesNotRepeat()
     {
         var board = UkEditionLoader.LoadBoard();
-        var smartId = PlayerId.New();
-        var opponentId = PlayerId.New();
+        var smartId = AccountId.New();
+        var opponentId = AccountId.New();
 
         // Brown group is pos 1 (Old Kent Rd, owned by Smart) and pos 3 (Whitechapel Rd, owned by Opponent)
-        var smartSnap = new PlayerSnapshot(smartId, "Smart", "Hat", 1000, 0, false, 0, 0, false, [1]);
-        var oppSnap = new PlayerSnapshot(opponentId, "Opp", "Car", 1000, 0, false, 0, 0, false, [3]);
+        var smartSnap = new AccountSnapshot(smartId, "Smart", "Hat", 1000, 0, false, 0, 0, false, [1]);
+        var oppSnap = new AccountSnapshot(opponentId, "Opp", "Car", 1000, 0, false, 0, 0, false, [3]);
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .Select(t => new PropertySnapshot(
@@ -154,12 +154,12 @@ public class SmartBotTests
     public async Task AcceptsMassiveSurvivalLifeline_EvenIfItGrantsOpponentMonopoly()
     {
         var board = UkEditionLoader.LoadBoard();
-        var bradId = PlayerId.New();
-        var dianaId = PlayerId.New();
+        var bradId = AccountId.New();
+        var dianaId = AccountId.New();
 
         // Brad holds hotels on Red (21, 23, 24) plus Bow St (16) and Vine St (19), and offers £6000 + Euston Rd (8) for Marlborough St (18)
-        var brad = new PlayerSnapshot(bradId, "Brad", "Battleship", 7000, 0, false, 0, 0, false, [8, 16, 19, 21, 23, 24]);
-        var diana = new PlayerSnapshot(dianaId, "Diana", "Boot", 150, 10, false, 0, 0, false, [18]);
+        var brad = new AccountSnapshot(bradId, "Brad", "Battleship", 7000, 0, false, 0, 0, false, [8, 16, 19, 21, 23, 24]);
+        var diana = new AccountSnapshot(dianaId, "Diana", "Boot", 150, 10, false, 0, 0, false, [18]);
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .Select(t => new PropertySnapshot(
@@ -183,10 +183,10 @@ public class SmartBotTests
     public async Task TradeAttempts_ResetOnNewGameTurn1()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
-        var alice = new PlayerSnapshot(aliceId, "Alice", "Hat", 1000, 0, false, 0, 0, false, [1]);
-        var bob = new PlayerSnapshot(bobId, "Bob", "Car", 1000, 0, false, 0, 0, false, [3]);
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
+        var alice = new AccountSnapshot(aliceId, "Alice", "Hat", 1000, 0, false, 0, 0, false, [1]);
+        var bob = new AccountSnapshot(bobId, "Bob", "Car", 1000, 0, false, 0, 0, false, [3]);
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .Select(t => new PropertySnapshot(t.Position, t.Position == 1 ? aliceId : t.Position == 3 ? bobId : null, 0, false))
@@ -211,8 +211,8 @@ public class SmartBotTests
     public async Task TryBuildMonopolyTrade_DoesNotOfferSweetenerFromColorGroupWithBuildings()
     {
         var board = UkEditionLoader.LoadBoard();
-        var aliceId = PlayerId.New();
-        var bobId = PlayerId.New();
+        var aliceId = AccountId.New();
+        var bobId = AccountId.New();
 
         // Alice owns Brown (1, 3) with 1 house on Whitechapel (3) and 0 on Old Kent (1),
         // plus Strand (21) and Fleet St (23) wanting Trafalgar Sq (24) from Bob.
@@ -225,8 +225,8 @@ public class SmartBotTests
         // So give Alice 6, 8, 9 (house on 8), and give Bob 24 (target) + wait: if Alice owns 6,8,9 Bob owns 0 of LB.
         // Easiest: give Alice 6 (0 houses), 8 (1 house); Bob owns 9 (Light Blue) and 24 (Red).
         // Then EvaluateStrategicFactor(bob, tile 6) > 1.0, and tile 6 has Houses == 0 while sibling 8 has Houses == 1!
-        var alice = new PlayerSnapshot(aliceId, "Alice", "Hat", 1000, 0, false, 0, 0, false, [6, 8, 21, 23]);
-        var bob = new PlayerSnapshot(bobId, "Bob", "Car", 1000, 0, false, 0, 0, false, [9, 24]);
+        var alice = new AccountSnapshot(aliceId, "Alice", "Hat", 1000, 0, false, 0, 0, false, [6, 8, 21, 23]);
+        var bob = new AccountSnapshot(bobId, "Bob", "Car", 1000, 0, false, 0, 0, false, [9, 24]);
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
             .Select(t => t.Position switch
