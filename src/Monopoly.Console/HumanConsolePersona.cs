@@ -6,6 +6,7 @@ namespace Monopoly.ConsoleApp;
 public sealed class HumanConsolePersona(string name, string token) : IPlayerPersona
 {
     private string? _activeSubmenu;
+    private int _lastSubmenuLines;
     private readonly Queue<GameAction> _pendingActions = [];
     private GameAction.ProposeTrade? _lastTrade;
     private string? _lastIncomingKey;
@@ -227,17 +228,23 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 _activeSubmenu = selectedGroup.Label;
             }
 
+            if (_lastSubmenuLines > 0 && !Console.IsInputRedirected)
+            {
+                Console.Write($"\x1b[{_lastSubmenuLines}A\r\x1b[J");
+            }
             Console.WriteLine($"\n--- {selectedGroup.Label} (£{me.Cash}) ---");
             Console.WriteLine("  [0] Back");
             for (var i = 0; i < selectedGroup.Actions.Count; i++)
             {
                 Console.WriteLine($"  [{i + 1}] {Describe(selectedGroup.Actions[i], view)}");
             }
+            _lastSubmenuLines = selectedGroup.Actions.Count + 4;
 
             var subChoice = ReadChoice(0, selectedGroup.Actions.Count);
             if (subChoice == 0)
             {
                 _activeSubmenu = null;
+                _lastSubmenuLines = 0;
                 continue;
             }
 
