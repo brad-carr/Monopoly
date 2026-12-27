@@ -220,7 +220,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             return Task.FromResult(validActions[auctionChoice - 1]);
         }
 
-        Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
+        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn"])}  {Name} ({Token}) — £{me.Cash}");
         for (var i = 0; i < validActions.Count; i++)
         {
             Console.WriteLine($"  [{i + 1}] {Describe(validActions[i], view)}");
@@ -362,7 +362,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _lastIncomingLines = 0;
         }
 
-        Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
+        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn"])}  {Name} ({Token}) — £{me.Cash}");
                 Console.WriteLine("  [1] Continue / Roll dice");
                 var nextIdx = 2;
                 for (var i = 0; i < groups.Count; i++)

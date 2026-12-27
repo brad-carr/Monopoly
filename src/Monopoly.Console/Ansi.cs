@@ -27,4 +27,10 @@ internal static class Ansi
 
     /// <summary>Moves the cursor up <paramref name="lines"/> rows, returns to column 0, and clears to end of screen.</summary>
     public static string ClearLinesUp(int lines) => $"\x1b[{lines}A\r\x1b[J";
+
+    /// <summary>Sets a 256-color foreground.</summary>
+    public static string Fg256(int color) => $"\x1b[38;5;{color}m";
+
+    /// <summary>Sets a 256-color background.</summary>
+    public static string Bg256(int color) => $"\x1b[48;5;{color}m";
 }

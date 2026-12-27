@@ -33,7 +33,40 @@ internal sealed class ConsoleWorkflow
     private readonly LinkedList<WorkflowNode> _steps = new();
 
     public static string FormatBreadcrumbs(IReadOnlyList<string> trail)
-        => string.Join(" > ", trail.Select((label, i) => i < trail.Count - 1 ? $"[{label}]" : label));
+    {
+        if (trail.Count == 0)
+            return string.Empty;
+
+        const char arrow = '\uE0B0';
+        const int activeBg = 31; // teal/blue for current step
+        int[] inactiveBgs = [238, 240];
+
+        var sb = new System.Text.StringBuilder();
+        var prevBg = 0;
+
+        for (var i = 0; i < trail.Count; i++)
+        {
+            var isLast = i == trail.Count - 1;
+            var bg = isLast ? activeBg : inactiveBgs[i % inactiveBgs.Length];
+            var fg = isLast ? 231 : 252; // bright white on active, light grey on completed
+
+            if (i == 0)
+            {
+                // Inverted left edge so the first segment opens like a dart
+                sb.Append(Ansi.Fg256(16)).Append(Ansi.Bg256(bg)).Append(arrow);
+            }
+            else
+            {
+                sb.Append(Ansi.Fg256(prevBg)).Append(Ansi.Bg256(bg)).Append(arrow);
+            }
+
+            sb.Append(Ansi.Fg256(fg)).Append(Ansi.Bg256(bg)).Append(' ').Append(trail[i]).Append(' ');
+            prevBg = bg;
+        }
+
+        sb.Append(Ansi.Reset).Append(Ansi.Fg256(prevBg)).Append(arrow).Append(Ansi.Reset);
+        return sb.ToString();
+    }
 
     public void AddStep(string name, Func<(StepOutcome Outcome, int LinesRendered)> step, Action<int>? clear = null)
     {
