@@ -371,6 +371,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
                 selectedGroup = groups[choice - 2];
                 _activeSubmenu = selectedGroup.Label;
+                if (!Console.IsInputRedirected)
+                    Console.Write(Ansi.ClearLinesUp(2 + 1 + groups.Count + (canTrade ? 1 : 0) + 1));
             }
 
             if (_lastSubmenuLines > 0 && !Console.IsInputRedirected)
