@@ -270,7 +270,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 case 1:
                 {
                     var myTradeable = me.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
-                    var picked = PickProperties("Your property to offer", myTradeable, view);
+                    var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
                     if (picked is null)
                     {
                         step = 0;
@@ -284,7 +284,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 case 2:
                 {
                     var theirTradeable = target!.OwnedPositions.Where(pos => view.GetProperty(pos).Houses == 0).OrderBy(p => p).ToList();
-                    var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view);
+                    var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps);
                     if (picked is null)
                     {
                         step = 1;
@@ -379,7 +379,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         return items.Count > 0 ? string.Join(", ", items) : "nothing";
     }
 
-    private static List<int>? PickProperties(string prompt, List<int> positions, GameView view)
+    private static List<int>? PickProperties(string prompt, List<int> positions, GameView view, List<int>? preselected = null)
     {
         var chosen = new List<int>();
         if (positions.Count == 0)
@@ -418,7 +418,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }
 
         var cursor = 0;
-        var selected = new bool[positions.Count];
+        var selected = positions.Select(p => preselected?.Contains(p) == true).ToArray();
         Console.WriteLine($"\n{prompt} (↑/↓ move, Space toggle, Enter confirm, Esc cancel):");
         var firstRender = true;
 
@@ -456,13 +456,19 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     RenderList();
                     break;
                 case ConsoleKey.Enter:
+                    Console.Write($"\x1b[{positions.Count}A\r\x1b[J");
                     for (var i = 0; i < positions.Count; i++)
                     {
                         if (selected[i])
                             chosen.Add(positions[i]);
                     }
+                    var summary = chosen.Count > 0
+                        ? string.Join(", ", chosen.Select(p => view.Tiles[p].Name))
+                        : "none";
+                    Console.WriteLine($"  Selected: {summary}");
                     return chosen;
                 case ConsoleKey.Escape:
+                    Console.Write($"\x1b[{positions.Count + 1}A\r\x1b[J");
                     return null;
             }
         }
