@@ -29,11 +29,20 @@ if (args.Contains("--train-dealmaker", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
-Console.Write("Enter your name (default: You): ");
-var playerName = Console.ReadLine()?.Trim();
-if (string.IsNullOrEmpty(playerName))
+var configPath = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+    ".config", "monopoly", "config.toml");
+var config = GameConfig.FromToml(configPath);
+
+var playerName = config.PlayerName;
+if (string.IsNullOrWhiteSpace(playerName))
 {
-    playerName = "You";
+    Console.Write("Enter your name (default: You): ");
+    playerName = Console.ReadLine()?.Trim();
+    if (string.IsNullOrEmpty(playerName))
+    {
+        playerName = "You";
+    }
 }
 
 var humanInitial = char.ToUpperInvariant(playerName[0]);
@@ -130,11 +139,6 @@ var botFactories = new Func<string, string, IPlayerPersona>[]
 .OrderBy(_ => rng.Next())
 .Take(3)
 .ToArray();
-
-var configPath = Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-    ".config", "monopoly", "config.toml");
-var config = GameConfig.FromToml(configPath);
 
 var tokens = new[] { "Top Hat", "Car", "Boot" };
 var players = new List<IPlayerPersona>
