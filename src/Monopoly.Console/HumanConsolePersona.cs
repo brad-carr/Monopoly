@@ -44,7 +44,10 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         if (endMgmt is not null)
         {
             _pendingActions.Clear();
-            return Task.FromResult(ChooseManagementAction(me, view, validActions, endMgmt));
+            var chosen = ChooseManagementAction(me, view, validActions, endMgmt);
+            if (chosen is GameAction.EndTurnManagement)
+                _lastTrade = null;
+            return Task.FromResult(chosen);
         }
 
         // Survival / debt liquidation mode: allow multi-selecting all sells/mortgages up front
@@ -287,8 +290,11 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var requestedCash = 0;
         var refineOnly = false;
 
-        // Offer to refine the previous trade proposal (e.g. after a rejection)
-        if (_lastTrade is not null && targets.FirstOrDefault(t => t.Id == _lastTrade.TargetPlayerId) is AccountSnapshot prevTarget)
+        // Offer to refine the previous trade proposal only if it's still valid (e.g. after a rejection)
+        if (_lastTrade is not null
+            && targets.FirstOrDefault(t => t.Id == _lastTrade.TargetPlayerId) is AccountSnapshot prevTarget
+            && _lastTrade.RequestedPositions.All(p => prevTarget.OwnedPositions.Contains(p))
+            && _lastTrade.OfferedPositions.All(p => me.OwnedPositions.Contains(p)))
         {
             Console.WriteLine("\n--- Refine previous trade? ---");
             Console.WriteLine($"  To {prevTarget.Name}: offer {FormatItems(_lastTrade.OfferedCash, _lastTrade.OfferedPositions.ToList(), view)} for {FormatItems(_lastTrade.RequestedCash, _lastTrade.RequestedPositions.ToList(), view)}");
