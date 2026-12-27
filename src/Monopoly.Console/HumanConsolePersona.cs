@@ -6,6 +6,7 @@ namespace Monopoly.ConsoleApp;
 public sealed class HumanConsolePersona(string name, string token) : IPlayerPersona
 {
     private string? _activeSubmenu;
+    private readonly Queue<GameAction> _pendingActions = [];
 
     public string Name { get; } = name;
     public string Token { get; } = token;
@@ -17,14 +18,42 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     {
         if (validActions.Count == 1)
         {
+            _pendingActions.Clear();
             return Task.FromResult(validActions[0]);
+        }
+
+        // Drain queued survival-mode liquidation actions while still valid
+        while (_pendingActions.Count > 0)
+        {
+            var next = _pendingActions.Dequeue();
+            if (validActions.Contains(next))
+            {
+                return Task.FromResult(next);
+            }
         }
 
         var me = view.GetPlayer(view.CurrentPlayerId);
         var endMgmt = validActions.OfType<GameAction.EndTurnManagement>().FirstOrDefault();
         if (endMgmt is not null)
         {
+            _pendingActions.Clear();
             return Task.FromResult(ChooseManagementAction(me, view, validActions, endMgmt));
+        }
+
+        // Survival / debt liquidation mode: allow multi-selecting all sells/mortgages up front
+        var bankrupt = validActions.OfType<GameAction.DeclareBankruptcy>().FirstOrDefault();
+        var liquidateOptions = validActions
+            .Where(a => a is GameAction.SellHouse or GameAction.MortgageProperty)
+            .ToList();
+        if (bankrupt is not null && liquidateOptions.Count > 0 && !Console.IsInputRedirected)
+        {
+            var picked = PickLiquidationActions(me, liquidateOptions, view);
+            if (picked is { Count: > 0 })
+            {
+                foreach (var action in picked)
+                    _pendingActions.Enqueue(action);
+                return Task.FromResult(_pendingActions.Dequeue());
+            }
         }
 
         var acceptTrade = validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault();
@@ -165,6 +194,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         List<AccountSnapshot> targets,
         GameView view)
     {
+        targets = targets.Where(p => p.Type == AccountType.Player).ToList();
         Console.WriteLine("\n--- Propose Trade (Esc to cancel) ---");
         Console.WriteLine("  [0] Cancel");
         var byNumber = new Dictionary<int, AccountSnapshot>();
@@ -306,11 +336,13 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var cursor = 0;
         var selected = new bool[positions.Count];
         Console.WriteLine($"\n{prompt} (↑/↓ move, Space toggle, Enter confirm, Esc cancel):");
-        var listTop = Console.CursorTop;
+        var firstRender = true;
 
         void RenderList()
         {
-            Console.SetCursorPosition(0, listTop);
+            if (!firstRender)
+                Console.Write($"\x1b[{positions.Count}A\r");
+            firstRender = false;
             for (var i = 0; i < positions.Count; i++)
             {
                 var tile = view.Tiles[positions[i]];
@@ -344,6 +376,72 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     {
                         if (selected[i])
                             chosen.Add(positions[i]);
+                    }
+                    return chosen;
+                case ConsoleKey.Escape:
+                    return null;
+            }
+        }
+    }
+
+    private static List<GameAction>? PickLiquidationActions(
+        AccountSnapshot me,
+        List<GameAction> options,
+        GameView view)
+    {
+        var cursor = 0;
+        var selected = new bool[options.Count];
+        Console.WriteLine($"\n>>> Raise funds, {me.Name} (£{me.Cash}) — ↑/↓ move, Space toggle, Enter apply selected, Esc for single menu <<<");
+        var firstRender = true;
+
+        static int Proceeds(GameAction action, GameView v) => action switch
+        {
+            GameAction.SellHouse s => v.Tiles[s.Position].HouseCost / 2,
+            GameAction.MortgageProperty m => v.Tiles[m.Position].MortgageValue,
+            _ => 0
+        };
+
+        void Render()
+        {
+            if (!firstRender)
+                Console.Write($"\x1b[{options.Count + 1}A\r");
+            firstRender = false;
+            var total = 0;
+            for (var i = 0; i < options.Count; i++)
+            {
+                if (selected[i]) total += Proceeds(options[i], view);
+                var pointer = i == cursor ? ">" : " ";
+                var box = selected[i] ? "[x]" : "[ ]";
+                var line = $"  {pointer} {box} {Describe(options[i], view)}";
+                Console.WriteLine(line.PadRight(Math.Max(line.Length, 60)));
+            }
+            var footer = $"  Selected proceeds: +£{total} (new cash: £{me.Cash + total})";
+            Console.WriteLine(footer.PadRight(Math.Max(footer.Length, 60)));
+        }
+
+        Render();
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            switch (key.Key)
+            {
+                case ConsoleKey.UpArrow:
+                    cursor = (cursor - 1 + options.Count) % options.Count;
+                    Render();
+                    break;
+                case ConsoleKey.DownArrow:
+                    cursor = (cursor + 1) % options.Count;
+                    Render();
+                    break;
+                case ConsoleKey.Spacebar:
+                    selected[cursor] = !selected[cursor];
+                    Render();
+                    break;
+                case ConsoleKey.Enter:
+                    var chosen = new List<GameAction>();
+                    for (var i = 0; i < options.Count; i++)
+                    {
+                        if (selected[i]) chosen.Add(options[i]);
                     }
                     return chosen;
                 case ConsoleKey.Escape:
