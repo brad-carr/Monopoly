@@ -68,18 +68,29 @@ internal sealed class ConsoleWorkflow
         return sb.ToString();
     }
 
-    public static void RenderMenu(
+    public static void ClearFrom(int top)
+    {
+        if (!Console.IsInputRedirected)
+        {
+            Console.SetCursorPosition(0, top);
+            Console.Write(Ansi.ClearToEnd);
+        }
+    }
+
+    public static int RenderMenu(
         IReadOnlyList<string> breadcrumbs,
         IReadOnlyList<string> options,
         string? headerSuffix = null,
         string? subtitle = null)
     {
+        var top = Console.IsInputRedirected ? 0 : Console.CursorTop;
         Console.WriteLine($"\n{FormatBreadcrumbs(breadcrumbs)}{(headerSuffix is not null ? $"  {headerSuffix}" : "")}");
         if (subtitle is not null)
             Console.WriteLine($"  {subtitle}");
         Console.WriteLine();
         foreach (var option in options)
             Console.WriteLine($"  {option}");
+        return top;
     }
 
     public void AddStep(string name, Func<(StepOutcome Outcome, int LinesRendered)> step, Action<int>? clear = null)

@@ -6,7 +6,7 @@ namespace Monopoly.ConsoleApp;
 public sealed class HumanConsolePersona(string name, string token) : IPlayerPersona
 {
     private string? _activeSubmenu;
-    private int _lastSubmenuLines;
+    private int? _lastSubmenuTop;
     private readonly Queue<GameAction> _pendingActions = [];
     private GameAction.ProposeTrade? _currentProposal;
     private bool _proposalPendingOutcome;
@@ -18,7 +18,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private int _lastIncomingRequestedCash;
     private int _lastIncomingOfferedCash;
     private int _lastIncomingLines;
-    private int _lastAuctionLines;
+    private int? _lastMenuTop;
 
     internal static int IncomingTradeClearLines(int optionCount) => 4 + 2 + optionCount + 1 + 1;
 
@@ -186,7 +186,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 GameAction.DeclineProperty => $"[{i + 1}] Decline (send to auction)",
                 _ => $"[{i + 1}] {Describe(a, view)}"
             }).ToList();
-            ConsoleWorkflow.RenderMenu(["Turn", $"Buy {tile.Name} (£{tile.Price})"], options);
+            _lastMenuTop = ConsoleWorkflow.RenderMenu(["Turn", $"Buy {tile.Name} (£{tile.Price})"], options);
             var buyChoice = ReadChoice(1, validActions.Count);
             return Task.FromResult(validActions[buyChoice - 1]);
         }
@@ -199,20 +199,19 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var bestBidText = placeBid is { HighBid: > 0, HighBidderId: AccountId hbId }
                 ? $"£{placeBid.HighBid} ({view.GetPlayer(hbId).Name})"
                 : "none yet";
-            if (!Console.IsInputRedirected)
-                Console.Write(Ansi.ClearLinesUp(_lastAuctionLines > 0 ? _lastAuctionLines : 7));
+            if (_lastMenuTop is int prevTop)
+                ConsoleWorkflow.ClearFrom(prevTop);
             var options = validActions.Select((a, i) => a switch
             {
                 GameAction.PlaceBid b => $"[{i + 1}] Bid £{b.Amount}",
                 GameAction.PassAuction => $"[{i + 1}] Withdraw",
                 _ => $"[{i + 1}] {Describe(a, view)}"
             }).ToList();
-            ConsoleWorkflow.RenderMenu(["Auction", tileName], options, subtitle: $"Best bid: {bestBidText}");
-            _lastAuctionLines = 4 + validActions.Count + 2;
+            _lastMenuTop = ConsoleWorkflow.RenderMenu(["Auction", tileName], options, subtitle: $"Best bid: {bestBidText}");
             var auctionChoice = ReadChoice(1, validActions.Count);
             return Task.FromResult(validActions[auctionChoice - 1]);
         }
-        _lastAuctionLines = 0;
+        _lastMenuTop = null;
 
         var turnOptions = validActions.Select((a, i) => $"[{i + 1}] {Describe(a, view)}").ToList();
         ConsoleWorkflow.RenderMenu(["Turn"], turnOptions, headerSuffix: $"{Name} — £{me.Cash}");
@@ -390,23 +389,20 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     Console.Write(Ansi.ClearLinesUp(3 + 1 + groups.Count + (canTrade ? 1 : 0) + 2));
             }
 
-            if (_lastSubmenuLines > 0 && !Console.IsInputRedirected)
-            {
-                Console.Write(Ansi.ClearLinesUp(_lastSubmenuLines));
-            }
+            if (_lastSubmenuTop is int subTop)
+                ConsoleWorkflow.ClearFrom(subTop);
             var subOptions = new List<string> { "[0] Back" };
             for (var i = 0; i < selectedGroup.Actions.Count; i++)
                 subOptions.Add($"[{i + 1}] {Describe(selectedGroup.Actions[i], view)}");
-            ConsoleWorkflow.RenderMenu(["Turn", selectedGroup.Label], subOptions, headerSuffix: $"£{me.Cash}");
-            _lastSubmenuLines = 3 + subOptions.Count + 2;
+            _lastSubmenuTop = ConsoleWorkflow.RenderMenu(["Turn", selectedGroup.Label], subOptions, headerSuffix: $"£{me.Cash}");
 
             var subChoice = ReadChoiceOrEscape(0, selectedGroup.Actions.Count);
             if (subChoice is null or 0)
             {
-                if (_lastSubmenuLines > 0 && !Console.IsInputRedirected)
-                    Console.Write(Ansi.ClearLinesUp(_lastSubmenuLines));
+                if (_lastSubmenuTop is int clearTop)
+                    ConsoleWorkflow.ClearFrom(clearTop);
                 _activeSubmenu = null;
-                _lastSubmenuLines = 0;
+                _lastSubmenuTop = null;
                 continue;
             }
 
