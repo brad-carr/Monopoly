@@ -287,6 +287,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps);
                     if (picked is null)
                     {
+                        if (offeredProps.Count > 0 || me.OwnedPositions.Any(pos => view.GetProperty(pos).Houses == 0))
+                            Console.Write("\x1b[3A\r\x1b[J");
                         step = 1;
                         break;
                     }
@@ -301,6 +303,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     var ocInput = ReadLineOrEscape();
                     if (ocInput is null)
                     {
+                        Console.Write("\x1b[3A\r\x1b[J");
                         step = 2;
                         break;
                     }
