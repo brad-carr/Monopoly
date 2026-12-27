@@ -18,6 +18,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private int _lastIncomingRequestedCash;
     private int _lastIncomingOfferedCash;
     private int _lastIncomingLines;
+    private int _lastAuctionLines;
 
     internal static int IncomingTradeClearLines(int optionCount) => 4 + 2 + optionCount + 1 + 1;
 
@@ -203,7 +204,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 ? $"£{placeBid.HighBid} ({view.GetPlayer(hbId).Name})"
                 : "none yet";
             if (!Console.IsInputRedirected)
-                Console.Write(Ansi.ClearLinesUp(5));
+                Console.Write(Ansi.ClearLinesUp(_lastAuctionLines > 0 ? _lastAuctionLines : 5));
             Console.WriteLine($"{ConsoleWorkflow.FormatBreadcrumbs(["Auction", tileName])}");
             Console.WriteLine($"  Best bid: {bestBidText}\n");
             for (var i = 0; i < validActions.Count; i++)
@@ -216,9 +217,11 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 };
                 Console.WriteLine($"  [{i + 1}] {label}");
             }
+            _lastAuctionLines = 3 + validActions.Count + 1;
             var auctionChoice = ReadChoice(1, validActions.Count);
             return Task.FromResult(validActions[auctionChoice - 1]);
         }
+        _lastAuctionLines = 0;
 
         Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn"])}  {Name} ({Token}) — £{me.Cash}");
         for (var i = 0; i < validActions.Count; i++)
