@@ -8,7 +8,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private string? _activeSubmenu;
     private int _lastSubmenuLines;
     private readonly Queue<GameAction> _pendingActions = [];
-    private GameAction.ProposeTrade? _lastTrade;
+    private GameAction.ProposeTrade? _lastProposal;
     private string? _lastIncomingKey;
     private readonly List<string> _rejectedIncomingRequests = [];
     private readonly List<string> _rejectedIncomingOffers = [];
@@ -46,7 +46,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _pendingActions.Clear();
             var chosen = ChooseManagementAction(me, view, validActions, endMgmt);
             if (chosen is GameAction.EndTurnManagement)
-                _lastTrade = null;
+                _lastProposal = null;
             return Task.FromResult(chosen);
         }
 
@@ -291,13 +291,13 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var refineOnly = false;
 
         // Offer to refine the previous trade proposal only if it's still valid (e.g. after a rejection)
-        if (_lastTrade is not null
-            && targets.FirstOrDefault(t => t.Id == _lastTrade.TargetPlayerId) is AccountSnapshot prevTarget
-            && _lastTrade.RequestedPositions.All(p => prevTarget.OwnedPositions.Contains(p))
-            && _lastTrade.OfferedPositions.All(p => me.OwnedPositions.Contains(p)))
+        if (_lastProposal is not null
+            && targets.FirstOrDefault(t => t.Id == _lastProposal.TargetPlayerId) is AccountSnapshot prevTarget
+            && _lastProposal.RequestedPositions.All(p => prevTarget.OwnedPositions.Contains(p))
+            && _lastProposal.OfferedPositions.All(p => me.OwnedPositions.Contains(p)))
         {
             Console.WriteLine("\n--- Refine previous trade? ---");
-            Console.WriteLine($"  To {prevTarget.Name}: offer {FormatItems(_lastTrade.OfferedCash, _lastTrade.OfferedPositions.ToList(), view)} for {FormatItems(_lastTrade.RequestedCash, _lastTrade.RequestedPositions.ToList(), view)}");
+            Console.WriteLine($"  To {prevTarget.Name}: offer {FormatItems(_lastProposal.OfferedCash, _lastProposal.OfferedPositions.ToList(), view)} for {FormatItems(_lastProposal.RequestedCash, _lastProposal.RequestedPositions.ToList(), view)}");
             Console.Write("  [1] Refine this offer  [2] New trade  [0/Esc] Cancel: ");
             var refine = ReadLineOrEscape();
             if (refine is null || refine.Trim() == "0")
@@ -308,10 +308,10 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             if (refine.Trim() == "1")
             {
                 target = prevTarget;
-                offeredProps = _lastTrade.OfferedPositions.Where(p => me.OwnedPositions.Contains(p)).ToList();
-                requestedProps = _lastTrade.RequestedPositions.Where(p => prevTarget.OwnedPositions.Contains(p)).ToList();
-                offeredCash = Math.Clamp(_lastTrade.OfferedCash, 0, me.Cash);
-                requestedCash = Math.Clamp(_lastTrade.RequestedCash, 0, prevTarget.Cash);
+                offeredProps = _lastProposal.OfferedPositions.Where(p => me.OwnedPositions.Contains(p)).ToList();
+                requestedProps = _lastProposal.RequestedPositions.Where(p => prevTarget.OwnedPositions.Contains(p)).ToList();
+                offeredCash = Math.Clamp(_lastProposal.OfferedCash, 0, me.Cash);
+                requestedCash = Math.Clamp(_lastProposal.RequestedCash, 0, prevTarget.Cash);
                 refineOnly = true;
             }
         }
@@ -425,7 +425,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 if (confirm.Trim() == "1")
                 {
                     result = new GameAction.ProposeTrade(target!.Id, offeredCash, requestedCash, offeredProps, requestedProps);
-                    _lastTrade = result;
+                    _lastProposal = result;
                     return (StepOutcome.Complete, lines);
                 }
                 Console.WriteLine("Please enter 1 to send, or 0/Esc to go back."); lines++;
