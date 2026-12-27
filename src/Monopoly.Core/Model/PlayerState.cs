@@ -17,6 +17,32 @@ public enum AccountType
     FreeParking
 }
 
+/// <summary>
+/// Pure financial and asset holdings (no board presence).
+/// Bank and FreeParking are Accounts without an attached Player.
+/// </summary>
+public sealed record Account(
+    AccountId Id,
+    AccountType Type,
+    int Cash,
+    IReadOnlyList<int> OwnedPositions,
+    IReadOnlyList<Card> OwnedCards)
+{
+    public bool HoldsGetOutOfJailCard => OwnedCards.Any(c => c.Effect == CardEffect.GetOutOfJailFree);
+}
+
+/// <summary>
+/// Board participant linked to an <see cref="Account"/> via <see cref="AccountId"/>.
+/// </summary>
+public sealed record Player(
+    AccountId AccountId,
+    string Name,
+    string Token,
+    int Position,
+    bool InJail,
+    int JailTurns,
+    bool IsBankrupt);
+
 public sealed record AccountSnapshot(
     AccountId Id,
     string Name,
@@ -51,6 +77,16 @@ public sealed record GameView(
     int AvailableHotels)
 {
     public int FreeParkingPot => Players.FirstOrDefault(p => p.Type == AccountType.FreeParking)?.Cash ?? 0;
+    public IReadOnlyList<Account> Accounts => Players.Select(p => new Account(p.Id, p.Type, p.Cash, p.OwnedPositions, p.Cards)).ToArray();
+    public IReadOnlyList<Player> ActiveParticipants => Players
+        .Where(p => p.Type == AccountType.Player)
+        .Select(p => new Player(p.Id, p.Name, p.Token, p.Position, p.InJail, p.JailTurns, p.IsBankrupt))
+        .ToArray();
+    public Account GetAccount(AccountId id)
+    {
+        var p = GetPlayer(id);
+        return new Account(p.Id, p.Type, p.Cash, p.OwnedPositions, p.Cards);
+    }
     public AccountSnapshot GetPlayer(AccountId id) => Players.First(p => p.Id == id);
     public PropertySnapshot GetProperty(int position) => Properties.First(p => p.Position == position);
 }
