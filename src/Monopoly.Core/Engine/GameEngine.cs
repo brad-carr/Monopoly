@@ -78,12 +78,12 @@ public sealed class GameEngine
 
     private PropertySnapshot Property(int pos) => _custodian.Current.GetProperty(pos);
 
-    public async Task<AccountId> RunAsync(int maxTurns = 500, CancellationToken ct = default)
+    public async Task<AccountId> RunAsync(int? maxTurns = null, CancellationToken ct = default)
     {
         await _renderer.OnEventAsync(new GameEvent.GameStarted(_custodian.Current.Players.Where(p => p.Type == AccountType.Player).ToArray()), CreateView(), ct);
 
         var currentIndex = 0;
-        while (_custodian.Current.TurnNumber < maxTurns)
+        while (maxTurns is null || _custodian.Current.TurnNumber < maxTurns)
         {
             var activePlayers = _custodian.Current.ActiveParticipants;
             if (activePlayers.Count == 1)
@@ -498,9 +498,16 @@ public sealed class GameEngine
                 return;
 
             actions.Add(new GameAction.EndTurnManagement());
+            actions.Add(new GameAction.DeclareBankruptcy());
             var choice = await _personas[playerId].ChooseActionAsync(CreateView(), actions, ct);
             if (choice is GameAction.EndTurnManagement)
                 return;
+
+            if (choice is GameAction.DeclareBankruptcy)
+            {
+                await BankruptPlayerAsync(playerId, null, ct);
+                return;
+            }
 
             await ApplyManagementActionAsync(playerId, choice, ct);
         }
@@ -721,6 +728,12 @@ public sealed class GameEngine
         }
 
         var actualCollected = Math.Min(amount, Math.Max(0, Player(playerId).Cash));
+        await BankruptPlayerAsync(playerId, creditorId, ct);
+        return actualCollected;
+    }
+
+    private async Task BankruptPlayerAsync(AccountId playerId, AccountId? creditorId, CancellationToken ct)
+    {
         var heldCards = creditorId is null ? Player(playerId).Cards.ToArray() : [];
         var bankruptResult = TryApplyAndLog(new LedgerCommand.DeclareBankruptcy(playerId, creditorId));
         foreach (var card in heldCards)
@@ -729,6 +742,5 @@ public sealed class GameEngine
         }
         foreach (var ev in bankruptResult.Events)
             await _renderer.OnEventAsync(ev, CreateView(), ct);
-        return actualCollected;
     }
 }
