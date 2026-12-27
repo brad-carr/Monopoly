@@ -153,7 +153,7 @@ var engine = new GameEngine(
     new GameRules(FreeParkingPot: true),
     jsonlWriter);
 
-var winnerId = await engine.RunAsync(maxTurns: 1000);
+var winnerId = await engine.RunAsync();
 var winnerName = engine.CreateView().GetPlayer(winnerId).Name;
 var winnerPersona = players.FirstOrDefault(p => p.Name == winnerName);
 if (winnerPersona is { VictoryCatchPhrases.Count: > 0 })
