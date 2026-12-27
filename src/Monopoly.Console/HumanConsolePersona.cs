@@ -507,19 +507,17 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         {
             wf.AddStep("target", () =>
             {
-                var lines = 0;
-                Console.WriteLine(ConsoleWorkflow.FormatBreadcrumbs(["Propose Trade", "Counterparty"])); lines++;
-                Console.WriteLine(); lines++;
-                Console.WriteLine("--- Propose Trade (Esc to cancel) ---"); lines++;
-                Console.WriteLine("  [0] Cancel"); lines++;
+                var options = new List<string> { "[0] Cancel" };
                 var byNumber = new Dictionary<int, AccountSnapshot>();
                 var allPlayers = view.Players.ToList();
                 foreach (var t in targets)
                 {
                     var seatNumber = allPlayers.FindIndex(p => p.Id == t.Id) + 1;
                     byNumber[seatNumber] = t;
-                    Console.WriteLine($"  [{seatNumber}] {t.Name} (£{t.Cash}, {t.OwnedPositions.Count} props)"); lines++;
+                    options.Add($"[{seatNumber}] {t.Name} (£{t.Cash}, {t.OwnedPositions.Count} props)");
                 }
+                ConsoleWorkflow.RenderMenu(["Propose Trade", "Counterparty"], options);
+                var lines = 3 + options.Count;
 
                 var allowedKeys = string.Join(", ", byNumber.Keys.OrderBy(k => k));
                 target = null;
