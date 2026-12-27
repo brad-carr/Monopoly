@@ -175,6 +175,27 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _lastIncomingLines = 0;
         }
 
+        var passAuction = validActions.OfType<GameAction.PassAuction>().FirstOrDefault();
+        if (passAuction is not null)
+        {
+            var tileName = view.Tiles[passAuction.Position].Name;
+            if (!Console.IsInputRedirected)
+                Console.Write(Ansi.ClearLinesUp(5));
+            Console.WriteLine($"{ConsoleWorkflow.FormatBreadcrumbs(["Auction", tileName])}\n");
+            for (var i = 0; i < validActions.Count; i++)
+            {
+                var label = validActions[i] switch
+                {
+                    GameAction.PlaceBid b => $"Bid £{b.Amount}",
+                    GameAction.PassAuction => "Withdraw",
+                    _ => Describe(validActions[i], view)
+                };
+                Console.WriteLine($"  [{i + 1}] {label}");
+            }
+            var auctionChoice = ReadChoice(1, validActions.Count);
+            return Task.FromResult(validActions[auctionChoice - 1]);
+        }
+
         Console.WriteLine($"\n>>> Your turn, {Name} ({Token}) — £{me.Cash} <<<");
         for (var i = 0; i < validActions.Count; i++)
         {
