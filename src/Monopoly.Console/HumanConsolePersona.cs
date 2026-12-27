@@ -412,15 +412,17 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             }
             _lastSubmenuLines = selectedGroup.Actions.Count + 6;
 
-            var subChoice = ReadChoice(0, selectedGroup.Actions.Count);
-            if (subChoice == 0)
+            var subChoice = ReadChoiceOrEscape(0, selectedGroup.Actions.Count);
+            if (subChoice is null or 0)
             {
+                if (_lastSubmenuLines > 0 && !Console.IsInputRedirected)
+                    Console.Write(Ansi.ClearLinesUp(_lastSubmenuLines));
                 _activeSubmenu = null;
                 _lastSubmenuLines = 0;
                 continue;
             }
 
-            return selectedGroup.Actions[subChoice - 1];
+            return selectedGroup.Actions[subChoice.Value - 1];
         }
     }
 
@@ -858,6 +860,21 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 buffer.Append(key.KeyChar);
                 Console.Write(key.KeyChar);
             }
+        }
+    }
+
+    private static int? ReadChoiceOrEscape(int min, int max)
+    {
+        while (true)
+        {
+            Console.Write($"Choose ({min}-{max}, Esc=back): ");
+            var input = ReadLineOrEscape();
+            if (input is null)
+                return null;
+            if (int.TryParse(input.Trim(), out var choice) && choice >= min && choice <= max)
+                return choice;
+
+            Console.WriteLine($"Please enter a number between {min} and {max}.");
         }
     }
 
