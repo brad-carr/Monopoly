@@ -131,10 +131,19 @@ var botFactories = new Func<string, string, IPlayerPersona>[]
 .Take(3)
 .ToArray();
 
+var configPath = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+    ".config", "monopoly", "config.json");
+var config = File.Exists(configPath)
+    ? System.Text.Json.JsonSerializer.Deserialize<GameConfig>(
+        File.ReadAllText(configPath),
+        new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new GameConfig()
+    : new GameConfig();
+
 var tokens = new[] { "Top Hat", "Car", "Boot" };
 var players = new List<IPlayerPersona>
 {
-    new HumanConsolePersona(playerName, "Battleship"),
+    new HumanConsolePersona(string.IsNullOrWhiteSpace(playerName) ? config.PlayerName : playerName, config.Token),
     botFactories[0](candidateBotNames[0], tokens[0]),
     botFactories[1](candidateBotNames[1], tokens[1]),
     botFactories[2](candidateBotNames[2], tokens[2])
@@ -149,8 +158,11 @@ var engine = new GameEngine(
     new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), rng),
     players,
     new RandomDiceRoller(rng),
-    new BoardConsoleRenderer(delayMs: 0),
-    new GameRules(FreeParkingPot: true),
+    new BoardConsoleRenderer(delayMs: config.RenderDelayMs),
+    new GameRules(
+        FreeParkingPot: config.FreeParkingPot,
+        AuctionOnDecline: config.AuctionOnDecline,
+        ClassicTenPercentIncomeTax: config.ClassicTenPercentIncomeTax),
     jsonlWriter);
 
 var winnerId = await engine.RunAsync();
@@ -177,3 +189,11 @@ if (File.Exists(lastLogPath))
 {
     await File.AppendAllLinesAsync(lastLogPath, identityLines);
 }
+
+internal sealed record GameConfig(
+    string PlayerName = "Brad",
+    string Token = "Battleship",
+    bool FreeParkingPot = true,
+    bool AuctionOnDecline = true,
+    bool ClassicTenPercentIncomeTax = false,
+    int RenderDelayMs = 150);
