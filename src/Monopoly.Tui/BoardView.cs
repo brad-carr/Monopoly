@@ -441,21 +441,22 @@ public sealed class BoardView : View
         }
 
         var bank = view.Players.FirstOrDefault(p => p.Type == AccountType.Bank);
-        if (bank is not null)
+        var bankCash = bank is not null
+            ? bank.Cash
+            : 20580 - players.Sum(p => p.Cash) - view.FreeParkingPot;
+
+        SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
+        Move(startX + 4, y);
+        AddStr($"{"Bank",-11} £{bankCash,6} {"",7} {"",-7} ");
+        foreach (var group in scoreGroups)
         {
-            SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
-            Move(startX + 4, y);
-            AddStr($"{"Bank",-11} £{bank.Cash,6} {"",7} {"",-7} ");
-            foreach (var group in scoreGroups)
-            {
-                var unowned = view.Tiles.Count(t =>
-                    t.ColorGroup == group &&
-                    view.Properties.FirstOrDefault(pr => pr.Position == t.Position)?.OwnerId is null);
-                AddStr((unowned == 0 ? " · " : $" {unowned} ") + " ");
-            }
-            AddStr($"{view.AvailableHouses,2} {view.AvailableHotels,2}");
-            y++;
+            var unowned = view.Tiles.Count(t =>
+                t.ColorGroup == group &&
+                view.Properties.FirstOrDefault(pr => pr.Position == t.Position)?.OwnerId is null);
+            AddStr((unowned == 0 ? " · " : $" {unowned} ") + " ");
         }
+        AddStr($"{view.AvailableHouses,2} {view.AvailableHotels,2}");
+        y++;
 
         y++;
 

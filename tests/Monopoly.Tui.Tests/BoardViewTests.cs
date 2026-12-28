@@ -230,4 +230,52 @@ public sealed class BoardViewTests
         Assert.DoesNotContain("①│", screen);
         Assert.Contains("① │", screen);
     }
+
+    [Fact]
+    public void Scoreboard_ShowsBankLineAtBottomOfPlayers()
+    {
+        var board = new BoardView();
+        board.UpdateState(CreateSampleGameView(), eventLine: null, dice: null);
+
+        var screen = RenderHeadless(board, cols: 130, rows: 60);
+        var lines = screen.Split('\n');
+
+        var bobIdx = Array.FindIndex(lines, l => l.Contains("❷ Bob"));
+        var bankIdx = Array.FindIndex(lines, l => l.Contains("Bank") && l.Contains("15000"));
+
+        Assert.True(bobIdx >= 0, "Expected Bob row in scoreboard");
+        Assert.True(bankIdx == bobIdx + 1, "Expected Bank line directly below last player row");
+        Assert.Contains("30", lines[bankIdx]);
+        Assert.Contains("11", lines[bankIdx]);
+    }
+
+    [Fact]
+    public void Scoreboard_ShowsBankLineEvenWithoutBankAccount()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var tiles = board.Tiles;
+        var aliceId = new AccountId(Guid.NewGuid());
+        var bobId = new AccountId(Guid.NewGuid());
+
+        var players = new List<AccountSnapshot>
+        {
+            new(aliceId, "Alice", "🎩", 1200, 1, false, 0, 0, false, [1, 3], Type: AccountType.Player),
+            new(bobId, "Bob", "🚗", 850, 10, true, 1, 0, false, [39], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(12, aliceId, tiles, players, props, 30, 11);
+
+        var bv = new BoardView();
+        bv.UpdateState(view, null, null);
+        var screen = RenderHeadless(bv, cols: 130, rows: 60);
+        var lines = screen.Split('\n');
+
+        var bobIdx = Array.FindIndex(lines, l => l.Contains("❷ Bob"));
+        var bankIdx = Array.FindIndex(lines, l => l.Contains("Bank"));
+
+        Assert.True(bobIdx >= 0, "Expected Bob row in scoreboard");
+        Assert.True(bankIdx == bobIdx + 1, "Expected Bank line directly below last player row even without AccountType.Bank");
+        Assert.Contains("30", lines[bankIdx]);
+        Assert.Contains("11", lines[bankIdx]);
+    }
 }
