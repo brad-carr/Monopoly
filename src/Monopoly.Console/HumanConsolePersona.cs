@@ -503,11 +503,12 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 var options = new List<string> { "[0] Cancel" };
                 var byNumber = new Dictionary<int, AccountSnapshot>();
                 var allPlayers = view.Players.ToList();
+                var cashWidth = targets.Count > 0 ? targets.Max(t => t.Cash.ToString().Length) : 0;
                 foreach (var t in targets)
                 {
                     var seatNumber = allPlayers.FindIndex(p => p.Id == t.Id) + 1;
                     byNumber[seatNumber] = t;
-                    options.Add($"[{seatNumber}] {t.Name} (£{t.Cash}, {t.OwnedPositions.Count} props)");
+                    options.Add($"[{seatNumber}] {t.Name} (£{t.Cash.ToString().PadLeft(cashWidth)}, {t.OwnedPositions.Count} props)");
                 }
                 ConsoleWorkflow.RenderMenu(["Propose Trade", "Counterparty"], options);
                 var lines = 3 + options.Count;
