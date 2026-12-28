@@ -137,7 +137,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             .ToList();
         if (bankrupt is not null && liquidateOptions.Count > 0 && !Console.IsInputRedirected)
         {
-            var picked = PickLiquidationActions(me, liquidateOptions, view);
+            var picked = PickLiquidationActions(me, liquidateOptions, view, label: "Raise funds");
             if (picked is { Count: > 0 })
             {
                 foreach (var action in picked)
@@ -922,12 +922,13 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private static List<GameAction>? PickLiquidationActions(
         AccountSnapshot me,
         List<GameAction> options,
-        GameView view)
+        GameView view,
+        string label = "Mortgage")
     {
         var cursor = 0;
         var selected = new bool[options.Count];
         var top = Console.IsInputRedirected ? 0 : Console.CursorTop;
-        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", "Mortgage"])}  £{me.Cash} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} back)\n");
+        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", label])}  £{me.Cash} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} back)\n");
         var firstRender = true;
 
         static int Proceeds(GameAction action, GameView v) => action switch
