@@ -65,9 +65,10 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     public BoardConsoleRenderer(int delayMs = 0, string? logFilePath = null)
     {
         _delayMs = delayMs;
-        var dir = Path.Combine(Directory.GetCurrentDirectory(), "data", "training");
+        var dir = Path.Combine(Path.GetTempPath(), "monopoly");
         Directory.CreateDirectory(dir);
-        _logFilePath = logFilePath ?? Path.Combine(dir, "last_game.log");
+        var gameStamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
+        _logFilePath = logFilePath ?? Path.Combine(dir, $"game_{gameStamp}.log");
         _jsonlFilePath = Path.ChangeExtension(_logFilePath, ".jsonl");
         if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
         {
