@@ -26,6 +26,9 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private GameView? _lastView;
     private readonly object _renderLock = new();
     private readonly System.Runtime.InteropServices.PosixSignalRegistration? _winchRegistration;
+    private readonly Timer? _resizeTimer;
+    private int _lastWindowWidth;
+    private int _lastWindowHeight;
     private (int Die1, int Die2, bool IsDouble, string PlayerName)? _lastRoll;
 
     private static readonly string[] PlayerColors =
@@ -45,18 +48,38 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         Directory.CreateDirectory(dir);
         _logFilePath = logFilePath ?? Path.Combine(dir, "last_game.log");
         _jsonlFilePath = Path.ChangeExtension(_logFilePath, ".jsonl");
-        if (!Console.IsInputRedirected && !Console.IsOutputRedirected && !OperatingSystem.IsWindows())
+        if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
         {
-            _winchRegistration = System.Runtime.InteropServices.PosixSignalRegistration.Create(
-                System.Runtime.InteropServices.PosixSignal.SIGWINCH,
-                ctx =>
-                {
-                    ctx.Cancel = false;
-                    if (_lastView is not null)
+            _lastWindowWidth = Console.WindowWidth;
+            _lastWindowHeight = Console.WindowHeight;
+            if (!OperatingSystem.IsWindows())
+            {
+                _winchRegistration = System.Runtime.InteropServices.PosixSignalRegistration.Create(
+                    System.Runtime.InteropServices.PosixSignal.SIGWINCH,
+                    ctx =>
                     {
+                        ctx.Cancel = false;
+                        if (_lastView is not null)
+                        {
+                            Render(_lastView, forceClear: true);
+                        }
+                    });
+            }
+            else
+            {
+                _resizeTimer = new Timer(_ =>
+                {
+                    if (_lastView is null) return;
+                    var w = Console.WindowWidth;
+                    var h = Console.WindowHeight;
+                    if (w != _lastWindowWidth || h != _lastWindowHeight)
+                    {
+                        _lastWindowWidth = w;
+                        _lastWindowHeight = h;
                         Render(_lastView, forceClear: true);
                     }
-                });
+                }, null, 250, 250);
+            }
         }
     }
 
