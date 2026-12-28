@@ -65,6 +65,10 @@ public sealed class GameEngine
         {
             throw new ArgumentException("Monopoly requires at least 2 players.", nameof(personas));
         }
+        if (_turnOrder.Count > 5)
+        {
+            throw new ArgumentException("Monopoly supports at most 5 players.", nameof(personas));
+        }
 
         _custodian.MintAccount("Free Parking", "Pot", AccountType.FreeParking);
         _custodian.AdvanceTurn(0, _turnOrder[0]);

@@ -640,6 +640,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         var layout = GetPillLayout(extraCardLines);
         string leftPart;
         int leftLen;
+        var compactOverflowRight = new List<(string Part, int Len)>();
         if (layout == PillLayout.Compact)
         {
             var visitors = new List<(string Part, int Len)>();
@@ -650,8 +651,21 @@ public sealed class BoardConsoleRenderer : IGameRenderer
                 var m = PlayerMarker(i);
                 visitors.Add(($"{PlayerColor(i)}{m}{Ansi.Reset}", m.Length));
             }
-            leftPart = string.Concat(visitors.Select(v => v.Part));
-            leftLen = visitors.Sum(v => v.Len);
+            var hasCenterIcon = tile.Type is TileType.Station or TileType.Chance or TileType.CommunityChest or TileType.Tax
+                || (tile.Type == TileType.FreeParking && view.FreeParkingPot > 0)
+                || tile.Id is "electric_company" or "water_works";
+            if (hasCenterIcon && visitors.Count > 3)
+            {
+                var leftVisitors = visitors.Take(3).ToList();
+                compactOverflowRight = visitors.Skip(3).ToList();
+                leftPart = string.Concat(leftVisitors.Select(v => v.Part));
+                leftLen = leftVisitors.Sum(v => v.Len);
+            }
+            else
+            {
+                leftPart = string.Concat(visitors.Select(v => v.Part));
+                leftLen = visitors.Sum(v => v.Len);
+            }
         }
         else
         {
@@ -660,9 +674,14 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             leftLen = row2Left.Len;
         }
 
-        // Right: owner pill (compact 2-line mode only) + house/hotel/mortgage badge
+        // Right: compact overflow visitors + owner pill (compact 2-line mode only) + house/hotel/mortgage badge
         var rightParts = new List<string>();
         var rightLen = 0;
+        if (compactOverflowRight.Count > 0)
+        {
+            rightParts.AddRange(compactOverflowRight.Select(v => v.Part));
+            rightLen += compactOverflowRight.Sum(v => v.Len);
+        }
         if (layout == PillLayout.Compact && tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is AccountId compactOwnerId)
         {
             var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == compactOwnerId);
