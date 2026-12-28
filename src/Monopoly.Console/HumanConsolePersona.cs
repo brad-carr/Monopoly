@@ -940,8 +940,17 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var described = options.Select(o =>
         {
             var d = Describe(o, view);
-            if (d.StartsWith("Mortgage ", StringComparison.Ordinal))
+            if (o is GameAction.SellHouse sh)
+            {
+                var icon = view.GetProperty(sh.Position).Houses == 5
+                    ? $"{Ansi.BrightRed}⌂{Ansi.Reset}"
+                    : $"{Ansi.BrightGreen}⌂{Ansi.Reset}";
+                d = $"Sell {icon} {view.Tiles[sh.Position].Name} (+£{view.Tiles[sh.Position].HouseCost / 2})";
+            }
+            else if (d.StartsWith("Mortgage ", StringComparison.Ordinal))
+            {
                 d = d["Mortgage ".Length..];
+            }
             var idx = d.IndexOf(" (", StringComparison.Ordinal);
             return idx >= 0 ? (Label: d[..idx], Note: d[(idx + 1)..]) : (Label: d, Note: "");
         }).ToList();
