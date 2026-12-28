@@ -485,9 +485,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             if (trail.Length > 0)
             {
                 Console.WriteLine(ConsoleWorkflow.FormatBreadcrumbs(trail));
-                Console.WriteLine();
             }
-            Console.WriteLine($"--- Trade Proposal for {target.Name} ---");
             var flowLines = FormatTradeFlow(
                 me.Name,
                 target.Name,
@@ -495,12 +493,16 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 requestedCash,
                 offeredProps.Select(p => view.Tiles[p].Name).ToList(),
                 requestedProps.Select(p => view.Tiles[p].Name).ToList());
-            foreach (var line in flowLines)
-                Console.WriteLine(line);
+            if (flowLines.Count > 0)
+            {
+                Console.WriteLine();
+                foreach (var line in flowLines)
+                    Console.WriteLine(line);
+            }
             Console.WriteLine();
         }
 
-        var baseCrumbs = refineOnly ? new[] { "Propose Trade" } : new[] { "Propose Trade", "Counterparty" };
+        string[] GetBaseCrumbs() => refineOnly ? ["Propose Trade"] : ["Propose Trade", target?.Name ?? "Counterparty"];
 
         if (!refineOnly)
         {
@@ -553,7 +555,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("offerProps", () =>
         {
-            RedrawFlowHeader([.. baseCrumbs, "Offer"]);
+            RedrawFlowHeader([.. GetBaseCrumbs(), "Offer"]);
             var myTradeable = me.OwnedPositions.Where(pos => IsTradeable(view, pos)).OrderBy(p => p).ToList();
             var picked = PickProperties("Your property to offer", myTradeable, view, offeredProps);
             if (picked is null)
@@ -564,7 +566,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("requestProps", () =>
         {
-            RedrawFlowHeader([.. baseCrumbs, "Offer", "Request"]);
+            RedrawFlowHeader([.. GetBaseCrumbs(), "Offer", "Request"]);
             var theirTradeable = target!.OwnedPositions.Where(pos => IsTradeable(view, pos)).OrderBy(p => p).ToList();
             var picked = PickProperties($"{target.Name}'s property to request", theirTradeable, view, requestedProps, requireSelection: offeredProps.Count == 0);
             if (picked is null)
@@ -575,7 +577,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         wf.AddStep("offerCash", () =>
         {
-            RedrawFlowHeader([.. baseCrumbs, "Offer", "Request", "Cash offer"]);
+            RedrawFlowHeader([.. GetBaseCrumbs(), "Offer", "Request", "Cash offer"]);
             Console.Write($"Cash to offer (0-{me.Cash}, Enter={offeredCash}): ");
             var ocInput = ReadLineOrEscape();
             if (ocInput is null || ocInput.Trim().Equals("c", StringComparison.OrdinalIgnoreCase))
@@ -593,7 +595,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 requestedCash = 0;
                 return (StepOutcome.Next, 0);
             }
-            RedrawFlowHeader([.. baseCrumbs, "Offer", "Request", "Cash offer", "Cash request"]);
+            RedrawFlowHeader([.. GetBaseCrumbs(), "Offer", "Request", "Cash offer", "Cash request"]);
             var lines = 0;
             Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}): "); lines++;
             var rcInput = ReadLineOrEscape();
@@ -616,8 +618,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         wf.AddStep("confirm", () =>
         {
             string[] confirmCrumbs = offeredCash > 0
-                ? [.. baseCrumbs, "Offer", "Request", "Cash offer", "Confirm"]
-                : [.. baseCrumbs, "Offer", "Request", "Cash offer", "Cash request", "Confirm"];
+                ? [.. GetBaseCrumbs(), "Offer", "Request", "Cash offer", "Confirm"]
+                : [.. GetBaseCrumbs(), "Offer", "Request", "Cash offer", "Cash request", "Confirm"];
             RedrawFlowHeader(confirmCrumbs);
             var lines = 0;
             while (true)
