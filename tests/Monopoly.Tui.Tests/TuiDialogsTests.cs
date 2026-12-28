@@ -1,0 +1,147 @@
+using System.Text;
+using Monopoly.Core.Abstractions;
+using Monopoly.Core.Data;
+using Monopoly.Core.Model;
+using Monopoly.Tui;
+using Terminal.Gui.App;
+using Terminal.Gui.Drivers;
+using Terminal.Gui.Views;
+using Xunit;
+
+namespace Monopoly.Tui.Tests;
+
+public sealed class TuiDialogsTests
+{
+    private static string RenderDialogHeadless(Dialog dialog, int cols = 80, int rows = 24)
+    {
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(cols, rows);
+        dialog.Layout();
+        dialog.Draw();
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < rows; r++)
+        {
+            for (var c = 0; c < cols; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        return sb.ToString();
+    }
+
+    private static GameView CreateView(int cash = 1500)
+    {
+        var tiles = UkEditionLoader.LoadBoard().Tiles;
+        var aliceId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(aliceId, "Alice", "🎩", cash, 1, false, 0, 0, false, [], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        return new GameView(1, aliceId, tiles, players, props, 32, 12);
+    }
+
+    [Fact]
+    public void BuyPropertyDialog_ShowsPriceAndNewBalance()
+    {
+        var view = CreateView(cash: 1500);
+        IReadOnlyList<GameAction> actions =
+        [
+            new GameAction.BuyProperty(1),
+            new GameAction.DeclineProperty(1),
+        ];
+
+        var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
+        var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog);
+
+        Assert.Contains("Buy Property", screen);
+        Assert.Contains("Old Kent Road", screen);
+        Assert.Contains("£60", screen);
+        Assert.Contains("£1440", screen);
+        Assert.Contains("Decline", screen);
+    }
+
+    [Fact]
+    public void InJailDialog_ShowsAllOptions()
+    {
+        var view = CreateView();
+        IReadOnlyList<GameAction> actions =
+        [
+            new GameAction.RollForJailDouble(),
+            new GameAction.PayJailFine(),
+            new GameAction.UseGetOutOfJailFreeCard(),
+        ];
+
+        var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
+        var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog);
+
+        Assert.Contains("In Jail", screen);
+        Assert.Contains("Roll for doubles", screen);
+        Assert.Contains("Pay £50 fine", screen);
+        Assert.Contains("Get Out of Jail Free", screen);
+    }
+
+    [Fact]
+    public void IncomeTaxDialog_ShowsFlatAndPercentOptions()
+    {
+        var view = CreateView();
+        IReadOnlyList<GameAction> actions =
+        [
+            new GameAction.PayIncomeTaxFlat(200),
+            new GameAction.PayIncomeTaxPercent(150),
+        ];
+
+        var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
+        var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog);
+
+        Assert.Contains("Income Tax", screen);
+        Assert.Contains("flat £200", screen);
+        Assert.Contains("10% (£150)", screen);
+    }
+
+    [Fact]
+    public void AuctionDialog_ShowsFaceValueAndCurrentBid()
+    {
+        var view = CreateView();
+        IReadOnlyList<GameAction> actions =
+        [
+            new GameAction.PlaceBid(39, 250, HighBid: 220),
+            new GameAction.PassAuction(39),
+        ];
+
+        var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
+        var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog);
+
+        Assert.Contains("Auction", screen);
+        Assert.Contains("Mayfair", screen);
+        Assert.Contains("£400", screen);
+        Assert.Contains("£220", screen);
+        Assert.Contains("Bid £250", screen);
+        Assert.Contains("Pass auction", screen);
+    }
+
+    [Fact]
+    public void IncomingTradeDialog_ShowsAcceptAndReject()
+    {
+        var view = CreateView();
+        IReadOnlyList<GameAction> actions =
+        [
+            new GameAction.AcceptTrade(new AccountId(Guid.NewGuid()), 100, 0),
+            new GameAction.RejectTrade(new AccountId(Guid.NewGuid()), 100, 0),
+        ];
+
+        var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
+        var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog);
+
+        Assert.Contains("Incoming Trade", screen);
+        Assert.Contains("Accept trade", screen);
+        Assert.Contains("Reject trade", screen);
+    }
+}
