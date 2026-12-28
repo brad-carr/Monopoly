@@ -326,22 +326,23 @@ public sealed class BoardView : View
             if (prop.IsMortgaged)
             {
                 SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
-                Move(rx - 1, y);
+                Move(rx, y);
                 AddStr("M");
+                rx -= 2;
             }
             else if (prop.Houses >= 5)
             {
                 SetAttribute(new Attribute(Color.BrightRed, defaultAttr.Background));
                 Move(rx - 1, y);
                 AddStr("⌂1");
-                rx -= 2;
+                rx -= 3;
             }
             else if (prop.Houses > 0)
             {
                 SetAttribute(new Attribute(Color.BrightGreen, defaultAttr.Background));
                 Move(rx - 1, y);
                 AddStr($"⌂{prop.Houses}");
-                rx -= 2;
+                rx -= 3;
             }
 
             SetAttribute(new Attribute(PlayerColors[idx % PlayerColors.Length], defaultAttr.Background));

@@ -144,4 +144,19 @@ public sealed class BoardViewTests
         Assert.Equal(3, aliceOwnerCount);
         Assert.Equal(1, bobOwnerCount);
     }
+
+    [Fact]
+    public void CellContent_SeparatesOwnerPillFromBuildingsAndMortgage()
+    {
+        var board = new BoardView();
+        board.UpdateState(CreateSampleGameView(), eventLine: null, dice: null);
+
+        var screen = RenderHeadless(board, cols: 130, rows: 60);
+
+        // Owner pill should never be jammed directly against ⌂ or M (causes half-size rendering)
+        Assert.DoesNotContain("①⌂", screen);
+        Assert.DoesNotContain("②⌂", screen);
+        Assert.DoesNotContain("M①", screen);
+        Assert.DoesNotContain("M②", screen);
+    }
 }
