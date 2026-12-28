@@ -1,8 +1,8 @@
-# Monopoly (.NET 10 — UK Edition)
+# Monopoly (.NET 11 — UK Edition)
 
 ![Monopoly Console Board](assets/Screenshot_20261228_114654.png)
 
-A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console UI, classic UK ML-trained player personas, invariant-preserving double-entry ledger, and evolutionary self-play trainer built in **C# / .NET 10**.
+A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console UI, classic UK ML-trained player personas, invariant-preserving double-entry ledger, and evolutionary self-play trainer built in **C# / .NET 11**.
 
 ## Highlights
 
