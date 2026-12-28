@@ -622,7 +622,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }
         else if (!Console.IsInputRedirected)
         {
-            headerTop = Console.CursorTop;
+            headerTop = Math.Min(_lastProposalTop > 0 ? _lastProposalTop : Console.CursorTop, Math.Max(0, Console.WindowHeight - 1));
         }
 
         wf.AddStep("offerProps", () =>
