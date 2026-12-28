@@ -288,21 +288,33 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         {
             var (a1, a2, a3) = PipDieRows(d1);
             var (b1, b2, b3) = PipDieRows(d2);
-            diceLines.Add(roller);
-            diceLines.Add("Rolled");
-            diceLines.Add($"{d1 + d2}{(isDouble ? "!" : "")}");
-            diceLines.Add("");
-            diceLines.Add("╭───────╮");
-            diceLines.Add($"│ {a1} │");
-            diceLines.Add($"│ {a2} │");
-            diceLines.Add($"│ {a3} │");
-            diceLines.Add("╰───────╯");
-            diceLines.Add("");
-            diceLines.Add("╭───────╮");
-            diceLines.Add($"│ {b1} │");
-            diceLines.Add($"│ {b2} │");
-            diceLines.Add($"│ {b3} │");
-            diceLines.Add("╰───────╯");
+            if (GetPillLayout(extraCardLines) == PillLayout.Compact)
+            {
+                diceLines.Add($"{roller} rolled {d1 + d2}{(isDouble ? "!" : "")}");
+                diceLines.Add("╭───────╮  ╭───────╮");
+                diceLines.Add($"│ {a1} │  │ {b1} │");
+                diceLines.Add($"│ {a2} │  │ {b2} │");
+                diceLines.Add($"│ {a3} │  │ {b3} │");
+                diceLines.Add("╰───────╯  ╰───────╯");
+            }
+            else
+            {
+                diceLines.Add(roller);
+                diceLines.Add("Rolled");
+                diceLines.Add($"{d1 + d2}{(isDouble ? "!" : "")}");
+                diceLines.Add("");
+                diceLines.Add("╭───────╮");
+                diceLines.Add($"│ {a1} │");
+                diceLines.Add($"│ {a2} │");
+                diceLines.Add($"│ {a3} │");
+                diceLines.Add("╰───────╯");
+                diceLines.Add("");
+                diceLines.Add("╭───────╮");
+                diceLines.Add($"│ {b1} │");
+                diceLines.Add($"│ {b2} │");
+                diceLines.Add($"│ {b3} │");
+                diceLines.Add("╰───────╯");
+            }
         }
 
         lines.Add("");
