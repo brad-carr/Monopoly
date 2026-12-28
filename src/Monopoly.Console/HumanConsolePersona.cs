@@ -374,6 +374,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 var choice = ReadChoice(1, nextIdx - 1);
                 if (choice == 1)
                 {
+                    if (me.InJail)
+                        ConsoleWorkflow.ClearFrom(turnTop);
                     return endMgmt;
                 }
 
