@@ -302,7 +302,6 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
                     if (looksUnchanged)
                     {
-                        Console.WriteLine($"{Ansi.BrightRed}  ✗ {prevTarget!.Name} rejected your offer.{Ansi.Reset}");
                         Console.Write("  [1] Revise offer  [2] Done: ");
                         var next = ReadLineOrEscape()?.Trim();
                         if (next == "1")
