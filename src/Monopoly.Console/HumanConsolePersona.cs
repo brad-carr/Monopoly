@@ -841,27 +841,38 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var described = options.Select(o =>
         {
             var d = Describe(o, view);
+            if (d.StartsWith("Unmortgage ", StringComparison.Ordinal))
+                d = d["Unmortgage ".Length..];
             var idx = d.IndexOf(" (", StringComparison.Ordinal);
             return idx >= 0 ? (Label: d[..idx], Note: d[(idx + 1)..]) : (Label: d, Note: "");
         }).ToList();
         var labelWidth = described.Max(x => x.Label.Length);
+        var colWidth = 8 + labelWidth + 2 + described.Max(x => x.Note.Length) + 2;
+        var availRows = Console.WindowHeight - Console.CursorTop - 2;
+        var (cols, rows) = ConsoleWorkflow.ComputeGridLayout(options.Count, availRows, Console.WindowWidth, colWidth);
 
         void Render()
         {
             if (!firstRender)
-                Console.Write(Ansi.CursorUpLineStart(options.Count + 1));
+                Console.Write(Ansi.CursorUpLineStart(rows + 1));
             firstRender = false;
-            var total = 0;
-            for (var i = 0; i < options.Count; i++)
+            var total = options.Where((_, idx) => selected[idx]).Sum(a => Cost(a, view));
+            for (var r = 0; r < rows; r++)
             {
-                if (selected[i]) total += Cost(options[i], view);
-                var pointer = i == cursor ? ">" : " ";
-                var box = selected[i] ? "[x]" : "[ ]";
-                var (label, note) = described[i];
-                var line = note.Length > 0
-                    ? $"  {pointer} {box} {label.PadRight(labelWidth)}  {note}"
-                    : $"  {pointer} {box} {label}";
-                Console.WriteLine(line.PadRight(Math.Max(line.Length, 60)));
+                var sb = new System.Text.StringBuilder();
+                for (var c = 0; c < cols; c++)
+                {
+                    var i = c * rows + r;
+                    if (i >= options.Count) break;
+                    var pointer = i == cursor ? ">" : " ";
+                    var box = selected[i] ? "[x]" : "[ ]";
+                    var (label, note) = described[i];
+                    var cell = note.Length > 0
+                        ? $"  {pointer} {box} {label.PadRight(labelWidth)}  {note}"
+                        : $"  {pointer} {box} {label}";
+                    sb.Append(c < cols - 1 ? cell.PadRight(colWidth) : cell);
+                }
+                Console.WriteLine(sb.ToString());
             }
             var remaining = me.Cash - total;
             var footerColor = remaining >= 0 ? Ansi.BrightGreen : Ansi.BrightRed;
@@ -881,6 +892,14 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     break;
                 case ConsoleKey.DownArrow:
                     cursor = (cursor + 1) % options.Count;
+                    Render();
+                    break;
+                case ConsoleKey.LeftArrow when cursor - rows >= 0:
+                    cursor -= rows;
+                    Render();
+                    break;
+                case ConsoleKey.RightArrow when cursor + rows < options.Count:
+                    cursor += rows;
                     Render();
                     break;
                 case ConsoleKey.Spacebar:
@@ -921,27 +940,38 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var described = options.Select(o =>
         {
             var d = Describe(o, view);
+            if (d.StartsWith("Mortgage ", StringComparison.Ordinal))
+                d = d["Mortgage ".Length..];
             var idx = d.IndexOf(" (", StringComparison.Ordinal);
             return idx >= 0 ? (Label: d[..idx], Note: d[(idx + 1)..]) : (Label: d, Note: "");
         }).ToList();
         var labelWidth = described.Max(x => x.Label.Length);
+        var colWidth = 8 + labelWidth + 2 + described.Max(x => x.Note.Length) + 2;
+        var availRows = Console.WindowHeight - Console.CursorTop - 2;
+        var (cols, rows) = ConsoleWorkflow.ComputeGridLayout(options.Count, availRows, Console.WindowWidth, colWidth);
 
         void Render()
         {
             if (!firstRender)
-                Console.Write(Ansi.CursorUpLineStart(options.Count + 1));
+                Console.Write(Ansi.CursorUpLineStart(rows + 1));
             firstRender = false;
-            var total = 0;
-            for (var i = 0; i < options.Count; i++)
+            var total = options.Where((_, idx) => selected[idx]).Sum(a => Proceeds(a, view));
+            for (var r = 0; r < rows; r++)
             {
-                if (selected[i]) total += Proceeds(options[i], view);
-                var pointer = i == cursor ? ">" : " ";
-                var box = selected[i] ? "[x]" : "[ ]";
-                var (label, note) = described[i];
-                var line = note.Length > 0
-                    ? $"  {pointer} {box} {label.PadRight(labelWidth)}  {note}"
-                    : $"  {pointer} {box} {label}";
-                Console.WriteLine(line.PadRight(Math.Max(line.Length, 60)));
+                var sb = new System.Text.StringBuilder();
+                for (var c = 0; c < cols; c++)
+                {
+                    var i = c * rows + r;
+                    if (i >= options.Count) break;
+                    var pointer = i == cursor ? ">" : " ";
+                    var box = selected[i] ? "[x]" : "[ ]";
+                    var (label, note) = described[i];
+                    var cell = note.Length > 0
+                        ? $"  {pointer} {box} {label.PadRight(labelWidth)}  {note}"
+                        : $"  {pointer} {box} {label}";
+                    sb.Append(c < cols - 1 ? cell.PadRight(colWidth) : cell);
+                }
+                Console.WriteLine(sb.ToString());
             }
             var footer = $"  Selected proceeds: +£{total} ({Ansi.BrightGreen}new balance: £{me.Cash + total}{Ansi.Reset})";
             Console.WriteLine(footer.PadRight(Math.Max(footer.Length, 60)));
@@ -959,6 +989,14 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     break;
                 case ConsoleKey.DownArrow:
                     cursor = (cursor + 1) % options.Count;
+                    Render();
+                    break;
+                case ConsoleKey.LeftArrow when cursor - rows >= 0:
+                    cursor -= rows;
+                    Render();
+                    break;
+                case ConsoleKey.RightArrow when cursor + rows < options.Count:
+                    cursor += rows;
                     Render();
                     break;
                 case ConsoleKey.Spacebar:

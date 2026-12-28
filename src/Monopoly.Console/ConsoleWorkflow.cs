@@ -68,6 +68,20 @@ internal sealed class ConsoleWorkflow
         return sb.ToString();
     }
 
+    public static (int Cols, int Rows) ComputeGridLayout(int itemCount, int availableRows, int windowWidth, int colWidth)
+    {
+        if (itemCount <= 0)
+            return (1, 0);
+        if (availableRows >= itemCount)
+            return (1, itemCount);
+        var safeAvail = Math.Max(1, availableRows);
+        var neededCols = (int)Math.Ceiling((double)itemCount / safeAvail);
+        var maxCols = Math.Max(1, windowWidth / Math.Max(1, colWidth));
+        var cols = Math.Clamp(neededCols, 1, maxCols);
+        var rows = (int)Math.Ceiling((double)itemCount / cols);
+        return (cols, rows);
+    }
+
     public static void ClearFrom(int top)
     {
         if (!Console.IsInputRedirected)

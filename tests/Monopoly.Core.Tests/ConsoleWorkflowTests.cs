@@ -44,4 +44,13 @@ public class ConsoleWorkflowTests
 
         Assert.False(wf.Run());
     }
+
+    [Fact]
+    public void ComputeGridLayout_UsesSingleColumnWhenRoomAllows_AndMultiColumnWhenTight()
+    {
+        Assert.Equal((1, 13), ConsoleWorkflow.ComputeGridLayout(13, availableRows: 15, windowWidth: 120, colWidth: 36));
+        Assert.Equal((2, 7), ConsoleWorkflow.ComputeGridLayout(13, availableRows: 8, windowWidth: 120, colWidth: 36));
+        Assert.Equal((3, 5), ConsoleWorkflow.ComputeGridLayout(13, availableRows: 5, windowWidth: 120, colWidth: 36));
+        Assert.Equal((2, 7), ConsoleWorkflow.ComputeGridLayout(13, availableRows: 3, windowWidth: 80, colWidth: 36));
+    }
 }
