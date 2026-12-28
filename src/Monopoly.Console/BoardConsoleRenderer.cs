@@ -648,10 +648,14 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
         string? centerIcon = tile.Type switch
         {
+            TileType.Go => "🏁",
+            TileType.Jail => "🔒",
+            TileType.GoToJail => "👮",
             TileType.Station => "🚆",
             TileType.Chance => $"{Ansi.BrightYellow}?{Ansi.Reset}",
             TileType.CommunityChest => "📦",
             TileType.FreeParking when view.FreeParkingPot > 0 => $"{Ansi.BrightGreen}£{view.FreeParkingPot}{Ansi.Reset}",
+            TileType.FreeParking => $"{Ansi.Fg256(21)}▐{Ansi.Bg256(21)}{Ansi.BrightWhite}P{Ansi.Reset}{Ansi.Fg256(21)}▌{Ansi.Reset}",
             TileType.Tax => $"{Ansi.BrightRed}£{tile.TaxAmount}{Ansi.Reset}",
             _ when tile.Id == "electric_company" => "⚡",
             _ when tile.Id == "water_works" => "💧",
@@ -661,6 +665,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         {
             TileType.Chance => 1,
             TileType.FreeParking when view.FreeParkingPot > 0 => $"£{view.FreeParkingPot}".Length,
+            TileType.FreeParking => 3,
             TileType.Tax => $"£{tile.TaxAmount}".Length,
             _ => 2
         };
@@ -680,8 +685,8 @@ public sealed class BoardConsoleRenderer : IGameRenderer
                 var m = PlayerMarker(i);
                 visitors.Add(($"{PlayerColor(i)}{m}{Ansi.Reset}", m.Length));
             }
-            var hasCenterIcon = tile.Type is TileType.Station or TileType.Chance or TileType.CommunityChest or TileType.Tax
-                || (tile.Type == TileType.FreeParking && view.FreeParkingPot > 0)
+            var hasCenterIcon = tile.Type is TileType.Go or TileType.Jail or TileType.GoToJail or TileType.FreeParking
+                or TileType.Station or TileType.Chance or TileType.CommunityChest or TileType.Tax
                 || tile.Id is "electric_company" or "water_works";
             if (hasCenterIcon && visitors.Count > 3)
             {
@@ -748,7 +753,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         if (centerIcon is not null)
         {
             var iconStart = (CellWidth - centerIconWidth) / 2;
-            var leftPad = Math.Max(0, iconStart - leftLen);
+            var leftPad = Math.Max(leftLen > 0 ? 1 : 0, iconStart - leftLen);
             var afterIcon = leftLen + leftPad + centerIconWidth;
             var rightPad = Math.Max(0, CellWidth - afterIcon - rightLen);
             content = $"{leftPart}{new string(' ', leftPad)}{centerIcon}{new string(' ', rightPad)}{rightPart}";

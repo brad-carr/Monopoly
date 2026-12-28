@@ -97,6 +97,15 @@ public class CardPillLayoutTests
         Assert.Equal("❶ ❷ 🚆 ② M", row2);
     }
 
+    [Fact]
+    public void CompactMode_FreeParkingWith5Visitors_FitsSignAndAllPills()
+    {
+        var view = BuildView(position: 20, visitorCount: 5, ownerIndex: 0);
+        var row2 = StripAnsi(BoardConsoleRenderer.FormatOwnerCell(20, view, extraCardLines: 0));
+
+        Assert.Equal("❶❷❸ ▐P▌ ❹❺", row2);
+    }
+
     private static GameView BuildView(int position, int visitorCount, int ownerIndex, int houses = 0, bool isMortgaged = false)
     {
         var board = UkEditionLoader.LoadBoard();
