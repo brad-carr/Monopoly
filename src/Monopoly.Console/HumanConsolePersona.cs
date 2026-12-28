@@ -81,7 +81,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var netColor = net >= 0 ? Ansi.BrightGreen : Ansi.BrightRed;
             var netLabel = net >= 0 ? $"+£{net}" : $"-£{-net}";
             lines.Add("");
-            lines.Add($"  Total: £{offeredTotal} offered vs £{requestedTotal} requested ({netColor}{netLabel}{Ansi.Reset} to you)");
+            lines.Add($"  Total: £{offeredTotal} paid vs £{requestedTotal} received ({netColor}{netLabel}{Ansi.Reset} to you)");
         }
 
         return lines;
