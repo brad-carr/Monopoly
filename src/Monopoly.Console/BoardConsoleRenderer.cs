@@ -322,7 +322,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             var status = p.IsBankrupt
                 ? "OUT  "
                 : p.InJail
-                    ? $"J(t{p.JailTurns})"
+                    ? $"J{ToSuperscript(p.JailTurns)}"
                     : p.Id == view.CurrentPlayerId
                         ? $"@{p.Position,2} ◄"
                         : $"@{p.Position,2}  ";
@@ -534,6 +534,15 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         4 => "❺",
         5 => "❻",
         _ => (index + 1).ToString()
+    };
+
+    private static string ToSuperscript(int n) => n switch
+    {
+        0 => "⁰",
+        1 => "¹",
+        2 => "²",
+        3 => "³",
+        _ => n.ToString()
     };
 
     private static string OwnerMarker(int index) => index switch
