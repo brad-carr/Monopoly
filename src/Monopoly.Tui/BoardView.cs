@@ -410,7 +410,7 @@ public sealed class BoardView : View
         {
             var p = players[i];
             var worth = view.GetNetWorth(p);
-            var status = p.IsBankrupt ? "OUT" : p.InJail ? $"@{p.Position} J^{p.JailTurns}" : $"@{p.Position}{(p.Id == view.CurrentPlayerId ? "◄" : "")}";
+            var status = p.IsBankrupt ? "OUT" : p.InJail ? $"@{p.Position} J{ToSuperscript(p.JailTurns)}" : $"@{p.Position}{(p.Id == view.CurrentPlayerId ? "◄" : "")}";
             var pill = SolidPills[i % SolidPills.Length];
             var pColor = PlayerColors[i % PlayerColors.Length];
             var rowAttr = p.IsBankrupt ? new Attribute(Color.Gray, defaultAttr.Background) : defaultAttr;
@@ -538,6 +538,15 @@ public sealed class BoardView : View
             TileType.Tax => $"£{tile.TaxAmount}",
             _ => "",
         },
+    };
+
+    private static string ToSuperscript(int n) => n switch
+    {
+        0 => "⁰",
+        1 => "¹",
+        2 => "²",
+        3 => "³",
+        _ => n.ToString(),
     };
 
     private static string CenterText(string text, int width)

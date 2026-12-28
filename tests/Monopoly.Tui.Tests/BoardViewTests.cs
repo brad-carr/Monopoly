@@ -106,7 +106,7 @@ public sealed class BoardViewTests
         Assert.Contains("Free Parking: £250", screen);
         Assert.Contains("Alice", screen);
         Assert.Contains("Bob", screen);
-        Assert.Contains("J^1", screen);
+        Assert.Contains("J¹", screen);
         Assert.Contains("Old Kent", screen);
         Assert.Contains("Mayfair", screen);
         Assert.Contains("Alice rolled 7", screen);
