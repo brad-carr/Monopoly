@@ -88,8 +88,20 @@ internal sealed class ConsoleWorkflow
         if (subtitle is not null)
             Console.WriteLine($"  {subtitle}");
         Console.WriteLine();
-        foreach (var option in options)
-            Console.WriteLine($"  {option}");
+        var split = options.Select(o =>
+        {
+            var idx = o.IndexOf(" (", StringComparison.Ordinal);
+            return idx >= 0 ? (Label: o[..idx], Note: o[(idx + 1)..]) : (Label: o, Note: (string?)null);
+        }).ToList();
+        var hasNotes = split.Any(x => x.Note is not null);
+        var labelWidth = hasNotes ? split.Max(x => x.Label.Length) : 0;
+
+        foreach (var (label, note) in split)
+        {
+            Console.WriteLine(note is not null
+                ? $"  {label.PadRight(labelWidth)}  {note}"
+                : $"  {label}");
+        }
         return top;
     }
 
