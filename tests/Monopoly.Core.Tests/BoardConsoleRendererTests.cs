@@ -54,6 +54,18 @@ public class BoardConsoleRendererTests
         Assert.Equal(expectedBoard, actualBoard);
     }
 
+    [Fact]
+    public async Task Game2CompactScenario_ReplaysJsonlAndMatchesCompactBoardDump()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var jsonlLines = LoadScenarioFile("game-2", "game-2.jsonl").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var entries = jsonlLines.Take(53).Select(GameEventLog.Deserialize).ToArray();
+        var expectedBoard = LoadScenarioFile("game-2", "turn05-compact.txt").TrimEnd('\n');
+        var actualBoard = await ReplayJsonlAndRenderLastFrameAsync(board, entries, extraCardLinesOverride: 0);
+
+        Assert.Equal(expectedBoard, actualBoard);
+    }
+
     private static AccountId ReadId(JsonElement el, string prop) =>
         new(el.GetProperty(prop).GetProperty("Value").GetGuid());
 
@@ -134,7 +146,8 @@ public class BoardConsoleRendererTests
 
     private static async Task<string> ReplayJsonlAndRenderLastFrameAsync(
         Board board,
-        IReadOnlyList<GameLogEntry> entries)
+        IReadOnlyList<GameLogEntry> entries,
+        int? extraCardLinesOverride = null)
     {
         var initialProps = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
@@ -149,7 +162,11 @@ public class BoardConsoleRendererTests
         try
         {
             Console.SetOut(sw);
-            var renderer = new BoardConsoleRenderer(delayMs: 0, logFilePath: tempLog);
+            var hasFreeParkingLedger = entries.Any(e => e.Kind == "ledger" && e.Data.GetRawText().Contains("\"IsFreeParking\":true", StringComparison.Ordinal));
+        var renderer = new BoardConsoleRenderer(delayMs: 0, logFilePath: tempLog)
+        {
+            ExtraCardLinesOverride = extraCardLinesOverride
+        };
 
             foreach (var entry in entries)
             {
@@ -256,7 +273,8 @@ public class BoardConsoleRendererTests
                     {
                         var pid = ReadId(d, "AccountId");
                         var amt = d.GetProperty("Amount").GetInt32();
-                        state = UpdatePlayer(state, AccountId.FreeParking, p => p with { Cash = p.Cash + amt });
+                        if (!hasFreeParkingLedger)
+                            state = UpdatePlayer(state, AccountId.FreeParking, p => p with { Cash = p.Cash + amt });
                         gameEvent = new GameEvent.TaxPaid(pid, d.GetProperty("Position").GetInt32(), d.GetProperty("TileName").GetString()!, amt);
                         break;
                     }

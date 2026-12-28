@@ -26,8 +26,12 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         _ => PillLayout.PerimeterL
     };
 
-    private static int GetExtraCardLines()
+    internal int? ExtraCardLinesOverride { get; set; }
+
+    private int GetExtraCardLines()
     {
+        if (ExtraCardLinesOverride is int ov)
+            return ov;
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
             return ExtraCardLines;
         var h = Console.WindowHeight;
