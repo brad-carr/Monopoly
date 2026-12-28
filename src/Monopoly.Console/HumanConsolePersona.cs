@@ -223,7 +223,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var passAuction = validActions.OfType<GameAction.PassAuction>().FirstOrDefault();
         if (passAuction is not null)
         {
-            var tileName = view.Tiles[passAuction.Position].Name;
+            var tile = view.Tiles[passAuction.Position];
             var placeBid = validActions.OfType<GameAction.PlaceBid>().FirstOrDefault();
             var bestBidText = placeBid is { HighBid: > 0, HighBidderId: AccountId hbId }
                 ? $"£{placeBid.HighBid} ({view.GetPlayer(hbId).Name})"
@@ -232,11 +232,11 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 ConsoleWorkflow.ClearFrom(prevTop);
             var options = validActions.Select((a, i) => a switch
             {
-                GameAction.PlaceBid b => $"[{i + 1}] Bid £{b.Amount} (new balance: £{me.Cash - b.Amount})",
+                GameAction.PlaceBid b => FormatBidOption(i + 1, b.Amount, tile.Price, me.Cash),
                 GameAction.PassAuction => $"[{i + 1}] Withdraw",
                 _ => $"[{i + 1}] {Describe(a, view)}"
             }).ToList();
-            _lastMenuTop = ConsoleWorkflow.RenderMenu(["Auction", tileName], options, subtitle: $"Best bid: {bestBidText}");
+            _lastMenuTop = ConsoleWorkflow.RenderMenu(["Auction", $"{tile.Name} (£{tile.Price})"], options, subtitle: $"Best bid: {bestBidText}");
             var auctionChoice = ReadChoice(1, validActions.Count);
             return Task.FromResult(validActions[auctionChoice - 1]);
         }
@@ -724,6 +724,18 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var completed = wf.Run();
         _lastProposalTop = completed && wf.StartTopOf("offerProps") is int top ? top : 0;
         return completed ? result : null;
+    }
+
+    private static string FormatBidOption(int index, int bidAmount, int faceValue, int cash)
+    {
+        var diff = bidAmount - faceValue;
+        var pct = faceValue > 0 ? (int)Math.Round(diff * 100.0 / faceValue) : 0;
+        var sign = diff > 0 ? "+" : diff < 0 ? "-" : "";
+        var color = diff <= 0 ? Ansi.BrightGreen : Ansi.BrightRed;
+        var delta = diff == 0
+            ? $"{Ansi.BrightGreen}face value{Ansi.Reset}"
+            : $"{color}{sign}£{Math.Abs(diff)} / {sign}{Math.Abs(pct)}% vs face{Ansi.Reset}";
+        return $"[{index}] Bid £{bidAmount} (new balance: £{cash - bidAmount}, {delta})";
     }
 
     private static string FormatItems(int cash, List<int> positions, GameView view)
