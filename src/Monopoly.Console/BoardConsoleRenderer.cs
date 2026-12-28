@@ -45,7 +45,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private readonly string _jsonlFilePath;
     private bool _hasRenderedOnce;
     private GameView? _lastView;
-    private readonly object _renderLock = new();
+    private readonly Lock _renderLock = new();
     private readonly System.Runtime.InteropServices.PosixSignalRegistration? _winchRegistration;
     private readonly Timer? _resizeTimer;
     private int _lastWindowWidth;
