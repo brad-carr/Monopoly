@@ -17,7 +17,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private readonly List<string> _rejectedIncomingOffers = [];
     private int _lastIncomingRequestedCash;
     private int _lastIncomingOfferedCash;
-    private int? _lastIncomingTop;
+    private int _lastIncomingLines;
     private int? _lastMenuTop;
 
     internal static int IncomingTradeClearLines(int optionCount) => 4 + 2 + optionCount + 1 + 1;
@@ -155,8 +155,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         {
             var fromName = view.GetPlayer(fromId).Name;
             var offerKey = $"{fromId}:{string.Join(",", acceptTrade.OfferedPositions ?? [])}:{string.Join(",", acceptTrade.RequestedPositions ?? [])}";
-            if (_lastIncomingTop is int prevIncomingTop)
-                ConsoleWorkflow.ClearFrom(prevIncomingTop);
+            if (!Console.IsInputRedirected && _lastIncomingLines > 0)
+                Console.Write(Ansi.ClearLinesUp(_lastIncomingLines));
 
             if (_lastIncomingKey == offerKey && (_lastIncomingRequestedCash > 0 || _lastIncomingOfferedCash > 0))
             {
@@ -191,7 +191,6 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 offeredPrices: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Price).ToList(),
                 requestedPrices: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Price).ToList());
 
-            _lastIncomingTop = Console.IsInputRedirected ? 0 : Console.CursorTop;
             Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Incoming Trade", fromName])}\n");
             foreach (var line in flowLines)
                 Console.WriteLine(line);
@@ -200,6 +199,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 Console.WriteLine($"  {note}");
             if (rejectedHistory.Count > 0)
                 Console.WriteLine($"  (rejected: {string.Join("; ", rejectedHistory)})");
+            // header(3) + flow + notes + rejected + blank(1) + options + blank(1) + Choose(1) + rejection feedback(1)
+            _lastIncomingLines = 3 + flowLines.Count + incomingNotes.Count + (rejectedHistory.Count > 0 ? 1 : 0) + 1 + validActions.Count + 2 + 1;
         }
         else
         {
@@ -208,7 +209,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _rejectedIncomingOffers.Clear();
             _lastIncomingRequestedCash = 0;
             _lastIncomingOfferedCash = 0;
-            _lastIncomingTop = null;
+            _lastIncomingLines = 0;
         }
 
         var buyProp = validActions.OfType<GameAction.BuyProperty>().FirstOrDefault();
@@ -347,8 +348,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         {
             var fromName = view.GetPlayer(fromId).Name;
             var offerKey = $"{fromId}:{string.Join(",", acceptTrade.OfferedPositions ?? [])}:{string.Join(",", acceptTrade.RequestedPositions ?? [])}";
-            if (_lastIncomingTop is int prevIncomingTop)
-                ConsoleWorkflow.ClearFrom(prevIncomingTop);
+            if (!Console.IsInputRedirected && _lastIncomingLines > 0)
+                Console.Write(Ansi.ClearLinesUp(_lastIncomingLines));
 
             if (_lastIncomingKey == offerKey && (_lastIncomingRequestedCash > 0 || _lastIncomingOfferedCash > 0))
             {
@@ -383,7 +384,6 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 offeredPrices: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Price).ToList(),
                 requestedPrices: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Price).ToList());
 
-            _lastIncomingTop = Console.IsInputRedirected ? 0 : Console.CursorTop;
             Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Incoming Trade", fromName])}\n");
             foreach (var line in flowLines)
                 Console.WriteLine(line);
@@ -392,6 +392,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 Console.WriteLine($"  {note}");
             if (rejectedHistory.Count > 0)
                 Console.WriteLine($"  (rejected: {string.Join("; ", rejectedHistory)})");
+            // header(3) + flow + notes + rejected + blank(1) + options + blank(1) + Choose(1) + rejection feedback(1)
+            _lastIncomingLines = 3 + flowLines.Count + incomingNotes.Count + (rejectedHistory.Count > 0 ? 1 : 0) + 1 + validActions.Count + 2 + 1;
         }
         else
         {
@@ -400,7 +402,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _rejectedIncomingOffers.Clear();
             _lastIncomingRequestedCash = 0;
             _lastIncomingOfferedCash = 0;
-            _lastIncomingTop = null;
+            _lastIncomingLines = 0;
         }
 
                 var continueLabel = me.InJail ? "Continue" : "Continue / Roll dice";
