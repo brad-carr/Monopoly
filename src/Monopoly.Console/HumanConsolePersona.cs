@@ -694,7 +694,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var cursor = 0;
         var selected = positions.Select(p => preselected?.Contains(p) == true).ToArray();
         var requiredHint = requireSelection ? " [at least 1 required]" : "";
-        Console.WriteLine($"{prompt}{requiredHint} (↑/↓ move, Space toggle, Enter confirm, Esc cancel):");
+        Console.WriteLine($"{prompt}{requiredHint} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} cancel):");
         var firstRender = true;
 
         void RenderList()
@@ -758,7 +758,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     {
         var cursor = 0;
         var selected = new bool[options.Count];
-        Console.WriteLine($"\n>>> Raise funds, {me.Name} (£{me.Cash}) — ↑/↓ move, Space toggle, Enter apply selected, Esc for single menu <<<");
+        Console.WriteLine($"\n>>> Raise funds, {me.Name} (£{me.Cash}) — {Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} apply selected, {Ansi.Key("Esc")} for single menu <<<");
         var firstRender = true;
 
         static int Proceeds(GameAction action, GameView v) => action switch

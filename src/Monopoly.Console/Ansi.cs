@@ -34,4 +34,7 @@ internal static class Ansi
 
     /// <summary>Sets a 256-color background.</summary>
     public static string Bg256(int color) => $"\x1b[48;5;{color}m";
+
+    /// <summary>Highlights a keyboard navigation key label.</summary>
+    public static string Key(string key) => $"{BrightCyan}{key}{Reset}";
 }
