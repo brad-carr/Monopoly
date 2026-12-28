@@ -88,7 +88,16 @@ public class CardPillLayoutTests
         Assert.Equal("❶❷❸❹❺ ② ⌂4", row2);
     }
 
-    private static GameView BuildView(int position, int visitorCount, int ownerIndex, int houses = 0)
+    [Fact]
+    public void CompactMode_MortgagedStation_SpacesOwnerFromM()
+    {
+        var view = BuildView(position: 5, visitorCount: 2, ownerIndex: 1, houses: 0, isMortgaged: true);
+        var row2 = StripAnsi(BoardConsoleRenderer.FormatOwnerCell(5, view, extraCardLines: 0));
+
+        Assert.Equal("❶ ❷ 🚆 ② M", row2);
+    }
+
+    private static GameView BuildView(int position, int visitorCount, int ownerIndex, int houses = 0, bool isMortgaged = false)
     {
         var board = UkEditionLoader.LoadBoard();
         var players = Enumerable.Range(0, visitorCount)
@@ -97,7 +106,7 @@ public class CardPillLayoutTests
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
-            .ToDictionary(t => t.Position, t => new PropertySnapshot(t.Position, t.Position == position ? players[ownerIndex].Id : null, Houses: t.Position == position ? houses : 0, IsMortgaged: false));
+            .ToDictionary(t => t.Position, t => new PropertySnapshot(t.Position, t.Position == position ? players[ownerIndex].Id : null, Houses: t.Position == position ? houses : 0, IsMortgaged: t.Position == position && isMortgaged));
 
         return new GameView(1, players[0].Id, board.Tiles, players, props.Values.ToList(), 32, 12);
     }
