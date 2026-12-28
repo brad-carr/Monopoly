@@ -327,13 +327,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
                     : p.Id == view.CurrentPlayerId
                         ? $"@{p.Position,2} ◄"
                         : $"@{p.Position,2}  ";
-            var propValue = p.OwnedPositions.Sum(pos =>
-            {
-                var prop = view.GetProperty(pos);
-                var tile = view.Tiles[pos];
-                return (prop.IsMortgaged ? tile.MortgageValue : tile.Price) + (prop.Houses * tile.HouseCost);
-            });
-            var netWorth = p.Cash + propValue;
+            var netWorth = view.GetNetWorth(p);
             var playerHouses = p.OwnedPositions.Select(view.GetProperty).Where(pr => pr.Houses is >= 1 and <= 4).Sum(pr => pr.Houses);
             var playerHotels = p.OwnedPositions.Select(view.GetProperty).Count(pr => pr.Houses == 5);
 

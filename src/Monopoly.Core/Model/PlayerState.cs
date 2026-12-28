@@ -89,4 +89,41 @@ public sealed record GameView(
     }
     public AccountSnapshot GetPlayer(AccountId id) => Players.First(p => p.Id == id);
     public PropertySnapshot GetProperty(int position) => Properties.First(p => p.Position == position);
+
+    public bool IsTradeable(int position)
+    {
+        var group = Tiles[position].ColorGroup;
+        if (group == ColorGroup.None)
+            return GetProperty(position).Houses == 0;
+        return !Tiles.Where(t => t.ColorGroup == group).Any(t => GetProperty(t.Position).Houses > 0);
+    }
+
+    public int GetUnmortgageCost(int position) =>
+        (int)Math.Ceiling(Tiles[position].MortgageValue * 1.1);
+
+    public int GetHouseSellProceeds(int position) =>
+        Tiles[position].HouseCost / 2;
+
+    public int GetNetWorth(AccountSnapshot player) =>
+        player.Cash + player.OwnedPositions.Sum(pos =>
+        {
+            var prop = GetProperty(pos);
+            var tile = Tiles[pos];
+            return (prop.IsMortgaged ? tile.MortgageValue : tile.Price) + (prop.Houses * tile.HouseCost);
+        });
+
+    public IReadOnlyList<ColorGroup> GetNewlyCompletedMonopolies(AccountSnapshot player, IReadOnlyList<int> addedPositions)
+    {
+        var result = new List<ColorGroup>();
+        foreach (var group in addedPositions.Select(p => Tiles[p].ColorGroup).Where(g => g != ColorGroup.None).Distinct())
+        {
+            var groupPos = Tiles.Where(t => t.ColorGroup == group).Select(t => t.Position).ToList();
+            if (groupPos.All(p => player.OwnedPositions.Contains(p) || addedPositions.Contains(p))
+                && !groupPos.All(p => player.OwnedPositions.Contains(p)))
+            {
+                result.Add(group);
+            }
+        }
+        return result;
+    }
 }

@@ -90,13 +90,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         return lines;
     }
 
-    internal static bool IsTradeable(GameView view, int position)
-    {
-        var group = view.Tiles[position].ColorGroup;
-        if (group == ColorGroup.None)
-            return view.GetProperty(position).Houses == 0;
-        return !view.Tiles.Where(t => t.ColorGroup == group).Any(t => view.GetProperty(t.Position).Houses > 0);
-    }
+    internal static bool IsTradeable(GameView view, int position) => view.IsTradeable(position);
 
     public string Name { get; } = name;
     public string Token { get; } = token;
@@ -745,24 +739,10 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         IReadOnlyList<int> givenPositions)
     {
         var notes = new List<string>();
-        foreach (var group in receivedPositions.Select(p => view.Tiles[p].ColorGroup).Where(g => g != ColorGroup.None).Distinct())
-        {
-            var groupPos = view.Tiles.Where(t => t.ColorGroup == group).Select(t => t.Position).ToList();
-            if (groupPos.All(p => me.OwnedPositions.Contains(p) || receivedPositions.Contains(p))
-                && !groupPos.All(p => me.OwnedPositions.Contains(p)))
-            {
-                notes.Add($"{Ansi.BrightGreen}★ Completes your {ColorGroupPill(group)} monopoly!{Ansi.Reset}");
-            }
-        }
-        foreach (var group in givenPositions.Select(p => view.Tiles[p].ColorGroup).Where(g => g != ColorGroup.None).Distinct())
-        {
-            var groupPos = view.Tiles.Where(t => t.ColorGroup == group).Select(t => t.Position).ToList();
-            if (groupPos.All(p => other.OwnedPositions.Contains(p) || givenPositions.Contains(p))
-                && !groupPos.All(p => other.OwnedPositions.Contains(p)))
-            {
-                notes.Add($"{Ansi.BrightRed}⚠ Gives {other.Name} the {ColorGroupPill(group)} monopoly!{Ansi.Reset}");
-            }
-        }
+        foreach (var group in view.GetNewlyCompletedMonopolies(me, receivedPositions))
+            notes.Add($"{Ansi.BrightGreen}★ Completes your {ColorGroupPill(group)} monopoly!{Ansi.Reset}");
+        foreach (var group in view.GetNewlyCompletedMonopolies(other, givenPositions))
+            notes.Add($"{Ansi.BrightRed}⚠ Gives {other.Name} the {ColorGroupPill(group)} monopoly!{Ansi.Reset}");
         return notes;
     }
 
@@ -913,7 +893,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var firstRender = true;
 
         static int Cost(GameAction action, GameView v) => action is GameAction.UnmortgageProperty u
-            ? (int)Math.Ceiling(v.Tiles[u.Position].MortgageValue * 1.1)
+            ? v.GetUnmortgageCost(u.Position)
             : 0;
 
         var described = options.Select(o =>
@@ -1012,7 +992,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
         static int Proceeds(GameAction action, GameView v) => action switch
         {
-            GameAction.SellHouse s => v.Tiles[s.Position].HouseCost / 2,
+            GameAction.SellHouse s => v.GetHouseSellProceeds(s.Position),
             GameAction.MortgageProperty m => v.Tiles[m.Position].MortgageValue,
             _ => 0
         };
@@ -1208,9 +1188,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         GameAction.UseGetOutOfJailFreeCard => "Use Get Out of Jail Free card",
         GameAction.RollForJailDouble => "Roll for a double to leave Jail",
         GameAction.BuildHouse build => $"Build house/hotel on {view.Tiles[build.Position].Name} (£{view.Tiles[build.Position].HouseCost})",
-        GameAction.SellHouse sell => $"Sell house/hotel on {view.Tiles[sell.Position].Name} (+£{view.Tiles[sell.Position].HouseCost / 2})",
+        GameAction.SellHouse sell => $"Sell house/hotel on {view.Tiles[sell.Position].Name} (+£{view.GetHouseSellProceeds(sell.Position)})",
         GameAction.MortgageProperty m => $"Mortgage {view.Tiles[m.Position].Name} (+£{view.Tiles[m.Position].MortgageValue})",
-        GameAction.UnmortgageProperty u => $"Unmortgage {view.Tiles[u.Position].Name} (£{(int)Math.Ceiling(view.Tiles[u.Position].MortgageValue * 1.1)})",
+        GameAction.UnmortgageProperty u => $"Unmortgage {view.Tiles[u.Position].Name} (£{view.GetUnmortgageCost(u.Position)})",
         GameAction.PlaceBid b => $"Bid £{b.Amount} for {view.Tiles[b.Position].Name}",
         GameAction.PassAuction p => $"Pass on {view.Tiles[p.Position].Name}",
         GameAction.PayIncomeTaxFlat f => $"Pay flat £{f.Amount}",
