@@ -1,5 +1,7 @@
 # Monopoly (.NET 10 — UK Edition)
 
+![Monopoly Console Board](assets/Screenshot_20261228_114654.png)
+
 A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console UI, classic UK AI player personas, invariant-preserving double-entry ledger, and evolutionary self-play trainer built in **C# / .NET 10**.
 
 ## Highlights
@@ -32,10 +34,6 @@ Each new console game seats **you + 3 randomly selected AI opponents** (with non
 * **Trade Valuation for Static Bots (`BotTradeEvaluator`):** `AlwaysBuyBot` (`0.9×` face value) and `CautiousBot` (`1.2×` face value, respecting `minCashReserve`) evaluate incoming trades using cash + tile prices instead of blindly accepting offers.
 * **Hardened Invariants:** verified across 6 rounds of independent zero-context code review (TDD: failing test first, one commit per finding), covering non-negative transfers/prices, hotel downgrade inventory checks, full color-group trade guards, duplicate trade position deduplication, and `PayEachPlayer` bankruptcy stops.
 * **Full Ledger Auditability:** every purchase, auction, trade, rent payment, tax, build, house sale, mortgage, unmortgage, card draw/use, and bankruptcy is logged to `last_game.jsonl` and strictly replayed by the golden render tests.
-
-## Console Board Preview
-
-![Monopoly Console Board](assets/Screenshot_20261228_114654.png)
 
 ## Quick Start
 
