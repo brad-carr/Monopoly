@@ -1,34 +1,56 @@
 ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
 │ FREE PRK │  Strand  │  Chance  │ Fleet St │Trafalgar │Fenchurch │Leicester │ Coventry │ Water Wk │Piccadlly │ GO JAIL! │
 │          │          │    ?     │          │          │    🚆    │          │          │    💧    │          │          │
+│          │          │          │          │          │          │          │          │          │          │          │
+│          │          │          │          │          │          │          │          │          │          │          │
 ├──────────┼──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┼──────────┤
-│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 5                                                                 │Regent St │
-│          │ ────────────────────────────────────────────────────────                                         │          │
-├──────────┤ ╭───────╮  ╭───────╮                                                                             ├──────────┤
-│ Marlboro │ │ ●   ● │  │ ●   ● │  Diana rolled 6 + 4 = 10                                                    │Oxford St │
-│          │ │ ●   ● │  │       │                                                                             │          │
-├──────────┤ │ ●   ● │  │ ●   ● │                                                                             ├──────────┤
-│Community │ ╰───────╯  ╰───────╯                                                                             │Community │
-│    📦    │                                                                                                  │    📦    │
-├──────────┤    Player       Cash Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB                                ├──────────┤
-│  Bow St  │ 1  Brad       £ 1500 J(t0)   ·    ·    ·    ·    ·    ·    ·    ·                                │ Bond St  │
-│          │ 2  Alice      £ 1500 @ 7     ·    ·    ·    ·    ·    ·    ·    ·                                │          │
-├──────────┤ 3  Charlie    £ 1400 @ 6     ·    1    ·    ·    ·    ·    ·    ·                                ├──────────┤
-│Marylebne │ 4  Diana      £ 1500 @10     ·    ·    ·    ·    ·    ·    ·    ·                                │ Lpool St │
-│    🚆    │    Bank       £14680         2    2    3    3    3    3    3    2                                │    🚆    │
+│ Vine St  │                                 MONOPOLY (UK Edition)  —  Turn 5                                 │Regent St │
+│          │                     ────────────────────────────────────────────────────────                     │          │
+│          │                                                                                                  │          │
+│          │            Player       Cash  Worth Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB    ⌂  ⌂         │          │
+├──────────┤         ❶  Brad       £ 1500 £ 1500 J(t0)   ·    ·    ·    ·    ·    ·    ·    ·    0  0         ├──────────┤
+│ Marlboro │         ❷  Alice      £ 1500 £ 1500 @ 7     ·    ·    ·    ·    ·    ·    ·    ·    0  0         │Oxford St │
+│          │         ❸  Charlie    £ 1400 £ 1500 @ 6     ·    1    ·    ·    ·    ·    ·    ·    0  0         │          │
+│          │         ❹  Diana      £ 1500 £ 1500 @10     ·    ·    ·    ·    ·    ·    ·    ·    0  0         │          │
+│          │            Bank       £14680                2    2    3    3    3    3    3    2   32 12         │          │
 ├──────────┤                                                                                                  ├──────────┤
-│ Northmbr │ Recent events:                                                                                   │  Chance  │
-│          │   • Alice rolled 1+6                                                                             │    ?     │
-├──────────┤   • Alice -> Chance                                                                              ├──────────┤
-│Whitehall │   • Alice Chance: Get Out of Jail Free. This card may be kept until needed or s...               │Park Lane │
-│          │   • Charlie rolled 2+4                                                                           │          │
-├──────────┤   • Charlie -> The Angel Islington                                                               ├──────────┤
-│ Electric │   • Charlie bought The Angel Islington (£100)                                                    │Super Tax │
-│    ⚡    │   • Diana rolled 6+4                                                                             │   £100   │
-├──────────┤   • Diana -> Jail / Just Visiting                                                                ├──────────┤
+│Community │ Recent events:                                                                          Diana    │Community │
+│    📦    │   • Started: Brad, Alice, Charlie, Diana, Free Parking                                 Rolled    │    📦    │
+│          │   • Brad rolled 1+1 (double)                                                             10      │          │
+│          │   • Brad -> Community Chest                                                                      │          │
+├──────────┤   • Brad CommunityChest: Go to Jail. Go directly to Jail. Do no...                    ╭───────╮  ├──────────┤
+│  Bow St  │   • Brad sent to Jail!                                                                │ ●   ● │  │ Bond St  │
+│          │   • Alice rolled 1+6                                                                  │ ●   ● │  │          │
+│          │   • Alice -> Chance                                                                   │ ●   ● │  │          │
+│          │   • Alice Chance: Get Out of Jail Free. This card may be kept u...                    ╰───────╯  │          │
+├──────────┤   • Charlie rolled 2+4                                                                           ├──────────┤
+│Marylebne │   • Charlie -> The Angel Islington                                                    ╭───────╮  │ Lpool St │
+│    🚆    │   • Charlie bought The Angel Islington (£100)                                         │ ●   ● │  │    🚆    │
+│          │   • Diana rolled 6+4                                                                  │       │  │          │
+│          │   • Diana -> Jail / Just Visiting                                                     │ ●   ● │  │          │
+├──────────┤                                                                                       ╰───────╯  ├──────────┤
+│ Northmbr │                                                                                                  │  Chance  │
+│          │                                                                                                  │    ?     │
+│          │                                                                                                  │          │
+│          │                                                                                                  │          │
+├──────────┤                                                                                                  ├──────────┤
+│Whitehall │                                                                                                  │Park Lane │
+│          │                                                                                                  │          │
+│          │                                                                                                  │          │
+│          │                                                                                                  │          │
+├──────────┤                                                                                                  ├──────────┤
+│ Electric │                                                                                                  │Super Tax │
+│    ⚡    │                                                                                                  │   £100   │
+│          │                                                                                                  │          │
+│          │                                                                                                  │          │
+├──────────┤                                                                                                  ├──────────┤
 │Pall Mall │                                                                                                  │ Mayfair  │
 │          │                                                                                                  │          │
+│          │                                                                                                  │          │
+│          │                    ❶ Visitor   ① Owner   ⌂1-4 Houses   ⌂1 Hotel   M Mortgaged                    │          │
 ├──────────┼──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┼──────────┤
 │ JAIL/Vis │ Pentnvl  │Euston Rd │  Chance  │Angel Isl │ Kings X  │ Inc Tax  │Whitechpl │Community │ Old Kent │ GO +£200 │
-│14        │          │          │2   ?     │3        3│    🚆    │   £200   │          │    📦    │          │          │
+│          │          │          │    ?     │          │    🚆    │   £200   │          │    📦    │          │          │
+│❶         │          │          │          │          │          │          │          │          │          │          │
+│❹         │          │          │❷         │❸       ③ │          │          │          │          │          │          │
 └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘

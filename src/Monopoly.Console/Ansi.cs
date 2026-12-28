@@ -18,6 +18,7 @@ internal static class Ansi
     public const string BrightBlue = "\x1b[94m";
     public const string BrightMagenta = "\x1b[95m";
     public const string BrightCyan = "\x1b[96m";
+    public const string BrightWhite = "\x1b[97m";
     public const string Gray = "\x1b[90m";
 
     /// <summary>Moves the cursor up <paramref name="lines"/> rows.</summary>

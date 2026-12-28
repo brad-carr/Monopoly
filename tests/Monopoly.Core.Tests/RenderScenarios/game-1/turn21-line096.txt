@@ -1,34 +1,56 @@
 ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
 │ FREE PRK │  Strand  │  Chance  │ Fleet St │Trafalgar │Fenchurch │Leicester │ Coventry │ Water Wk │Piccadlly │ GO JAIL! │
-│   £100   │         1│    ?     │          │          │    🚆   2│          │          │    💧   4│1        1│          │
+│   £100   │          │    ?     │          │          │    🚆    │          │          │    💧    │          │          │
+│          │          │          │          │          │          │          │          │          │          │          │
+│          │        ① │          │          │          │        ② │          │          │        ④ │❶       ① │          │
 ├──────────┼──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┼──────────┤
-│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 21  [Free Parking: £100]                                          │Regent St │
-│         4│ ────────────────────────────────────────────────────────                                         │         2│
-├──────────┤ ╭───────╮  ╭───────╮                                                                             ├──────────┤
-│ Marlboro │ │ ●     │  │ ●   ● │  Diana rolled 2 + 5 = 7                                                     │Oxford St │
-│         3│ │       │  │   ●   │                                                                             │          │
-├──────────┤ │     ● │  │ ●   ● │                                                                             ├──────────┤
-│Community │ ╰───────╯  ╰───────╯                                                                             │Community │
-│    📦    │                                                                                                  │3   📦    │
-├──────────┤    Player       Cash Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB                                ├──────────┤
-│  Bow St  │ 1  Brad       £  950 @29 ◄   ·    ·    ·    ·    1    1    ·    ·                                │ Bond St  │
-│         2│ 2  Alice      £  745 @38     ·    ·    ·    1    ·    ·    1    ·                                │          │
-├──────────┤ 3  Charlie    £ 1015 @33     ·    1    ·    1    ·    ·    ·    ·                                ├──────────┤
-│Marylebne │ 4  Diana      £ 1200 @ 2     ·    ·    ·    1    ·    ·    ·    ·                                │ Lpool St │
-│    🚆   3│    Bank       £16670         2    2    3    ·    2    2    2    2                                │    🚆   4│
-├──────────┤                                                                                                  ├──────────┤
-│ Northmbr │ Recent events:                                                                                   │  Chance  │
-│          │   • Alice -> Super Tax                                                                           │    ?     │
-├──────────┤   • Alice paid £100 (Super Tax)                                                                  ├──────────┤
-│Whitehall │   • Charlie rolled 6+2                                                                           │Park Lane │
-│          │   • Charlie -> Community Chest                                                                   │          │
-├──────────┤   • Charlie CommunityChest: Income tax refund. Collect £20.                                      ├──────────┤
-│ Electric │   • Diana rolled 2+5                                                                             │Super Tax │
-│    ⚡    │   • Diana -> Community Chest (+£200)                                                             │2  £100   │
-├──────────┤   • Diana CommunityChest: From sale of stock you get £50.                                        ├──────────┤
-│Pall Mall │                                                                                                  │ Mayfair  │
+│ Vine St  │                     MONOPOLY (UK Edition)  —  Turn 21  [Free Parking: £100]                      │Regent St │
+│          │                     ────────────────────────────────────────────────────────                     │          │
 │          │                                                                                                  │          │
+│        ④ │            Player       Cash  Worth Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB    ⌂  ⌂         │        ② │
+├──────────┤         ❶  Brad       £  950 £ 1450 @29 ◄   ·    ·    ·    ·    1    1    ·    ·    0  0         ├──────────┤
+│ Marlboro │         ❷  Alice      £  745 £ 1425 @38     ·    ·    ·    1    ·    ·    1    ·    0  0         │Oxford St │
+│          │         ❸  Charlie    £ 1015 £ 1495 @33     ·    1    ·    1    ·    ·    ·    ·    0  0         │          │
+│          │         ❹  Diana      £ 1200 £ 1750 @ 2     ·    ·    ·    1    ·    ·    ·    ·    0  0         │          │
+│        ③ │            Bank       £16670                2    2    3    ·    2    2    2    2   32 12         │          │
+├──────────┤                                                                                                  ├──────────┤
+│Community │ Recent events:                                                                                   │Community │
+│    📦    │   • Charlie rolled 2+1                                                                           │    📦    │
+│          │   • Charlie -> Marlborough Street                                                                │          │
+│          │   • Charlie bought Marlborough Street (£180)                                                     │❸         │
+├──────────┤   • Diana rolled 3+6                                                                             ├──────────┤
+│  Bow St  │   • Diana -> Water Works                                                                         │ Bond St  │
+│          │   • Diana bought Water Works (£150)                                                              │          │
+│          │   • Brad rolled 5+6                                                                              │          │
+│        ② │   • Brad left Jail (Paid £50 after 3 turns)                                             Diana    │          │
+├──────────┤   • Brad -> Strand                                                                     Rolled    ├──────────┤
+│Marylebne │   • Brad bought Strand (£220)                                                             7      │ Lpool St │
+│    🚆    │   • Alice rolled 4+2                                                                             │    🚆    │
+│          │   • Alice -> Regent Street                                                            ╭───────╮  │          │
+│        ③ │   • Alice bought Regent Street (£300)                                                 │ ●     │  │        ④ │
+├──────────┤   • Charlie rolled 5+2                                                                │       │  ├──────────┤
+│ Northmbr │   • Charlie -> Fenchurch St. Station                                                  │     ● │  │  Chance  │
+│          │   • Charlie paid £25 rent to Alice                                                    ╰───────╯  │    ?     │
+│          │   • Diana rolled 2+5                                                                             │          │
+│          │   • Diana -> Liverpool St. Station                                                    ╭───────╮  │          │
+├──────────┤   • Diana bought Liverpool St. Station (£200)                                         │ ●   ● │  ├──────────┤
+│Whitehall │   • Brad rolled 3+5                                                                   │   ●   │  │Park Lane │
+│          │   • Brad -> Piccadilly                                                                │ ●   ● │  │          │
+│          │   • Brad bought Piccadilly (£280)                                                     ╰───────╯  │          │
+│          │   • Alice rolled 2+5                                                                             │          │
+├──────────┤   • Alice -> Super Tax                                                                           ├──────────┤
+│ Electric │   • Alice paid £100 (Super Tax)                                                                  │Super Tax │
+│    ⚡    │   • Charlie rolled 6+2                                                                           │   £100   │
+│          │   • Charlie -> Community Chest                                                                   │          │
+│          │   • Charlie CommunityChest: Income tax refund. Collect £20.                                      │❷         │
+├──────────┤   • Diana rolled 2+5                                                                             ├──────────┤
+│Pall Mall │   • Diana -> Community Chest (+£200)                                                             │ Mayfair  │
+│          │   • Diana CommunityChest: From sale of stock you get £50.                                        │          │
+│          │                                                                                                  │          │
+│          │                    ❶ Visitor   ① Owner   ⌂1-4 Houses   ⌂1 Hotel   M Mortgaged                    │          │
 ├──────────┼──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┼──────────┤
 │ JAIL/Vis │ Pentnvl  │Euston Rd │  Chance  │Angel Isl │ Kings X  │ Inc Tax  │Whitechpl │Community │ Old Kent │ GO +£200 │
-│          │          │          │    ?     │         3│    🚆    │   £200   │          │4   📦    │          │          │
+│          │          │          │    ?     │          │    🚆    │   £200   │          │    📦    │          │          │
+│          │          │          │          │          │          │          │          │          │          │          │
+│          │          │          │          │        ③ │          │          │          │❹         │          │          │
 └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘

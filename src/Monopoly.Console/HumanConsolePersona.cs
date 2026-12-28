@@ -211,7 +211,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var tile = view.Tiles[buyProp.Position];
             var options = validActions.Select((a, i) => a switch
             {
-                GameAction.BuyProperty => $"[{i + 1}] Buy (leaves £{me.Cash - tile.Price})",
+                GameAction.BuyProperty => $"[{i + 1}] Buy (new balance: £{me.Cash - tile.Price})",
                 GameAction.DeclineProperty => $"[{i + 1}] Decline (send to auction)",
                 _ => $"[{i + 1}] {Describe(a, view)}"
             }).ToList();
@@ -232,7 +232,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 ConsoleWorkflow.ClearFrom(prevTop);
             var options = validActions.Select((a, i) => a switch
             {
-                GameAction.PlaceBid b => $"[{i + 1}] Bid £{b.Amount} (leaves £{me.Cash - b.Amount})",
+                GameAction.PlaceBid b => $"[{i + 1}] Bid £{b.Amount} (new balance: £{me.Cash - b.Amount})",
                 GameAction.PassAuction => $"[{i + 1}] Withdraw",
                 _ => $"[{i + 1}] {Describe(a, view)}"
             }).ToList();
@@ -438,6 +438,36 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
             if (_lastSubmenuTop is int subTop)
                 ConsoleWorkflow.ClearFrom(subTop);
+            if (selectedGroup.Label == "Unmortgage / remortgage properties" && !Console.IsInputRedirected)
+            {
+                var picked = PickUnmortgageActions(me, selectedGroup.Actions, view);
+                if (picked is { Count: > 0 })
+                {
+                    foreach (var act in picked)
+                        _pendingActions.Enqueue(act);
+                    _activeSubmenu = null;
+                    _lastSubmenuTop = null;
+                    return _pendingActions.Dequeue();
+                }
+                _activeSubmenu = null;
+                _lastSubmenuTop = null;
+                continue;
+            }
+            if (selectedGroup.Label == "Mortgage properties" && !Console.IsInputRedirected)
+            {
+                var picked = PickLiquidationActions(me, selectedGroup.Actions, view);
+                if (picked is { Count: > 0 })
+                {
+                    foreach (var act in picked)
+                        _pendingActions.Enqueue(act);
+                    _activeSubmenu = null;
+                    _lastSubmenuTop = null;
+                    return _pendingActions.Dequeue();
+                }
+                _activeSubmenu = null;
+                _lastSubmenuTop = null;
+                continue;
+            }
             var subOptions = new List<string> { "[0] Back" };
             for (var i = 0; i < selectedGroup.Actions.Count; i++)
                 subOptions.Add($"[{i + 1}] {Describe(selectedGroup.Actions[i], view)}");
@@ -793,22 +823,28 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }
     }
 
-    private static List<GameAction>? PickLiquidationActions(
+    private static List<GameAction>? PickUnmortgageActions(
         AccountSnapshot me,
         List<GameAction> options,
         GameView view)
     {
         var cursor = 0;
         var selected = new bool[options.Count];
-        Console.WriteLine($"\n>>> Raise funds, {me.Name} (£{me.Cash}) — {Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} apply selected, {Ansi.Key("Esc")} for single menu <<<");
+        var top = Console.IsInputRedirected ? 0 : Console.CursorTop;
+        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", "Unmortgage"])}  £{me.Cash} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} back)\n");
         var firstRender = true;
 
-        static int Proceeds(GameAction action, GameView v) => action switch
+        static int Cost(GameAction action, GameView v) => action is GameAction.UnmortgageProperty u
+            ? (int)Math.Ceiling(v.Tiles[u.Position].MortgageValue * 1.1)
+            : 0;
+
+        var described = options.Select(o =>
         {
-            GameAction.SellHouse s => v.Tiles[s.Position].HouseCost / 2,
-            GameAction.MortgageProperty m => v.Tiles[m.Position].MortgageValue,
-            _ => 0
-        };
+            var d = Describe(o, view);
+            var idx = d.IndexOf(" (", StringComparison.Ordinal);
+            return idx >= 0 ? (Label: d[..idx], Note: d[(idx + 1)..]) : (Label: d, Note: "");
+        }).ToList();
+        var labelWidth = described.Max(x => x.Label.Length);
 
         void Render()
         {
@@ -818,13 +854,18 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var total = 0;
             for (var i = 0; i < options.Count; i++)
             {
-                if (selected[i]) total += Proceeds(options[i], view);
+                if (selected[i]) total += Cost(options[i], view);
                 var pointer = i == cursor ? ">" : " ";
                 var box = selected[i] ? "[x]" : "[ ]";
-                var line = $"  {pointer} {box} {Describe(options[i], view)}";
+                var (label, note) = described[i];
+                var line = note.Length > 0
+                    ? $"  {pointer} {box} {label.PadRight(labelWidth)}  {note}"
+                    : $"  {pointer} {box} {label}";
                 Console.WriteLine(line.PadRight(Math.Max(line.Length, 60)));
             }
-            var footer = $"  Selected proceeds: +£{total} (new cash: £{me.Cash + total})";
+            var remaining = me.Cash - total;
+            var footerColor = remaining >= 0 ? Ansi.BrightGreen : Ansi.BrightRed;
+            var footer = $"  Selected cost: £{total} ({footerColor}new balance: £{remaining}{Ansi.Reset})";
             Console.WriteLine(footer.PadRight(Math.Max(footer.Length, 60)));
         }
 
@@ -847,6 +888,85 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     Render();
                     break;
                 case ConsoleKey.Enter:
+                    var totalCost = options.Where((_, i) => selected[i]).Sum(a => Cost(a, view));
+                    if (totalCost > me.Cash)
+                        break;
+                    ConsoleWorkflow.ClearFrom(top);
+                    return options.Where((_, i) => selected[i]).ToList();
+                case ConsoleKey.Escape:
+                    ConsoleWorkflow.ClearFrom(top);
+                    return null;
+            }
+        }
+    }
+
+    private static List<GameAction>? PickLiquidationActions(
+        AccountSnapshot me,
+        List<GameAction> options,
+        GameView view)
+    {
+        var cursor = 0;
+        var selected = new bool[options.Count];
+        var top = Console.IsInputRedirected ? 0 : Console.CursorTop;
+        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", "Mortgage"])}  £{me.Cash} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} back)\n");
+        var firstRender = true;
+
+        static int Proceeds(GameAction action, GameView v) => action switch
+        {
+            GameAction.SellHouse s => v.Tiles[s.Position].HouseCost / 2,
+            GameAction.MortgageProperty m => v.Tiles[m.Position].MortgageValue,
+            _ => 0
+        };
+
+        var described = options.Select(o =>
+        {
+            var d = Describe(o, view);
+            var idx = d.IndexOf(" (", StringComparison.Ordinal);
+            return idx >= 0 ? (Label: d[..idx], Note: d[(idx + 1)..]) : (Label: d, Note: "");
+        }).ToList();
+        var labelWidth = described.Max(x => x.Label.Length);
+
+        void Render()
+        {
+            if (!firstRender)
+                Console.Write(Ansi.CursorUpLineStart(options.Count + 1));
+            firstRender = false;
+            var total = 0;
+            for (var i = 0; i < options.Count; i++)
+            {
+                if (selected[i]) total += Proceeds(options[i], view);
+                var pointer = i == cursor ? ">" : " ";
+                var box = selected[i] ? "[x]" : "[ ]";
+                var (label, note) = described[i];
+                var line = note.Length > 0
+                    ? $"  {pointer} {box} {label.PadRight(labelWidth)}  {note}"
+                    : $"  {pointer} {box} {label}";
+                Console.WriteLine(line.PadRight(Math.Max(line.Length, 60)));
+            }
+            var footer = $"  Selected proceeds: +£{total} ({Ansi.BrightGreen}new balance: £{me.Cash + total}{Ansi.Reset})";
+            Console.WriteLine(footer.PadRight(Math.Max(footer.Length, 60)));
+        }
+
+        Render();
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            switch (key.Key)
+            {
+                case ConsoleKey.UpArrow:
+                    cursor = (cursor - 1 + options.Count) % options.Count;
+                    Render();
+                    break;
+                case ConsoleKey.DownArrow:
+                    cursor = (cursor + 1) % options.Count;
+                    Render();
+                    break;
+                case ConsoleKey.Spacebar:
+                    selected[cursor] = !selected[cursor];
+                    Render();
+                    break;
+                case ConsoleKey.Enter:
+                    ConsoleWorkflow.ClearFrom(top);
                     var chosen = new List<GameAction>();
                     for (var i = 0; i < options.Count; i++)
                     {
@@ -854,6 +974,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     }
                     return chosen;
                 case ConsoleKey.Escape:
+                    ConsoleWorkflow.ClearFrom(top);
                     return null;
             }
         }
@@ -925,7 +1046,14 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         {
             var errSuffix = invalid is not null ? $" [{Ansi.BrightRed}{invalid}{Ansi.Reset}]" : "";
             Console.Write($"Choose ({min}-{max}){errSuffix}: ");
-            var trimmed = Console.ReadLine()?.Trim();
+            var input = ReadLineOrEscape();
+            if (input is null)
+            {
+                if (!Console.IsInputRedirected)
+                    Console.Write($"{Ansi.CursorUpLineStart(1)}{Ansi.ClearToEnd}");
+                continue;
+            }
+            var trimmed = input.Trim();
             if (int.TryParse(trimmed, out var choice) && choice >= min && choice <= max)
             {
                 return choice;

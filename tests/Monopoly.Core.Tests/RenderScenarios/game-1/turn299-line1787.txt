@@ -1,34 +1,56 @@
 ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
 │ FREE PRK │  Strand  │  Chance  │ Fleet St │Trafalgar │Fenchurch │Leicester │ Coventry │ Water Wk │Piccadlly │ GO JAIL! │
-│   £300   │         1│    ?     │        1M│         1│    🚆  1M│       1⌂1│       1⌂1│    💧   1│       1⌂1│          │
+│   £300   │          │    ?     │         M│          │    🚆   M│        ⌂1│        ⌂1│    💧    │        ⌂1│          │
+│          │          │          │          │          │          │          │          │          │          │          │
+│          │        ① │          │        ① │        ① │        ① │        ① │        ① │        ① │        ① │          │
 ├──────────┼──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┼──────────┤
-│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 299  [Free Parking: £300]                                         │Regent St │
-│         1│ ────────────────────────────────────────────────────────                                         │        1M│
-├──────────┤ ╭───────╮  ╭───────╮                                                                             ├──────────┤
-│ Marlboro │ │ ●     │  │ ●   ● │  Alice rolled 3 + 5 = 8                                                     │Oxford St │
-│         1│ │   ●   │  │   ●   │                                                                             │         1│
-├──────────┤ │     ● │  │ ●   ● │                                                                             ├──────────┤
-│Community │ ╰───────╯  ╰───────╯                                                                             │Community │
-│    📦    │                                                                                                  │    📦    │
-├──────────┤    Player       Cash Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB                                ├──────────┤
-│  Bow St  │ 1  Brad       £ 7285 @36     2★   3★   3★   3★   3★   3★   3★   2★                               │ Bond St  │
-│        1M│ 2  Alice      £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·                                │         1│
-├──────────┤ 3  Charlie    £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·                                ├──────────┤
-│Marylebne │ 4  Diana      £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·                                │ Lpool St │
-│    🚆   1│    Bank       £13295         ·    ·    ·    ·    ·    ·    ·    ·                                │    🚆   1│
+│ Vine St  │                     MONOPOLY (UK Edition)  —  Turn 299  [Free Parking: £300]                     │Regent St │
+│          │                     ────────────────────────────────────────────────────────                     │         M│
+│          │                                                                                                  │          │
+│        ① │            Player       Cash  Worth Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB    ⌂  ⌂         │        ① │
+├──────────┤         ❶  Brad       £ 7285 £17310 @36     2★   3★   3★   3★   3★   3★   3★   2★   0  8         ├──────────┤
+│ Marlboro │         ❷  Alice      £    0 £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·    0  0         │Oxford St │
+│          │         ❸  Charlie    £    0 £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·    0  0         │          │
+│          │         ❹  Diana      £    0 £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·    0  0         │          │
+│        ① │            Bank       £13295                ·    ·    ·    ·    ·    ·    ·    ·   32 14         │        ① │
 ├──────────┤                                                                                                  ├──────────┤
-│ Northmbr │ Recent events:                                                                                   │  Chance  │
-│        1M│   • Alice sold house on Old Kent Road (lvl 1, +£25)                                              │1   ?     │
-├──────────┤   • Alice sold house on Whitechapel Road (lvl 1, +£25)                                           ├──────────┤
-│Whitehall │   • Alice sold house on Old Kent Road (lvl 0, +£25)                                              │Park Lane │
-│         1│   • Alice sold house on Whitechapel Road (lvl 0, +£25)                                           │       1⌂1│
-├──────────┤   • Alice mortgaged Old Kent Road (+£30)                                                         ├──────────┤
-│ Electric │   • Alice mortgaged Whitechapel Road (+£30)                                                      │Super Tax │
-│    ⚡  1M│   • Alice went BANKRUPT!                                                                         │   £100   │
-├──────────┤   • Game over (299 turns). Winner: Brad (£7285)                                                  ├──────────┤
-│Pall Mall │                                                                                                  │ Mayfair  │
-│         1│                                                                                                  │       1⌂1│
+│Community │ Recent events:                                                                                   │Community │
+│    📦    │   • Brad CommunityChest: Grand Opera Night. Collect £50 from ev...                               │    📦    │
+│          │   • Alice rolled 2+2 (double)                                                                    │          │
+│          │   • Alice -> Chance                                                                              │          │
+├──────────┤   • Alice Chance: Drunk in charge fine £20.                                                      ├──────────┤
+│  Bow St  │   • Alice rolled 1+1 (double)                                                                    │ Bond St  │
+│         M│   • Alice -> Trafalgar Square                                                                    │          │
+│          │   • Alice paid £20 rent to Brad                                                                  │          │
+│        ① │   • Alice sold house on Old Kent Road (lvl 4, +£25)                                     Alice    │        ① │
+├──────────┤   • Alice rolled 3+4                                                                   Rolled    ├──────────┤
+│Marylebne │   • Alice -> Regent Street                                                                8      │ Lpool St │
+│    🚆    │   • Brad rolled 4+4 (double)                                                                     │    🚆    │
+│          │   • Brad -> Fenchurch St. Station                                                     ╭───────╮  │          │
+│        ① │   • Brad rolled 5+6                                                                   │ ●     │  │        ① │
+├──────────┤   • Brad -> Chance                                                                    │   ●   │  ├──────────┤
+│ Northmbr │   • Brad Chance: You have been elected Chairman of the Board. P...                    │     ● │  │  Chance  │
+│         M│   • Alice rolled 3+5                                                                  ╰───────╯  │    ?     │
+│          │   • Alice -> Mayfair                                                                             │          │
+│        ① │   • Alice paid £2000 rent to Brad                                                     ╭───────╮  │❶         │
+├──────────┤   • Alice sold house on Whitechapel Road (lvl 4, +£25)                                │ ●   ● │  ├──────────┤
+│Whitehall │   • Alice sold house on Old Kent Road (lvl 3, +£25)                                   │   ●   │  │Park Lane │
+│          │   • Alice sold house on Whitechapel Road (lvl 3, +£25)                                │ ●   ● │  │        ⌂1│
+│          │   • Alice sold house on Old Kent Road (lvl 2, +£25)                                   ╰───────╯  │          │
+│        ① │   • Alice sold house on Whitechapel Road (lvl 2, +£25)                                           │        ① │
+├──────────┤   • Alice sold house on Old Kent Road (lvl 1, +£25)                                              ├──────────┤
+│ Electric │   • Alice sold house on Whitechapel Road (lvl 1, +£25)                                           │Super Tax │
+│    ⚡   M│   • Alice sold house on Old Kent Road (lvl 0, +£25)                                              │   £100   │
+│          │   • Alice sold house on Whitechapel Road (lvl 0, +£25)                                           │          │
+│        ① │   • Alice mortgaged Old Kent Road (+£30)                                                         │          │
+├──────────┤   • Alice mortgaged Whitechapel Road (+£30)                                                      ├──────────┤
+│Pall Mall │   • Alice went BANKRUPT!                                                                         │ Mayfair  │
+│          │   • Game over (299 turns). Winner: Brad (£7285)                                                  │        ⌂1│
+│          │                                                                                                  │          │
+│        ① │                    ❶ Visitor   ① Owner   ⌂1-4 Houses   ⌂1 Hotel   M Mortgaged                    │        ① │
 ├──────────┼──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┼──────────┤
 │ JAIL/Vis │ Pentnvl  │Euston Rd │  Chance  │Angel Isl │ Kings X  │ Inc Tax  │Whitechpl │Community │ Old Kent │ GO +£200 │
-│          │       1⌂1│       1⌂1│    ?     │       1⌂1│    🚆   1│   £200   │        1M│    📦    │        1M│          │
+│          │        ⌂1│        ⌂1│    ?     │        ⌂1│    🚆    │   £200   │         M│    📦    │         M│          │
+│          │          │          │          │          │          │          │          │          │          │          │
+│          │        ① │        ① │          │        ① │        ① │          │        ① │          │        ① │          │
 └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘

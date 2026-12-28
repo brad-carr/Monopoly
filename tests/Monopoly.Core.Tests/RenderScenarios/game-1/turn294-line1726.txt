@@ -1,34 +1,56 @@
 ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
 │ FREE PRK │  Strand  │  Chance  │ Fleet St │Trafalgar │Fenchurch │Leicester │ Coventry │ Water Wk │Piccadlly │ GO JAIL! │
-│   £300   │         1│    ?     │        2M│         1│    🚆  2M│       1⌂1│       1⌂1│    💧   1│       1⌂1│          │
+│   £300   │          │    ?     │         M│          │    🚆   M│        ⌂1│        ⌂1│    💧    │        ⌂1│          │
+│          │          │          │          │          │          │          │          │          │          │          │
+│          │        ① │          │        ② │        ① │        ② │        ① │        ① │        ① │        ① │          │
 ├──────────┼──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┼──────────┤
-│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 294  [Free Parking: £300]                                         │Regent St │
-│         1│ ────────────────────────────────────────────────────────                                         │        2M│
-├──────────┤ ╭───────╮  ╭───────╮                                                                             ├──────────┤
-│ Marlboro │ │ ●     │  │ ●   ● │  Alice rolled 3 + 5 = 8                                                     │Oxford St │
-│         1│ │   ●   │  │   ●   │                                                                             │         1│
-├──────────┤ │     ● │  │ ●   ● │                                                                             ├──────────┤
-│Community │ ╰───────╯  ╰───────╯                                                                             │Community │
-│    📦    │                                                                                                  │    📦    │
-├──────────┤    Player       Cash Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB                                ├──────────┤
-│  Bow St  │ 1  Brad       £ 6898 @ 0 ◄   ·    3★   2    2    2    3★   2    2★                               │ Bond St  │
-│        2M│ 2  Alice      £   97 @ 8     2★   ·    1    1    1    ·    1    ·                                │         1│
-├──────────┤ 3  Charlie    £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·                                ├──────────┤
-│Marylebne │ 4  Diana      £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·                                │ Lpool St │
-│    🚆   1│    Bank       £13585         ·    ·    ·    ·    ·    ·    ·    ·                                │    🚆   1│
+│ Vine St  │                     MONOPOLY (UK Edition)  —  Turn 294  [Free Parking: £300]                     │Regent St │
+│          │                     ────────────────────────────────────────────────────────                     │         M│
+│          │                                                                                                  │          │
+│        ① │            Player       Cash  Worth Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB    ⌂  ⌂         │        ② │
+├──────────┤         ❶  Brad       £ 6898 £16258 @ 0 ◄   ·    3★   2    2    2    3★   2    2★   0  8         ├──────────┤
+│ Marlboro │         ❷  Alice      £   97 £ 1322 @ 8     2★   ·    1    1    1    ·    1    ·    0  2         │Oxford St │
+│          │         ❸  Charlie    £    0 £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·    0  0         │          │
+│          │         ❹  Diana      £    0 £    0 OUT     ·    ·    ·    ·    ·    ·    ·    ·    0  0         │          │
+│        ① │            Bank       £13585                ·    ·    ·    ·    ·    ·    ·    ·   32 12         │        ① │
 ├──────────┤                                                                                                  ├──────────┤
-│ Northmbr │ Recent events:                                                                                   │  Chance  │
-│        2M│   • Alice -> Euston Road                                                                         │    ?     │
-├──────────┤   • Alice paid £550 rent to Brad                                                                 ├──────────┤
-│Whitehall │   • Alice mortgaged Electric Company (+£75)                                                      │Park Lane │
-│         1│   • Alice mortgaged Fenchurch St. Station (+£100)                                                │       1⌂1│
-├──────────┤   • Alice mortgaged Northumberland Avenue (+£80)                                                 ├──────────┤
-│ Electric │   • Alice mortgaged Bow Street (+£90)                                                            │Super Tax │
-│    ⚡  2M│   • Alice mortgaged Fleet Street (+£110)                                                         │   £100   │
-├──────────┤   • Alice mortgaged Regent Street (+£150)                                                        ├──────────┤
-│Pall Mall │                                                                                                  │ Mayfair  │
-│         1│                                                                                                  │       1⌂1│
+│Community │ Recent events:                                                                                   │Community │
+│    📦    │   • Brad unmortgaged Liverpool St. Station (-£111)                                               │    📦    │
+│          │   • Brad built on Leicester Square (lvl 1, -£150)                                                │          │
+│          │   • Brad built on Coventry Street (lvl 1, -£150)                                                 │          │
+├──────────┤   • Brad built on Piccadilly (lvl 1, -£150)                                                      ├──────────┤
+│  Bow St  │   • Brad built on Leicester Square (lvl 2, -£150)                                                │ Bond St  │
+│         M│   • Brad built on Coventry Street (lvl 2, -£150)                                                 │          │
+│          │   • Brad built on Piccadilly (lvl 2, -£150)                                                      │          │
+│        ② │   • Brad built on Leicester Square (lvl 3, -£150)                                       Alice    │        ① │
+├──────────┤   • Brad built on Coventry Street (lvl 3, -£150)                                       Rolled    ├──────────┤
+│Marylebne │   • Brad built on Piccadilly (lvl 3, -£150)                                               8      │ Lpool St │
+│    🚆    │   • Brad built on Leicester Square (lvl 4, -£150)                                                │    🚆    │
+│          │   • Brad built on Coventry Street (lvl 4, -£150)                                      ╭───────╮  │          │
+│        ① │   • Brad built on Piccadilly (lvl 4, -£150)                                           │ ●     │  │        ① │
+├──────────┤   • Brad built on Leicester Square (lvl 5, -£150)                                     │   ●   │  ├──────────┤
+│ Northmbr │   • Brad built on Coventry Street (lvl 5, -£150)                                      │     ● │  │  Chance  │
+│         M│   • Brad built on Piccadilly (lvl 5, -£150)                                           ╰───────╯  │    ?     │
+│          │   • Brad rolled 2+3                                                                              │          │
+│        ② │   • Brad -> Community Chest                                                           ╭───────╮  │          │
+├──────────┤   • Brad CommunityChest: Advance to Go (Collect £200).                                │ ●   ● │  ├──────────┤
+│Whitehall │   • Brad -> Go (+£200)                                                                │   ●   │  │Park Lane │
+│          │   • Alice unmortgaged Fleet Street (-£122)                                            │ ●   ● │  │        ⌂1│
+│          │   • Alice unmortgaged Fenchurch St. Station (-£111)                                   ╰───────╯  │          │
+│        ① │   • Alice rolled 3+5                                                                             │        ① │
+├──────────┤   • Alice -> Euston Road                                                                         ├──────────┤
+│ Electric │   • Alice paid £550 rent to Brad                                                                 │Super Tax │
+│    ⚡   M│   • Alice mortgaged Electric Company (+£75)                                                      │   £100   │
+│          │   • Alice mortgaged Fenchurch St. Station (+£100)                                                │          │
+│        ② │   • Alice mortgaged Northumberland Avenue (+£80)                                                 │          │
+├──────────┤   • Alice mortgaged Bow Street (+£90)                                                            ├──────────┤
+│Pall Mall │   • Alice mortgaged Fleet Street (+£110)                                                         │ Mayfair  │
+│          │   • Alice mortgaged Regent Street (+£150)                                                        │        ⌂1│
+│          │                                                                                                  │          │
+│        ① │                    ❶ Visitor   ① Owner   ⌂1-4 Houses   ⌂1 Hotel   M Mortgaged                    │        ① │
 ├──────────┼──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┼──────────┤
 │ JAIL/Vis │ Pentnvl  │Euston Rd │  Chance  │Angel Isl │ Kings X  │ Inc Tax  │Whitechpl │Community │ Old Kent │ GO +£200 │
-│          │       1⌂1│2      1⌂1│    ?     │       1⌂1│    🚆   1│   £200   │       2⌂1│    📦    │       2⌂1│1         │
+│          │        ⌂1│        ⌂1│    ?     │        ⌂1│    🚆    │   £200   │        ⌂1│    📦    │        ⌂1│          │
+│          │          │          │          │          │          │          │          │          │          │          │
+│          │        ① │❷       ① │          │        ① │        ① │          │        ② │          │        ② │❶         │
 └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘

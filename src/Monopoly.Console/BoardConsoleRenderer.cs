@@ -6,8 +6,9 @@ namespace Monopoly.ConsoleApp;
 public sealed class BoardConsoleRenderer : IGameRenderer
 {
     private const int CellWidth = 10;
+    private const int ExtraCardLines = 2;
     private const int GridSize = 11;
-    private const int MaxLogLines = 8;
+    private const int MaxLogLines = 31;
 
     private readonly Queue<string> _log = new();
     private readonly List<string> _history = [];
@@ -19,12 +20,12 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
     private static readonly string[] PlayerColors =
     [
-        "\x1b[96m", // Player 1: Bright Cyan
-        "\x1b[93m", // Player 2: Bright Yellow
-        "\x1b[95m", // Player 3: Bright Magenta
-        "\x1b[92m", // Player 4: Bright Green
-        "\x1b[91m", // Player 5: Bright Red
-        "\x1b[94m", // Player 6: Bright Blue
+        Ansi.BrightCyan,    // Player 1
+        Ansi.BrightYellow,  // Player 2
+        Ansi.BrightMagenta, // Player 3
+        Ansi.BrightGreen,   // Player 4
+        Ansi.BrightRed,     // Player 5
+        Ansi.BrightBlue,    // Player 6
     ];
 
     public BoardConsoleRenderer(int delayMs = 0, string? logFilePath = null)
@@ -69,12 +70,12 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
         if (gameEvent is GameEvent.TradeAccepted accepted)
         {
-            Console.WriteLine($"\x1b[92m  ✓ Trade accepted between {view.GetPlayer(accepted.FromPlayerId).Name} and {view.GetPlayer(accepted.ToPlayerId).Name}!\x1b[0m");
+            Console.WriteLine($"{Ansi.BrightGreen}  ✓ Trade accepted between {view.GetPlayer(accepted.FromPlayerId).Name} and {view.GetPlayer(accepted.ToPlayerId).Name}!{Ansi.Reset}");
             Render(view);
         }
         else if (gameEvent is GameEvent.TradeRejected rejected)
         {
-            Console.WriteLine($"\x1b[91m  ✗ {view.GetPlayer(rejected.ToPlayerId).Name} rejected the trade proposal from {view.GetPlayer(rejected.FromPlayerId).Name}.\x1b[0m");
+            Console.WriteLine($"{Ansi.BrightRed}  ✗ {view.GetPlayer(rejected.ToPlayerId).Name} rejected the trade proposal from {view.GetPlayer(rejected.FromPlayerId).Name}.{Ansi.Reset}");
         }
         else if (gameEvent is not (GameEvent.DiceRolled or GameEvent.PropertyDeclined
             or GameEvent.AuctionStarted or GameEvent.BidPlaced or GameEvent.AuctionNoSale))
@@ -106,18 +107,23 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         var sb = new System.Text.StringBuilder();
         if (!_hasRenderedOnce)
         {
-            sb.Append("\x1b[2J\x1b[H");
+            sb.Append(Ansi.ClearScreen);
             _hasRenderedOnce = true;
         }
         else
         {
-            sb.Append("\x1b[H");
+            sb.Append(Ansi.Home);
         }
 
         // Top row: positions 20..30 (Free Parking -> Go To Jail)
+        var emptyCell = new string(' ', CellWidth);
+        var emptyRow = $"│{string.Join("│", Enumerable.Repeat(emptyCell, GridSize))}│";
         sb.AppendLine(HorizontalBorder('┌', '┬', '┐'));
         sb.AppendLine(RenderRow(Enumerable.Range(20, 11).ToArray(), view, playersByPos));
         sb.AppendLine(RenderOwnerRow(Enumerable.Range(20, 11).ToArray(), view));
+        for (var e = 0; e < ExtraCardLines - 1; e++)
+            sb.AppendLine($"│{string.Join("│", Enumerable.Range(20, 11).Select(p => FormatMiddleCell(p, view)))}│");
+        sb.AppendLine($"│{string.Join("│", Enumerable.Range(20, 11).Select(p => FormatBottomCell(p, view)))}│");
         sb.AppendLine(InnerBorder('├', '┴', '┤', GridSize));
 
         // Middle rows: left col 19..11, right col 31..39
@@ -134,6 +140,13 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
             sb.AppendLine($"│{FormatTileCell(view.Tiles[leftPos], leftPos, playersByPos)}│{line1}│{FormatTileCell(view.Tiles[rightPos], rightPos, playersByPos)}│");
             sb.AppendLine($"│{FormatOwnerCell(leftPos, view)}│{line2}│{FormatOwnerCell(rightPos, view)}│");
+            for (var e = 0; e < ExtraCardLines - 1; e++)
+            {
+                var extraLine = centerRowText(centerIdx++, centerLines, centerWidth);
+                sb.AppendLine($"│{FormatMiddleCell(leftPos, view)}│{extraLine}│{FormatMiddleCell(rightPos, view)}│");
+            }
+            var bottomCenter = centerRowText(centerIdx++, centerLines, centerWidth);
+            sb.AppendLine($"│{FormatBottomCell(leftPos, view)}│{bottomCenter}│{FormatBottomCell(rightPos, view)}│");
 
             if (row < 8)
             {
@@ -146,9 +159,12 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         sb.AppendLine(InnerBorder('├', '┬', '┤', GridSize));
         sb.AppendLine(RenderRow(Enumerable.Range(0, 11).Reverse().ToArray(), view, playersByPos));
         sb.AppendLine(RenderOwnerRow(Enumerable.Range(0, 11).Reverse().ToArray(), view));
+        for (var e = 0; e < ExtraCardLines - 1; e++)
+            sb.AppendLine($"│{string.Join("│", Enumerable.Range(0, 11).Reverse().Select(p => FormatMiddleCell(p, view)))}│");
+        sb.AppendLine($"│{string.Join("│", Enumerable.Range(0, 11).Reverse().Select(p => FormatBottomCell(p, view)))}│");
         sb.AppendLine(HorizontalBorder('└', '┴', '┘'));
 
-        sb.Append("\x1b[J");
+        sb.Append(Ansi.ClearToEnd);
         Console.Write(sb.ToString());
     }
 
@@ -175,8 +191,15 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         }
 
         var text = lines[index];
+        var isLeft = text.StartsWith('\x01');
+        if (isLeft)
+            text = text[1..];
         var pad = Math.Max(0, width - VisibleLength(text));
-        return $" {text}{new string(' ', Math.Max(0, pad - 1))}";
+        if (isLeft)
+            return $" {text}{new string(' ', Math.Max(0, pad - 1))}";
+        var leftPad = pad / 2;
+        var rightPad = pad - leftPad;
+        return $"{new string(' ', leftPad)}{text}{new string(' ', rightPad)}";
     }
 
     private List<string> BuildCenterLines(GameView view)
@@ -187,15 +210,26 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             new string('─', 56),
         };
 
+        var diceLines = new List<string>();
         if (_lastRoll is var (d1, d2, isDouble, roller))
         {
             var (a1, a2, a3) = PipDieRows(d1);
             var (b1, b2, b3) = PipDieRows(d2);
-            lines.Add("╭───────╮  ╭───────╮");
-            lines.Add($"│ {a1} │  │ {b1} │  {roller} rolled {d1} + {d2} = {d1 + d2}{(isDouble ? "  DOUBLE!" : "")}");
-            lines.Add($"│ {a2} │  │ {b2} │");
-            lines.Add($"│ {a3} │  │ {b3} │");
-            lines.Add("╰───────╯  ╰───────╯");
+            diceLines.Add(roller);
+            diceLines.Add("Rolled");
+            diceLines.Add($"{d1 + d2}{(isDouble ? "!" : "")}");
+            diceLines.Add("");
+            diceLines.Add("╭───────╮");
+            diceLines.Add($"│ {a1} │");
+            diceLines.Add($"│ {a2} │");
+            diceLines.Add($"│ {a3} │");
+            diceLines.Add("╰───────╯");
+            diceLines.Add("");
+            diceLines.Add("╭───────╮");
+            diceLines.Add($"│ {b1} │");
+            diceLines.Add($"│ {b2} │");
+            diceLines.Add($"│ {b3} │");
+            diceLines.Add("╰───────╯");
         }
 
         lines.Add("");
@@ -214,16 +248,18 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         };
 
         const int nameWidth = 10;
-        var headerCols = string.Join(" ", colorGroups.Select(g => $"{StreetBannerColor(g.Group)}{g.Tag,-4}\x1b[0m"));
-        lines.Add($"   {"Player",-nameWidth} {"Cash",6} {"Status",-6} {headerCols}");
+        var headerCols = string.Join(" ", colorGroups.Select(g => $"{StreetBannerColor(g.Group)}{g.Tag,-4}{Ansi.Reset}"));
+        var houseHeader = $"{Ansi.BrightGreen}⌂{Ansi.Reset}";
+        var hotelHeader = $"{Ansi.BrightRed}⌂{Ansi.Reset}";
+        lines.Add($"   {"Player",-nameWidth} {"Cash",6} {"Worth",6} {"Status",-6} {headerCols}  {houseHeader}  {hotelHeader}");
 
         for (var i = 0; i < view.Players.Count; i++)
         {
             var p = view.Players[i];
             if (p.Type != AccountType.Player) continue;
-            var idCol = $"{PlayerColor(i)}{PlayerMarker(i)}\x1b[0m";
+            var idCol = $"{PlayerColor(i)}{PlayerMarker(i)}{Ansi.Reset}";
             var name = p.Name.Length > nameWidth ? p.Name[..nameWidth] : p.Name.PadRight(nameWidth);
-            var coloredName = $"{PlayerColor(i)}{name}\x1b[0m";
+            var coloredName = $"{PlayerColor(i)}{name}{Ansi.Reset}";
             var status = p.IsBankrupt
                 ? "OUT  "
                 : p.InJail
@@ -231,6 +267,15 @@ public sealed class BoardConsoleRenderer : IGameRenderer
                     : p.Id == view.CurrentPlayerId
                         ? $"@{p.Position,2} ◄"
                         : $"@{p.Position,2}  ";
+            var propValue = p.OwnedPositions.Sum(pos =>
+            {
+                var prop = view.GetProperty(pos);
+                var tile = view.Tiles[pos];
+                return (prop.IsMortgaged ? tile.MortgageValue : tile.Price) + (prop.Houses * tile.HouseCost);
+            });
+            var netWorth = p.Cash + propValue;
+            var playerHouses = p.OwnedPositions.Select(view.GetProperty).Where(pr => pr.Houses is >= 1 and <= 4).Sum(pr => pr.Houses);
+            var playerHotels = p.OwnedPositions.Select(view.GetProperty).Count(pr => pr.Houses == 5);
 
             var cells = colorGroups.Select(g =>
             {
@@ -240,7 +285,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
                 var text = owned == groupTiles.Count ? $"{owned}★" : $"{owned}";
                 return $" {text,-3}";
             });
-            lines.Add($"{idCol}  {coloredName} £{p.Cash,5} {status,-6} " + string.Join(" ", cells));
+            lines.Add($"{idCol}  {coloredName} £{p.Cash,5} £{netWorth,5} {status,-6} " + string.Join(" ", cells) + $" {playerHouses,2} {playerHotels,2}");
         }
 
         var bankPlayer = view.Players.FirstOrDefault(p => p.Id.IsBank);
@@ -251,14 +296,40 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             var unowned = groupTiles.Count(t => view.GetProperty(t.Position).OwnerId is not AccountId oid || oid.IsBank);
             return unowned == 0 ? " ·  " : $" {unowned,-3}";
         });
-        lines.Add($"   {"Bank",-nameWidth} £{bankCash,5} {"",-6} " + string.Join(" ", bankCells));
+        lines.Add($"   {"Bank",-nameWidth} £{bankCash,5} {"",6} {"",-6} " + string.Join(" ", bankCells) + $" {view.AvailableHouses,2} {view.AvailableHotels,2}");
 
         lines.Add("");
-        lines.Add("Recent events:");
+        var eventRows = new List<string> { $"{Ansi.Gray}Recent events:{Ansi.Reset}" };
         foreach (var entry in _log)
         {
-            lines.Add($"  • {(entry.Length > 78 ? entry[..75] + "..." : entry)}");
+            eventRows.Add($"{Ansi.Gray}  • {(entry.Length > 62 ? entry[..59] + "..." : entry)}{Ansi.Reset}");
         }
+        var combinedRows = Math.Max(eventRows.Count, diceLines.Count);
+        var diceStartRow = Math.Max(0, (combinedRows - diceLines.Count) / 2);
+        var innerW = (CellWidth * 9) + 8 - 3; // 1 char left margin, 2 chars right margin
+        var diceW = diceLines.Count > 0 ? diceLines.Max(d => VisibleLength(d)) : 0;
+        for (var r = 0; r < combinedRows; r++)
+        {
+            var left = r < eventRows.Count ? eventRows[r] : "";
+            var diceIdx = r - diceStartRow;
+            var right = diceIdx >= 0 && diceIdx < diceLines.Count ? diceLines[diceIdx] : "";
+            if (right.Length > 0)
+            {
+                var rightPad = (diceW - VisibleLength(right)) / 2;
+                var centeredDice = $"{new string(' ', rightPad)}{right}{new string(' ', diceW - VisibleLength(right) - rightPad)}";
+                var gap = Math.Max(2, innerW - VisibleLength(left) - diceW);
+                lines.Add($"\x01{left}{new string(' ', gap)}{centeredDice}");
+            }
+            else
+            {
+                lines.Add($"\x01{left}");
+            }
+        }
+
+        var totalCenterRows = 9 * (2 + ExtraCardLines) + 8;
+        while (lines.Count < totalCenterRows - 1)
+            lines.Add("");
+        lines.Add($"{Ansi.Gray}❶ Visitor   ① Owner   {Ansi.BrightGreen}⌂1-4{Ansi.Gray} Houses   {Ansi.BrightRed}⌂1{Ansi.Gray} Hotel   M Mortgaged{Ansi.Reset}");
 
         return lines;
     }
@@ -320,7 +391,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     {
         var label = ShortName(tile);
         var color = StreetBannerColor(tile.ColorGroup);
-        var reset = color.Length > 0 ? "\x1b[0m" : "";
+        var reset = color.Length > 0 ? Ansi.Reset : "";
         var width = VisualWidth(label);
         string padded;
         if (width >= CellWidth)
@@ -358,9 +429,94 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         return width;
     }
 
-    private static string PlayerMarker(int index) => (index + 1).ToString();
+    private static string PlayerMarker(int index) => index switch
+    {
+        0 => "❶",
+        1 => "❷",
+        2 => "❸",
+        3 => "❹",
+        4 => "❺",
+        5 => "❻",
+        _ => (index + 1).ToString()
+    };
+
+    private static string OwnerMarker(int index) => index switch
+    {
+        0 => "①",
+        1 => "②",
+        2 => "③",
+        3 => "④",
+        4 => "⑤",
+        5 => "⑥",
+        _ => (index + 1).ToString()
+    };
 
     private static string PlayerColor(int index) => PlayerColors[index % PlayerColors.Length];
+
+    private static ((string Part, int Len) Row2, (string Part, int Len) Row3, (string Part, int Len) Bottom) SplitVisitors(int pos, GameView view)
+    {
+        var visitors = new List<(string Part, int Len)>();
+        for (var i = 0; i < view.Players.Count; i++)
+        {
+            var p = view.Players[i];
+            if (p.Type != AccountType.Player || p.IsBankrupt || p.Position != pos) continue;
+            var m = PlayerMarker(i);
+            visitors.Add(($"{PlayerColor(i)}{m}{Ansi.Reset}", m.Length));
+        }
+
+        if (visitors.Count == 0)
+            return (("", 0), ("", 0), ("", 0));
+
+        var row2 = visitors.Count >= 4 ? visitors[0] : ("", 0);
+        var row3 = visitors.Count switch
+        {
+            >= 4 => visitors[1],
+            >= 2 => visitors[0],
+            _ => ("", 0)
+        };
+        var skip = visitors.Count switch
+        {
+            >= 4 => 2,
+            >= 2 => 1,
+            _ => 0
+        };
+        var bottomList = visitors.Skip(skip).ToList();
+        var bottomPart = string.Join(" ", bottomList.Select(v => v.Part));
+        var bottomLen = bottomList.Sum(v => v.Len) + Math.Max(0, bottomList.Count - 1);
+        return (row2, row3, (bottomPart, bottomLen));
+    }
+
+    private static string FormatMiddleCell(int pos, GameView view)
+    {
+        var (_, row3, _) = SplitVisitors(pos, view);
+        return $"{row3.Part}{new string(' ', Math.Max(0, CellWidth - row3.Len))}";
+    }
+
+    private static string FormatBottomCell(int pos, GameView view)
+    {
+        var tile = view.Tiles[pos];
+        var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
+
+        var (_, _, bottom) = SplitVisitors(pos, view);
+        var leftPart = bottom.Part;
+        var leftLen = bottom.Len;
+
+        var rightPart = "";
+        var rightLen = 0;
+        if (tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is AccountId ownerId)
+        {
+            var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == ownerId);
+            if (ownerIdx >= 0)
+            {
+                var marker = OwnerMarker(ownerIdx);
+                rightPart = $"{PlayerColor(ownerIdx)}{marker}{Ansi.Reset} ";
+                rightLen = marker.Length + 1;
+            }
+        }
+
+        var pad = Math.Max(0, CellWidth - leftLen - rightLen);
+        return $"{leftPart}{new string(' ', pad)}{rightPart}";
+    }
 
     private static string FormatOwnerCell(int pos, GameView view)
     {
@@ -370,10 +526,10 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         string? centerIcon = tile.Type switch
         {
             TileType.Station => "🚆",
-            TileType.Chance => "\x1b[93m?\x1b[0m",
+            TileType.Chance => $"{Ansi.BrightYellow}?{Ansi.Reset}",
             TileType.CommunityChest => "📦",
-            TileType.FreeParking when view.FreeParkingPot > 0 => $"\x1b[92m£{view.FreeParkingPot}\x1b[0m",
-            TileType.Tax => $"\x1b[91m£{tile.TaxAmount}\x1b[0m",
+            TileType.FreeParking when view.FreeParkingPot > 0 => $"{Ansi.BrightGreen}£{view.FreeParkingPot}{Ansi.Reset}",
+            TileType.Tax => $"{Ansi.BrightRed}£{tile.TaxAmount}{Ansi.Reset}",
             _ when tile.Id == "electric_company" => "⚡",
             _ when tile.Id == "water_works" => "💧",
             _ => null
@@ -386,52 +542,31 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             _ => 2
         };
 
-        // Left: occupying player IDs (no square brackets)
-        var leftParts = new List<string>();
-        var leftLen = 0;
-        for (var i = 0; i < view.Players.Count; i++)
-        {
-            var p = view.Players[i];
-            if (p.Type != AccountType.Player) continue;
-            if (!p.IsBankrupt && p.Type == AccountType.Player && p.Position == pos)
-            {
-                var m = PlayerMarker(i);
-                leftParts.Add($"{PlayerColor(i)}{m}\x1b[0m");
-                leftLen += m.Length;
-            }
-        }
-        var leftPart = string.Concat(leftParts);
+        // Row 2: optional left visitor pill (when >= 3 visitors) + center icon + house/mortgage badge
+        var (row2Left, _, _) = SplitVisitors(pos, view);
+        var leftPart = row2Left.Part;
+        var leftLen = row2Left.Len;
 
-        // Right: owner ID + house/hotel/mortgage badge
+        // Right: house/hotel/mortgage badge
         var rightParts = new List<string>();
         var rightLen = 0;
-        if (tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is AccountId ownerId)
-        {
-            var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == ownerId);
-            if (ownerIdx >= 0)
-            {
-                var marker = PlayerMarker(ownerIdx);
-                rightParts.Add($"{PlayerColor(ownerIdx)}{marker}\x1b[0m");
-                rightLen += marker.Length;
-            }
-        }
 
         if (prop is not null && prop.Houses > 0)
         {
             if (prop.Houses == 5)
             {
-                rightParts.Add("\x1b[91m⌂1\x1b[0m");
+                rightParts.Add($"{Ansi.BrightRed}⌂1{Ansi.Reset}");
                 rightLen += 2;
             }
             else
             {
-                rightParts.Add($"\x1b[92m⌂{prop.Houses}\x1b[0m");
+                rightParts.Add($"{Ansi.BrightGreen}⌂{prop.Houses}{Ansi.Reset}");
                 rightLen += 2;
             }
         }
         else if (prop?.IsMortgaged == true)
         {
-            rightParts.Add("\x1b[90mM\x1b[0m");
+            rightParts.Add($"{Ansi.Gray}M{Ansi.Reset}");
             rightLen += 1;
         }
         var rightPart = string.Concat(rightParts);
@@ -449,12 +584,6 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         {
             var pad = Math.Max(0, CellWidth - leftLen - rightLen);
             content = $"{leftPart}{new string(' ', pad)}{rightPart}";
-        }
-
-        var currentPlayer = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId && !p.IsBankrupt);
-        if (currentPlayer is not null && currentPlayer.Position == pos)
-        {
-            return $"\x1b[48;5;238m{content}\x1b[0m";
         }
 
         return content;
@@ -503,14 +632,14 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
     private static string StreetBannerColor(ColorGroup group) => group switch
     {
-        ColorGroup.Brown => "\x1b[48;5;94;97m",          // Brown bg, white text
-        ColorGroup.LightBlue => "\x1b[48;5;117;38;5;16m", // Light blue bg, pure black text
-        ColorGroup.Pink => "\x1b[48;5;205;38;5;16m",      // Pink bg, pure black text
-        ColorGroup.Orange => "\x1b[48;5;208;38;5;16m",    // Orange bg, pure black text
-        ColorGroup.Red => "\x1b[48;5;196;97m",            // Red bg, white text
-        ColorGroup.Yellow => "\x1b[48;5;226;38;5;16m",    // Yellow bg, pure black text
-        ColorGroup.Green => "\x1b[48;5;34;38;5;16m",      // Green bg, pure black text
-        ColorGroup.DarkBlue => "\x1b[48;5;18;97m",        // Dark blue bg, white text
+        ColorGroup.Brown => $"{Ansi.Bg256(94)}{Ansi.BrightWhite}",    // Brown bg, white text
+        ColorGroup.LightBlue => $"{Ansi.Bg256(117)}{Ansi.Fg256(16)}", // Light blue bg, pure black text
+        ColorGroup.Pink => $"{Ansi.Bg256(205)}{Ansi.Fg256(16)}",      // Pink bg, pure black text
+        ColorGroup.Orange => $"{Ansi.Bg256(208)}{Ansi.Fg256(16)}",    // Orange bg, pure black text
+        ColorGroup.Red => $"{Ansi.Bg256(196)}{Ansi.BrightWhite}",     // Red bg, white text
+        ColorGroup.Yellow => $"{Ansi.Bg256(226)}{Ansi.Fg256(16)}",    // Yellow bg, pure black text
+        ColorGroup.Green => $"{Ansi.Bg256(34)}{Ansi.Fg256(16)}",      // Green bg, pure black text
+        ColorGroup.DarkBlue => $"{Ansi.Bg256(18)}{Ansi.BrightWhite}", // Dark blue bg, white text
         _ => ""
     };
 
