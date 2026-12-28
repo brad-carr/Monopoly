@@ -1,0 +1,130 @@
+using System.Text;
+using Monopoly.Core.Data;
+using Monopoly.Core.Model;
+using Monopoly.Tui;
+using Terminal.Gui.App;
+using Terminal.Gui.Drivers;
+using Terminal.Gui.ViewBase;
+using Xunit;
+
+namespace Monopoly.Tui.Tests;
+
+public sealed class BoardViewTests
+{
+    private static string RenderHeadless(BoardView boardView, int cols = 130, int rows = 50)
+    {
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+
+        var window = new Terminal.Gui.Views.Window
+        {
+            X = 0,
+            Y = 0,
+            Width = cols,
+            Height = rows,
+        };
+        boardView.X = 0;
+        boardView.Y = 0;
+        boardView.Width = Dim.Fill();
+        boardView.Height = Dim.Fill();
+        window.Add(boardView);
+
+        app.Begin(window);
+        app.Driver!.SetScreenSize(cols, rows);
+        window.Layout();
+        window.Draw();
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < rows; r++)
+        {
+            for (var c = 0; c < cols; c++)
+            {
+                sb.Append(contents[r, c].Grapheme);
+            }
+            sb.AppendLine();
+        }
+        return sb.ToString();
+    }
+
+    private static GameView CreateSampleGameView()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var tiles = board.Tiles;
+        var bankId = new AccountId(Guid.NewGuid());
+        var fpId = new AccountId(Guid.NewGuid());
+        var aliceId = new AccountId(Guid.NewGuid());
+        var bobId = new AccountId(Guid.NewGuid());
+
+        var players = new List<AccountSnapshot>
+        {
+            new(bankId, "Bank", "", 15000, 0, false, 0, 0, false, [], Type: AccountType.Bank),
+            new(fpId, "FreeParking", "", 250, 0, false, 0, 0, false, [], Type: AccountType.FreeParking),
+            new(aliceId, "Alice", "🎩", 1200, 1, false, 0, 0, false, [1, 3], Type: AccountType.Player),
+            new(bobId, "Bob", "🚗", 850, 10, true, 1, 0, false, [39], Type: AccountType.Player),
+        };
+
+        var properties = tiles.Select(t => t.Position switch
+        {
+            1 => new PropertySnapshot(1, aliceId, 2, false),
+            3 => new PropertySnapshot(3, aliceId, 0, true),
+            39 => new PropertySnapshot(39, bobId, 5, false),
+            _ => new PropertySnapshot(t.Position, null, 0, false),
+        }).ToList();
+
+        return new GameView(
+            TurnNumber: 12,
+            CurrentPlayerId: aliceId,
+            Tiles: tiles,
+            Players: players,
+            Properties: properties,
+            AvailableHouses: 30,
+            AvailableHotels: 11);
+    }
+
+    [Fact]
+    public void EmptyState_ShowsWaitingMessage()
+    {
+        var board = new BoardView();
+        var screen = RenderHeadless(board);
+
+        Assert.Contains("Waiting for game start...", screen);
+    }
+
+    [Fact]
+    public void LiveState_RendersBoardScoreboardDiceAndEvents()
+    {
+        var board = new BoardView();
+        board.UpdateState(
+            CreateSampleGameView(),
+            eventLine: "Alice built on Old Kent Road",
+            dice: (4, 3, false, "Alice"));
+
+        var screen = RenderHeadless(board, cols: 130, rows: 50);
+
+        Assert.Contains("MONOPOLY (UK Edition)", screen);
+        Assert.Contains("Turn 12", screen);
+        Assert.Contains("Free Parking: £250", screen);
+        Assert.Contains("Alice", screen);
+        Assert.Contains("Bob", screen);
+        Assert.Contains("J^1", screen);
+        Assert.Contains("Old Kent", screen);
+        Assert.Contains("Mayfair", screen);
+        Assert.Contains("Alice rolled 7", screen);
+        Assert.Contains("Alice built on Old Kent Road", screen);
+        Assert.Contains("❶ Visitor", screen);
+    }
+
+    [Theory]
+    [InlineData(130, 48)]
+    [InlineData(130, 60)]
+    public void ResizeReflow_RendersWithoutThrowing(int cols, int rows)
+    {
+        var board = new BoardView();
+        board.UpdateState(CreateSampleGameView(), eventLine: "Turn started", dice: (6, 6, true, "Bob"));
+
+        var screen = RenderHeadless(board, cols, rows);
+
+        Assert.Contains("FREE PRK", screen);
+        Assert.Contains("GO +£200", screen);
+    }
+}

@@ -1,0 +1,491 @@
+using Monopoly.Core.Model;
+using Terminal.Gui.Drawing;
+using Terminal.Gui.ViewBase;
+using Attribute = Terminal.Gui.Drawing.Attribute;
+
+namespace Monopoly.Tui;
+
+public sealed class BoardView : View
+{
+    private const int CellWidth = 10;
+    private static readonly string[] SolidPills = ["❶", "❷", "❸", "❹", "❺", "❻"];
+    private static readonly string[] OutlinePills = ["①", "②", "③", "④", "⑤", "⑥"];
+
+    private static readonly Color[] PlayerColors =
+    [
+        Color.BrightCyan,
+        Color.BrightYellow,
+        Color.BrightMagenta,
+        Color.BrightGreen,
+        Color.BrightRed,
+        Color.BrightBlue,
+    ];
+
+    private static readonly Dictionary<ColorGroup, (Color Bg, Color Fg)> GroupColors = new()
+    {
+        [ColorGroup.Brown] = (new Color(139, 69, 19), Color.White),
+        [ColorGroup.LightBlue] = (new Color(135, 206, 250), Color.Black),
+        [ColorGroup.Pink] = (new Color(255, 105, 180), Color.Black),
+        [ColorGroup.Orange] = (new Color(255, 165, 0), Color.Black),
+        [ColorGroup.Red] = (new Color(220, 20, 60), Color.White),
+        [ColorGroup.Yellow] = (new Color(255, 215, 0), Color.Black),
+        [ColorGroup.Green] = (new Color(0, 128, 0), Color.White),
+        [ColorGroup.DarkBlue] = (new Color(0, 0, 139), Color.White),
+    };
+
+    private static readonly Dictionary<int, string> ShortNames = new()
+    {
+        [0] = "GO +£200",
+        [1] = "Old Kent",
+        [2] = "Community",
+        [3] = "Whitechpl",
+        [4] = "Inc Tax",
+        [5] = "Kings X",
+        [6] = "Angel Isl",
+        [7] = "Chance",
+        [8] = "Euston Rd",
+        [9] = "Pentnvl",
+        [10] = "JAIL/Vis",
+        [11] = "Pall Mall",
+        [12] = "Electric",
+        [13] = "Whitehall",
+        [14] = "Northmbr",
+        [15] = "Marylebne",
+        [16] = "Bow St",
+        [17] = "Community",
+        [18] = "Marlboro",
+        [19] = "Vine St",
+        [20] = "FREE PRK",
+        [21] = "Strand",
+        [22] = "Chance",
+        [23] = "Fleet St",
+        [24] = "Trafalgar",
+        [25] = "Fenchurch",
+        [26] = "Leicester",
+        [27] = "Coventry",
+        [28] = "Water Wk",
+        [29] = "Piccadlly",
+        [30] = "GO JAIL!",
+        [31] = "Regent St",
+        [32] = "Oxford St",
+        [33] = "Community",
+        [34] = "Bond St",
+        [35] = "Lpool St",
+        [36] = "Chance",
+        [37] = "Park Lane",
+        [38] = "Super Tax",
+        [39] = "Mayfair",
+    };
+
+    private GameView? _view;
+    private readonly List<string> _events = [];
+    private (int D1, int D2, bool IsDouble, string Roller)? _lastDice;
+
+    public void UpdateState(GameView view, string? eventLine, (int D1, int D2, bool IsDouble, string Roller)? dice)
+    {
+        _view = view;
+        if (eventLine is not null)
+        {
+            _events.Add(eventLine);
+            if (_events.Count > 100)
+                _events.RemoveAt(0);
+        }
+        if (dice is not null)
+            _lastDice = dice;
+
+        SetNeedsDraw();
+    }
+
+    protected override bool OnDrawingContent(DrawContext? context)
+    {
+        var defaultAttr = GetAttributeForRole(VisualRole.Normal);
+        var borderAttr = new Attribute(Color.Gray, defaultAttr.Background);
+
+        ClearViewport();
+
+        if (_view is null)
+        {
+            SetAttribute(defaultAttr);
+            Move(2, 1);
+            AddStr("Waiting for game start...");
+            return true;
+        }
+
+        var view = _view;
+        var playerList = view.Players.Where(p => p.Type == AccountType.Player).ToList();
+        var playerIndex = new Dictionary<AccountId, int>();
+        for (var i = 0; i < playerList.Count; i++)
+            playerIndex[playerList[i].Id] = i;
+
+        var playersByPos = playerList
+            .Where(p => !p.IsBankrupt)
+            .GroupBy(p => p.Position)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var extraCardLines = Viewport.Height >= 56 ? 1 : 0;
+        var cardHeight = 2 + extraCardLines; // header + icon/pill row + optional bottom row
+        var innerStartX = CellWidth + 2;
+        var innerWidth = (CellWidth + 1) * 9 - 1;
+
+        var y = 0;
+
+        // Top border
+        SetAttribute(borderAttr);
+        Move(0, y++);
+        AddStr("┌" + string.Join("┬", Enumerable.Repeat(new string('─', CellWidth), 11)) + "┐");
+
+        // Top row (positions 20..30)
+        var topRow = Enumerable.Range(20, 11).ToArray();
+        DrawTileRow(topRow, y, cardHeight, view, playersByPos, playerIndex, borderAttr, defaultAttr);
+        y += cardHeight;
+
+        // Divider below top row
+        SetAttribute(borderAttr);
+        Move(0, y++);
+        AddStr("├" + new string('─', CellWidth) + "┼"
+               + string.Join("┴", Enumerable.Repeat(new string('─', CellWidth), 9))
+               + "┼" + new string('─', CellWidth) + "┤");
+
+        // Side rows (left: 19..11, right: 31..39)
+        var innerStartY = y;
+        for (var rowIdx = 0; rowIdx < 9; rowIdx++)
+        {
+            var leftPos = 19 - rowIdx;
+            var rightPos = 31 + rowIdx;
+
+            DrawSingleTileLines(0, y, leftPos, cardHeight, view, playersByPos, playerIndex, borderAttr, defaultAttr, drawRightBorder: true);
+            DrawSingleTileLines((CellWidth + 1) * 10, y, rightPos, cardHeight, view, playersByPos, playerIndex, borderAttr, defaultAttr, drawRightBorder: true);
+            y += cardHeight;
+
+            if (rowIdx < 8)
+            {
+                SetAttribute(borderAttr);
+                Move(0, y);
+                AddStr("├" + new string('─', CellWidth) + "┤");
+                Move((CellWidth + 1) * 10, y);
+                AddStr("├" + new string('─', CellWidth) + "┤");
+                y++;
+            }
+        }
+
+        var innerEndY = y - 1;
+
+        // Divider above bottom row
+        SetAttribute(borderAttr);
+        Move(0, y++);
+        AddStr("├" + new string('─', CellWidth) + "┼"
+               + string.Join("┬", Enumerable.Repeat(new string('─', CellWidth), 9))
+               + "┼" + new string('─', CellWidth) + "┤");
+
+        // Bottom row (positions 10..0)
+        var bottomRow = Enumerable.Range(0, 11).Reverse().ToArray();
+        DrawTileRow(bottomRow, y, cardHeight, view, playersByPos, playerIndex, borderAttr, defaultAttr);
+        y += cardHeight;
+
+        // Bottom border
+        SetAttribute(borderAttr);
+        Move(0, y);
+        AddStr("└" + string.Join("┴", Enumerable.Repeat(new string('─', CellWidth), 11)) + "┘");
+
+        // Center panel content
+        DrawCenterPanel(innerStartX, innerStartY, innerWidth, innerEndY - innerStartY + 1, view, playerList, defaultAttr);
+
+        return true;
+    }
+
+    private void DrawTileRow(
+        int[] positions,
+        int startY,
+        int cardHeight,
+        GameView view,
+        Dictionary<int, List<AccountSnapshot>> playersByPos,
+        Dictionary<AccountId, int> playerIndex,
+        Attribute borderAttr,
+        Attribute defaultAttr)
+    {
+        for (var i = 0; i < positions.Length; i++)
+        {
+            var x = i * (CellWidth + 1);
+            DrawSingleTileLines(x, startY, positions[i], cardHeight, view, playersByPos, playerIndex, borderAttr, defaultAttr, drawRightBorder: i == positions.Length - 1);
+        }
+    }
+
+    private void DrawSingleTileLines(
+        int x,
+        int y,
+        int pos,
+        int cardHeight,
+        GameView view,
+        Dictionary<int, List<AccountSnapshot>> playersByPos,
+        Dictionary<AccountId, int> playerIndex,
+        Attribute borderAttr,
+        Attribute defaultAttr,
+        bool drawRightBorder)
+    {
+        var tile = view.Tiles[pos];
+        var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
+        var visitors = playersByPos.GetValueOrDefault(pos) ?? [];
+        var name = CenterText(ShortNames.GetValueOrDefault(pos, tile.Name), CellWidth);
+
+        // Line 0: Header / color band
+        SetAttribute(borderAttr);
+        Move(x, y);
+        AddStr("│");
+        if (GroupColors.TryGetValue(tile.ColorGroup, out var gc))
+            SetAttribute(new Attribute(gc.Fg, gc.Bg));
+        else
+            SetAttribute(defaultAttr);
+        AddStr(name);
+        if (drawRightBorder)
+        {
+            SetAttribute(borderAttr);
+            AddStr("│");
+        }
+
+        // Line 1: Icon + owner/house summary (or visitor pills in compact mode)
+        SetAttribute(borderAttr);
+        Move(x, y + 1);
+        AddStr("│");
+        SetAttribute(defaultAttr);
+
+        var icon = GetTileIcon(tile, pos);
+        DrawCellContent(x + 1, y + 1, icon, visitors, prop, playerIndex, defaultAttr, showVisitors: cardHeight == 2);
+
+        if (drawRightBorder)
+        {
+            SetAttribute(borderAttr);
+            Move(x + 1 + CellWidth, y + 1);
+            AddStr("│");
+        }
+
+        // Optional Line 2: Visitors + Owner/Houses
+        if (cardHeight > 2)
+        {
+            SetAttribute(borderAttr);
+            Move(x, y + 2);
+            AddStr("│");
+            SetAttribute(defaultAttr);
+            DrawCellContent(x + 1, y + 2, "", visitors, prop, playerIndex, defaultAttr, showVisitors: true);
+            if (drawRightBorder)
+            {
+                SetAttribute(borderAttr);
+                Move(x + 1 + CellWidth, y + 2);
+                AddStr("│");
+            }
+        }
+    }
+
+    private void DrawCellContent(
+        int startX,
+        int y,
+        string icon,
+        List<AccountSnapshot> visitors,
+        PropertySnapshot? prop,
+        Dictionary<AccountId, int> playerIndex,
+        Attribute defaultAttr,
+        bool showVisitors)
+    {
+        Move(startX, y);
+        SetAttribute(defaultAttr);
+        AddStr(new string(' ', CellWidth));
+
+        var cx = startX;
+        if (showVisitors && visitors.Count > 0)
+        {
+            foreach (var v in visitors.Take(4))
+            {
+                var idx = playerIndex.GetValueOrDefault(v.Id, 0);
+                SetAttribute(new Attribute(PlayerColors[idx % PlayerColors.Length], defaultAttr.Background));
+                Move(cx++, y);
+                AddStr(SolidPills[idx % SolidPills.Length]);
+            }
+        }
+
+        if (!string.IsNullOrEmpty(icon) && cx <= startX + CellWidth - 2)
+        {
+            var iconX = icon == "P" ? startX + 4 : startX + Math.Max(cx - startX, (CellWidth - 2) / 2);
+            if (icon == "P")
+            {
+                SetAttribute(new Attribute(Color.White, new Color(0, 80, 180)));
+                Move(iconX, y);
+                AddStr(" P ");
+            }
+            else
+            {
+                SetAttribute(defaultAttr);
+                Move(iconX, y);
+                AddStr(icon);
+            }
+        }
+
+        if (prop?.OwnerId is { } ownerId)
+        {
+            var idx = playerIndex.GetValueOrDefault(ownerId, 0);
+            var rx = startX + CellWidth - 1;
+            if (prop.IsMortgaged)
+            {
+                SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
+                Move(rx - 1, y);
+                AddStr("M");
+            }
+            else if (prop.Houses >= 5)
+            {
+                SetAttribute(new Attribute(Color.BrightRed, defaultAttr.Background));
+                Move(rx - 1, y);
+                AddStr("⌂1");
+                rx -= 2;
+            }
+            else if (prop.Houses > 0)
+            {
+                SetAttribute(new Attribute(Color.BrightGreen, defaultAttr.Background));
+                Move(rx - 1, y);
+                AddStr($"⌂{prop.Houses}");
+                rx -= 2;
+            }
+
+            SetAttribute(new Attribute(PlayerColors[idx % PlayerColors.Length], defaultAttr.Background));
+            Move(rx, y);
+            AddStr(OutlinePills[idx % OutlinePills.Length]);
+        }
+    }
+
+    private void DrawCenterPanel(
+        int startX,
+        int startY,
+        int width,
+        int height,
+        GameView view,
+        List<AccountSnapshot> players,
+        Attribute defaultAttr)
+    {
+        var y = startY;
+        var title = $"MONOPOLY (UK Edition) — Turn {view.TurnNumber}  [Free Parking: £{view.FreeParkingPot}]";
+        SetAttribute(new Attribute(Color.BrightYellow, defaultAttr.Background));
+        Move(startX + Math.Max(0, (width - title.Length) / 2), y++);
+        AddStr(title);
+
+        SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
+        Move(startX + 4, y++);
+        AddStr(new string('─', Math.Max(0, width - 8)));
+
+        // Scoreboard
+        y++;
+        var header = $"{"Player",-12} {"Cash",7} {"Worth",7} {"Pos",4} {"Status",-7}";
+        SetAttribute(new Attribute(Color.White, defaultAttr.Background));
+        Move(startX + 4, y++);
+        AddStr(header);
+
+        for (var i = 0; i < players.Count; i++)
+        {
+            var p = players[i];
+            var worth = view.GetNetWorth(p);
+            var status = p.IsBankrupt ? "OUT" : p.InJail ? $"J^{p.JailTurns}" : (p.Id == view.CurrentPlayerId ? "◄" : "");
+            var pill = SolidPills[i % SolidPills.Length];
+            var pColor = PlayerColors[i % PlayerColors.Length];
+
+            Move(startX + 2, y);
+            SetAttribute(new Attribute(pColor, defaultAttr.Background));
+            AddStr(pill);
+            SetAttribute(p.IsBankrupt ? new Attribute(Color.Gray, defaultAttr.Background) : defaultAttr);
+            AddStr($" {p.Name,-11} £{p.Cash,6} £{worth,6} @{p.Position,2} {status,-7}");
+            y++;
+        }
+
+        var bank = view.Players.FirstOrDefault(p => p.Type == AccountType.Bank);
+        if (bank is not null)
+        {
+            SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
+            Move(startX + 4, y++);
+            AddStr($"Bank  £{bank.Cash,-8}  Houses: {view.AvailableHouses,2}  Hotels: {view.AvailableHotels,2}");
+        }
+
+        y++;
+
+        // Dice box on the right side
+        if (_lastDice is { } dice)
+        {
+            var diceX = startX + width - 22;
+            var diceY = y;
+            var diceLines = BuildDiceLines(dice.D1, dice.D2, dice.Roller, dice.IsDouble);
+            SetAttribute(new Attribute(Color.White, defaultAttr.Background));
+            for (var i = 0; i < diceLines.Length && diceY + i < startY + height - 2; i++)
+            {
+                Move(diceX, diceY + i);
+                AddStr(diceLines[i]);
+            }
+        }
+
+        // Recent events
+        var maxEvents = Math.Max(0, (startY + height - 2) - y - 1);
+        SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
+        Move(startX + 2, y++);
+        AddStr("Recent events:");
+        var recent = _events.TakeLast(maxEvents).ToList();
+        var evWidth = Math.Max(10, width - 28);
+        foreach (var line in recent)
+        {
+            var trimmed = line.Length > evWidth ? line[..(evWidth - 1)] + "…" : line;
+            SetAttribute(defaultAttr);
+            Move(startX + 4, y++);
+            AddStr($"• {trimmed}");
+        }
+
+        // Legend pinned near bottom of center panel
+        var legend = "❶ Visitor   ① Owner   ⌂1-4 Houses   ⌂1 Hotel   M Mortgaged";
+        SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
+        Move(startX + Math.Max(0, (width - legend.Length) / 2), startY + height - 1);
+        AddStr(legend);
+    }
+
+    private static string[] BuildDiceLines(int d1, int d2, string roller, bool isDouble)
+    {
+        var label = $"{roller} rolled {d1 + d2}{(isDouble ? "!" : "")}";
+        var left = DieFace(d1);
+        var right = DieFace(d2);
+        return
+        [
+            CenterText(label, 19),
+            "╭───────╮ ╭───────╮",
+            $"│ {left[0]} │ │ {right[0]} │",
+            $"│ {left[1]} │ │ {right[1]} │",
+            $"│ {left[2]} │ │ {right[2]} │",
+            "╰───────╯ ╰───────╯",
+        ];
+    }
+
+    private static string[] DieFace(int value) => value switch
+    {
+        1 => ["     ", "  ●  ", "     "],
+        2 => ["●    ", "     ", "    ●"],
+        3 => ["●    ", "  ●  ", "    ●"],
+        4 => ["●   ●", "     ", "●   ●"],
+        5 => ["●   ●", "  ●  ", "●   ●"],
+        6 => ["●   ●", "●   ●", "●   ●"],
+        _ => ["     ", "     ", "     "],
+    };
+
+    private static string GetTileIcon(Tile tile, int pos) => pos switch
+    {
+        0 => "🏁",
+        10 => "🔒",
+        20 => "P",
+        30 => "👮",
+        _ => tile.Type switch
+        {
+            TileType.Station => "🚆",
+            TileType.Utility => pos == 12 ? "⚡" : "💧",
+            TileType.Chance => "?",
+            TileType.CommunityChest => "📦",
+            TileType.Tax => $"£{tile.TaxAmount}",
+            _ => "",
+        },
+    };
+
+    private static string CenterText(string text, int width)
+    {
+        if (text.Length >= width)
+            return text[..width];
+        var left = (width - text.Length) / 2;
+        return new string(' ', left) + text + new string(' ', width - text.Length - left);
+    }
+}
