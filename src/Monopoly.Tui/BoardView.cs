@@ -416,10 +416,10 @@ public sealed class BoardView : View
             var rowAttr = p.IsBankrupt ? new Attribute(Color.Gray, defaultAttr.Background) : defaultAttr;
 
             Move(startX + 2, y);
-            SetAttribute(new Attribute(pColor, defaultAttr.Background));
-            AddStr(pill);
+            SetAttribute(p.IsBankrupt ? rowAttr : new Attribute(pColor, defaultAttr.Background));
+            AddStr($"{pill} {p.Name,-11}");
             SetAttribute(rowAttr);
-            AddStr($" {p.Name,-11} £{p.Cash,6} £{worth,6} {status,-7} ");
+            AddStr($" £{p.Cash,6} £{worth,6} {status,-7} ");
 
             foreach (var group in scoreGroups)
             {
