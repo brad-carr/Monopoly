@@ -97,6 +97,32 @@ public class MechanicsTests
     }
 
     [Fact]
+    public async Task FreeParkingPot_DoesNotPayOutWhilePlayerRemainsParked()
+    {
+        var p1 = new ScriptedPersona("Alice", "Hat", (_, actions) => actions.First());
+        var p2 = new ScriptedPersona("Bob", "Car", (_, actions) => actions.First());
+
+        var events = new List<GameEvent>();
+        var engine = new GameEngine(
+            UkEditionLoader.LoadBoard(),
+            FixedDeck(DeckType.Chance, new Card("noop", "No-op", CardEffect.Receive, Amount: 0)),
+            FixedDeck(DeckType.CommunityChest, new Card("noop", "No-op", CardEffect.Receive, Amount: 0)),
+            [p1, p2],
+            new FixedDiceRoller(
+                new DiceRoll(10, 10), // Alice lands on pos 20 (Free Parking) while pot is £0 (double)
+                new DiceRoll(1, 2),   // Alice leaves Free Parking -> pos 23
+                new DiceRoll(1, 3)    // Bob lands on pos 4 (Income Tax, adds £200 to pot)
+            ),
+            new EventRecorder(events),
+            new GameRules(FreeParkingPot: true, ClassicTenPercentIncomeTax: false));
+
+        await engine.RunAsync(maxTurns: 2);
+
+        Assert.Empty(events.OfType<GameEvent.FreeParkingCollected>());
+        Assert.Equal(200, engine.CreateView().GetPlayer(AccountId.FreeParking).Cash);
+    }
+
+    [Fact]
     public async Task ClassicTenPercentIncomeTax_AllowsPercentChoice()
     {
         var p1 = new ScriptedPersona("Alice", "Hat", (_, actions) =>
