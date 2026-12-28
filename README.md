@@ -35,27 +35,7 @@ Each new console game seats **you + 3 randomly selected AI opponents** (with non
 
 ## Console Board Preview
 
-```text
-┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
-│ FREE PRK │  Strand  │  Chance  │ Fleet St │Trafalgar │Fenchurch │Leicester │ Coventry │ Water Wk │Piccadlly │ GO JAIL! │
-│   £100   │         3│    ?     │          │          │    🚆   3│         1│         3│    💧   2│          │          │
-├──────────┼──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┼──────────┤
-│ Vine St  │ MONOPOLY (UK Edition)  —  Turn 36  [Free Parking: £100]                                          │Regent St │
-│          │ ────────────────────────────────────────────────────────                                         │         2│
-├──────────┤ ╭───────╮  ╭───────╮                                                                             ├──────────┤
-│ Marlboro │ │ ●     │  │ ●   ● │  Charlie rolled 2 + 4 = 6                                                   │Oxford St │
-│         1│ │       │  │       │                                                                             │          │
-├──────────┤ │     ● │  │ ●   ● │                                                                             ├──────────┤
-│Community │ ╰───────╯  ╰───────╯                                                                             │Community │
-│    📦    │                                                                                                  │    📦    │
-├──────────┤    Player       Cash Status Brn  LB   Pnk  Org  Red  Yel  Grn  DB                                ├──────────┤
-│  Bow St  │ 1  Brad       £  769 @38     ·    1    ·    1    ·    1    1    ·                                │ Bond St  │
-│          │ 2  Alice      £ 1220 @13     1    1    ·    ·    ·    ·    1    ·                                │         1│
-├──────────┤ 3  Charlie    £  511 @ 0 ◄   ·    ·    1    ·    1    1    ·    1                                ├──────────┤
-│Marylebne │    Bank       £18080         1    1    2    2    2    1    1    1                                │ Lpool St │
-│    🚆   3│                                                                                                  │    🚆    │
-└──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
-```
+![Monopoly Console Board](assets/Screenshot_20261228_114654.png)
 
 ## Quick Start
 
