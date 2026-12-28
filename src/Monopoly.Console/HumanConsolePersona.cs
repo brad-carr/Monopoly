@@ -938,8 +938,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var cursor = 0;
         var selected = new bool[options.Count];
         var top = Console.IsInputRedirected ? 0 : Console.CursorTop;
-        var needHeader = shortfall > 0 ? $"  {Ansi.BrightRed}(need £{shortfall} more){Ansi.Reset}" : "";
-        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", label])}  £{me.Cash}{needHeader} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} back)\n");
+        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", label])}  £{me.Cash} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} back)\n");
         var firstRender = true;
 
         static int Proceeds(GameAction action, GameView v) => action switch
@@ -1000,10 +999,10 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var statusText = shortfall > 0
                 ? total >= shortfall
                     ? $" — {Ansi.BrightGreen}covered!{Ansi.Reset}"
-                    : $" — {Ansi.BrightRed}need £{shortfall - total} more{Ansi.Reset}"
+                    : $" — {Ansi.BrightRed}shortfall: £{shortfall - total}{Ansi.Reset}"
                 : "";
             var footer = $"  Selected proceeds: +£{total} ({Ansi.BrightGreen}new balance: £{me.Cash + total}{Ansi.Reset}{statusText})";
-            Console.WriteLine(footer.PadRight(Math.Max(footer.Length, 60)));
+            Console.WriteLine($"{footer}{Ansi.ClearToEnd}");
         }
 
         Render();
