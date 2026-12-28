@@ -284,6 +284,13 @@ public sealed class GameEngine
                 await DrawAndApplyCardAsync(playerId, _communityChestDeck, lastDiceTotal, ct);
                 break;
 
+            case TileType.Go:
+                if (_rules.DoubleGoOnLanding)
+                {
+                    TryApplyAndLog(new LedgerCommand.TransferCash(AccountId.Bank, playerId, _rules.GoSalary, "Double GO bonus"));
+                }
+                break;
+
             case TileType.GoToJail:
                 await SendToJailAsync(playerId, ct);
                 break;

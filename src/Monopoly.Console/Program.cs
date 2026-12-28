@@ -168,6 +168,7 @@ var engine = new GameEngine(
     new BoardConsoleRenderer(delayMs: config.RenderDelayMs),
     new GameRules(
         FreeParkingPot: config.FreeParkingPot,
+        DoubleGoOnLanding: config.DoubleGoOnLanding,
         AuctionOnDecline: config.AuctionOnDecline,
         ClassicTenPercentIncomeTax: config.ClassicTenPercentIncomeTax),
     jsonlWriter);

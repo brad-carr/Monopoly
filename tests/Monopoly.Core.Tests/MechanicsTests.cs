@@ -123,6 +123,32 @@ public class MechanicsTests
     }
 
     [Fact]
+    public async Task DoubleGoOnLanding_Awards400WhenLandingDirectlyOnGo()
+    {
+        var p1 = new ScriptedPersona("Alice", "Hat", (_, actions) => actions.First());
+        var p2 = new ScriptedPersona("Bob", "Car", (_, actions) => actions.First());
+
+        var events = new List<GameEvent>();
+        var engine = new GameEngine(
+            UkEditionLoader.LoadBoard(),
+            FixedDeck(DeckType.Chance, new Card("noop", "No-op", CardEffect.Receive, Amount: 0)),
+            FixedDeck(DeckType.CommunityChest, new Card("noop", "No-op", CardEffect.Receive, Amount: 0)),
+            [p1, p2],
+            new FixedDiceRoller(
+                new DiceRoll(20, 20), // Alice lands directly on pos 0 (GO) from pos 0 (double)
+                new DiceRoll(1, 2)    // Alice leaves GO -> pos 3
+            ),
+            new EventRecorder(events),
+            new GameRules(DoubleGoOnLanding: true));
+
+        await engine.RunAsync(maxTurns: 1);
+
+        var alice = engine.CreateView().Players.First(p => p.Name == "Alice");
+        // Starting £1500 + £200 passing GO + £200 double GO bonus - £60 Whitechapel = £1840
+        Assert.Equal(1840, alice.Cash);
+    }
+
+    [Fact]
     public async Task ClassicTenPercentIncomeTax_AllowsPercentChoice()
     {
         var p1 = new ScriptedPersona("Alice", "Hat", (_, actions) =>

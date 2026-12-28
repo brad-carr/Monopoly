@@ -3,6 +3,7 @@ namespace Monopoly.Core.Model;
 public sealed record GameRules(
     bool AuctionOnDecline = true,
     bool FreeParkingPot = false,
+    bool DoubleGoOnLanding = false,
     bool ClassicTenPercentIncomeTax = false,
     int StartingCash = 1500,
     int GoSalary = 200,
