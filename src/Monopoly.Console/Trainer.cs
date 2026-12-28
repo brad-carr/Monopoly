@@ -158,9 +158,34 @@ public static class Trainer
         Console.WriteLine($"Rounds: {rsiRounds} | Pop: {populationSize} | Games/cand: {gamesPerCandidate} | Max gens/round: {maxGenerationsPerRound}");
         Console.WriteLine($"Starting champion: reserve={champion.MinCashReserve:F0}, buy={champion.BuyValueMultiplier:F2}x, monopoly={champion.CompleteMonopolyBonus:F2}x, block={champion.BlockMonopolyBonus:F2}x, bid={champion.MaxAuctionBidRatio:F2}x, buildBuf={champion.BuildCashBuffer:F0}, jailExit={champion.JailExitCashThreshold:F0}\n");
 
+        var dealmakerWeights = new SmartBotWeights(
+            MinCashReserve: 120,
+            BuyValueMultiplier: 1.1,
+            CompleteMonopolyBonus: 2.2,
+            BlockMonopolyBonus: 1.3,
+            MaxAuctionBidRatio: 1.0,
+            BuildCashBuffer: 150,
+            JailExitCashThreshold: 350,
+            TradeFairnessRatio: 0.85,
+            TradeCashFlexibility: 1.2,
+            TradeMonopolyMultiplier: 2.0,
+            RiskAppetite: 0.45);
+        var builderWeights = new SmartBotWeights(
+            MinCashReserve: 60,
+            BuyValueMultiplier: 1.2,
+            CompleteMonopolyBonus: 3.0,
+            BlockMonopolyBonus: 1.4,
+            MaxAuctionBidRatio: 0.95,
+            BuildCashBuffer: 30,
+            JailExitCashThreshold: 300,
+            TradeFairnessRatio: 0.95,
+            TradeCashFlexibility: 0.85,
+            TradeMonopolyMultiplier: 2.5,
+            RiskAppetite: 0.25);
+
         for (var round = 1; round <= rsiRounds; round++)
         {
-            Console.WriteLine($"--- RSI Round {round} (challenger vs 2x Champion) ---");
+            Console.WriteLine($"--- RSI Round {round} (challenger vs Champion + mixed pool) ---");
 
             var population = new List<SmartBotWeights> { champion };
             for (var i = 1; i < populationSize; i++)
@@ -184,15 +209,30 @@ public static class Trainer
 
                     for (var g = 0; g < gamesPerCandidate; g++)
                     {
+                        var pool = new Func<IPlayerPersona>[]
+                        {
+                            () => new SmartBot("Dealmaker", "Dog", dealmakerWeights),
+                            () => new SmartBot("Builder", "Thimble", builderWeights),
+                            () => new AlwaysBuyBot("Wildcard", "Car"),
+                            () => new CautiousBot("Hoarder", "Wheelbarrow", minCashReserve: 350),
+                        };
+                        var opp1 = pool[g % pool.Length]();
+                        var opp2 = pool[(g + 1) % pool.Length]();
+                        var seats = new List<IPlayerPersona>
+                        {
+                            new SmartBot("Challenger", "Battleship", candidate),
+                            new SmartBot("Champ", "Top Hat", champion),
+                            opp1,
+                            opp2
+                        };
+                        var shift = g % seats.Count;
+                        var rotated = seats.Skip(shift).Concat(seats.Take(shift)).ToList();
+
                         var engine = new GameEngine(
                             board,
                             new Deck(DeckType.Chance, chanceCards, localRng),
                             new Deck(DeckType.CommunityChest, chestCards, localRng),
-                            [
-                                new SmartBot("Challenger", "Battleship", candidate),
-                                new SmartBot("ChampA", "Top Hat", champion),
-                                new SmartBot("ChampB", "Car", champion)
-                            ],
+                            rotated,
                             new RandomDiceRoller(localRng),
                             NoOpRenderer.Instance);
 

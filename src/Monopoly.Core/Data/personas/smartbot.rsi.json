@@ -1,13 +1,13 @@
 {
-  "MinCashReserve": 347.72057424004726,
-  "BuyValueMultiplier": 0.4215249240221797,
-  "CompleteMonopolyBonus": 1.7594540743656395,
-  "BlockMonopolyBonus": 1.0718125279333224,
-  "MaxAuctionBidRatio": 0.9747010799059678,
-  "BuildCashBuffer": 114.97130147948987,
-  "JailExitCashThreshold": 236.5091977546482,
-  "TradeFairnessRatio": 1.5377284380317333,
-  "TradeCashFlexibility": 0.10056350474761412,
-  "TradeMonopolyMultiplier": 3.0558001946695135,
-  "RiskAppetite": 0.056200914024453
+  "MinCashReserve": 73.05132921930642,
+  "BuyValueMultiplier": 0.6345021193176366,
+  "CompleteMonopolyBonus": 1.8812024000850525,
+  "BlockMonopolyBonus": 1.3492277343779662,
+  "MaxAuctionBidRatio": 1.9027251875671058,
+  "BuildCashBuffer": 146.66794462187843,
+  "JailExitCashThreshold": 555.3828331121188,
+  "TradeFairnessRatio": 1.509313928398904,
+  "TradeCashFlexibility": 0.5357779744586787,
+  "TradeMonopolyMultiplier": 1.499172404287579,
+  "RiskAppetite": 0.03713587881610656
 }
