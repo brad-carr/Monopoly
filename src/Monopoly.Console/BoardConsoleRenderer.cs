@@ -7,8 +7,15 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 {
     private const int CellWidth = 10;
     private const int ExtraCardLines = 2;
-    private const int GridSize = 11;
     private const int MaxLogLines = 31;
+    private const int GridSize = 11;
+    private static int GetExtraCardLines()
+    {
+        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+            return ExtraCardLines;
+        var h = Console.WindowHeight;
+        return h >= 68 ? 2 : h >= 56 ? 1 : 0;
+    }
 
     private readonly Queue<string> _log = new();
     private readonly List<string> _history = [];
@@ -16,6 +23,9 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private readonly string _logFilePath;
     private readonly string _jsonlFilePath;
     private bool _hasRenderedOnce;
+    private GameView? _lastView;
+    private readonly object _renderLock = new();
+    private readonly System.Runtime.InteropServices.PosixSignalRegistration? _winchRegistration;
     private (int Die1, int Die2, bool IsDouble, string PlayerName)? _lastRoll;
 
     private static readonly string[] PlayerColors =
@@ -35,6 +45,19 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         Directory.CreateDirectory(dir);
         _logFilePath = logFilePath ?? Path.Combine(dir, "last_game.log");
         _jsonlFilePath = Path.ChangeExtension(_logFilePath, ".jsonl");
+        if (!Console.IsInputRedirected && !Console.IsOutputRedirected && !OperatingSystem.IsWindows())
+        {
+            _winchRegistration = System.Runtime.InteropServices.PosixSignalRegistration.Create(
+                System.Runtime.InteropServices.PosixSignal.SIGWINCH,
+                ctx =>
+                {
+                    ctx.Cancel = false;
+                    if (_lastView is not null)
+                    {
+                        Render(_lastView, forceClear: true);
+                    }
+                });
+        }
     }
 
     public async Task OnEventAsync(GameEvent gameEvent, GameView view, CancellationToken ct = default)
@@ -97,15 +120,18 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         }
     }
 
-    private void Render(GameView view)
+    private void Render(GameView view, bool forceClear = false)
     {
-        var playersByPos = view.Players
+        lock (_renderLock)
+        {
+            _lastView = view;
+            var playersByPos = view.Players
             .Where(p => !p.IsBankrupt)
             .GroupBy(p => p.Position)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var sb = new System.Text.StringBuilder();
-        if (!_hasRenderedOnce)
+        if (!_hasRenderedOnce || forceClear)
         {
             sb.Append(Ansi.ClearScreen);
             _hasRenderedOnce = true;
@@ -116,18 +142,20 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         }
 
         // Top row: positions 20..30 (Free Parking -> Go To Jail)
+        var extraCardLines = GetExtraCardLines();
         var emptyCell = new string(' ', CellWidth);
         var emptyRow = $"│{string.Join("│", Enumerable.Repeat(emptyCell, GridSize))}│";
         sb.AppendLine(HorizontalBorder('┌', '┬', '┐'));
         sb.AppendLine(RenderRow(Enumerable.Range(20, 11).ToArray(), view, playersByPos));
         sb.AppendLine(RenderOwnerRow(Enumerable.Range(20, 11).ToArray(), view));
-        for (var e = 0; e < ExtraCardLines - 1; e++)
+        for (var e = 0; e < extraCardLines - 1; e++)
             sb.AppendLine($"│{string.Join("│", Enumerable.Range(20, 11).Select(p => FormatMiddleCell(p, view)))}│");
-        sb.AppendLine($"│{string.Join("│", Enumerable.Range(20, 11).Select(p => FormatBottomCell(p, view)))}│");
+        if (extraCardLines >= 1)
+            sb.AppendLine($"│{string.Join("│", Enumerable.Range(20, 11).Select(p => FormatBottomCell(p, view, extraCardLines)))}│");
         sb.AppendLine(InnerBorder('├', '┴', '┤', GridSize));
 
         // Middle rows: left col 19..11, right col 31..39
-        var centerLines = BuildCenterLines(view);
+        var centerLines = BuildCenterLines(view, extraCardLines);
         var centerIdx = 0;
         for (var row = 0; row < 9; row++)
         {
@@ -140,13 +168,16 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
             sb.AppendLine($"│{FormatTileCell(view.Tiles[leftPos], leftPos, playersByPos)}│{line1}│{FormatTileCell(view.Tiles[rightPos], rightPos, playersByPos)}│");
             sb.AppendLine($"│{FormatOwnerCell(leftPos, view)}│{line2}│{FormatOwnerCell(rightPos, view)}│");
-            for (var e = 0; e < ExtraCardLines - 1; e++)
+            for (var e = 0; e < extraCardLines - 1; e++)
             {
                 var extraLine = centerRowText(centerIdx++, centerLines, centerWidth);
                 sb.AppendLine($"│{FormatMiddleCell(leftPos, view)}│{extraLine}│{FormatMiddleCell(rightPos, view)}│");
             }
-            var bottomCenter = centerRowText(centerIdx++, centerLines, centerWidth);
-            sb.AppendLine($"│{FormatBottomCell(leftPos, view)}│{bottomCenter}│{FormatBottomCell(rightPos, view)}│");
+            if (extraCardLines >= 1)
+            {
+                var bottomCenter = centerRowText(centerIdx++, centerLines, centerWidth);
+                sb.AppendLine($"│{FormatBottomCell(leftPos, view, extraCardLines)}│{bottomCenter}│{FormatBottomCell(rightPos, view, extraCardLines)}│");
+            }
 
             if (row < 8)
             {
@@ -159,13 +190,15 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         sb.AppendLine(InnerBorder('├', '┬', '┤', GridSize));
         sb.AppendLine(RenderRow(Enumerable.Range(0, 11).Reverse().ToArray(), view, playersByPos));
         sb.AppendLine(RenderOwnerRow(Enumerable.Range(0, 11).Reverse().ToArray(), view));
-        for (var e = 0; e < ExtraCardLines - 1; e++)
+        for (var e = 0; e < extraCardLines - 1; e++)
             sb.AppendLine($"│{string.Join("│", Enumerable.Range(0, 11).Reverse().Select(p => FormatMiddleCell(p, view)))}│");
-        sb.AppendLine($"│{string.Join("│", Enumerable.Range(0, 11).Reverse().Select(p => FormatBottomCell(p, view)))}│");
+        if (extraCardLines >= 1)
+            sb.AppendLine($"│{string.Join("│", Enumerable.Range(0, 11).Reverse().Select(p => FormatBottomCell(p, view, extraCardLines)))}│");
         sb.AppendLine(HorizontalBorder('└', '┴', '┘'));
 
         sb.Append(Ansi.ClearToEnd);
         Console.Write(sb.ToString());
+        }
     }
 
     private static int VisibleLength(string text)
@@ -202,7 +235,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         return $"{new string(' ', leftPad)}{text}{new string(' ', rightPad)}";
     }
 
-    private List<string> BuildCenterLines(GameView view)
+    private List<string> BuildCenterLines(GameView view, int extraCardLines = ExtraCardLines)
     {
         var lines = new List<string>
         {
@@ -299,12 +332,16 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         lines.Add($"   {"Bank",-nameWidth} £{bankCash,5} {"",6} {"",-6} " + string.Join(" ", bankCells) + $" {view.AvailableHouses,2} {view.AvailableHotels,2}");
 
         lines.Add("");
+        var totalCenterRows = 9 * (2 + extraCardLines) + 8;
+        // Reserve 1 blank clearance line + 1 legend line at the bottom
+        var maxEventAreaRows = Math.Max(1, totalCenterRows - lines.Count - 2);
+        var visibleEntries = _log.TakeLast(Math.Max(0, maxEventAreaRows - 1)).ToList();
         var eventRows = new List<string> { $"{Ansi.Gray}Recent events:{Ansi.Reset}" };
-        foreach (var entry in _log)
+        foreach (var entry in visibleEntries)
         {
             eventRows.Add($"{Ansi.Gray}  • {(entry.Length > 62 ? entry[..59] + "..." : entry)}{Ansi.Reset}");
         }
-        var combinedRows = Math.Max(eventRows.Count, diceLines.Count);
+        var combinedRows = Math.Min(maxEventAreaRows, Math.Max(eventRows.Count, diceLines.Count));
         var diceStartRow = Math.Max(0, (combinedRows - diceLines.Count) / 2);
         var innerW = (CellWidth * 9) + 8 - 3; // 1 char left margin, 2 chars right margin
         var diceW = diceLines.Count > 0 ? diceLines.Max(d => VisibleLength(d)) : 0;
@@ -326,7 +363,6 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             }
         }
 
-        var totalCenterRows = 9 * (2 + ExtraCardLines) + 8;
         while (lines.Count < totalCenterRows - 1)
             lines.Add("");
         lines.Add($"{Ansi.Gray}❶ Visitor   ① Owner   {Ansi.BrightGreen}⌂1-4{Ansi.Gray} Houses   {Ansi.BrightRed}⌂1{Ansi.Gray} Hotel   M Mortgaged{Ansi.Reset}");
@@ -492,14 +528,32 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         return $"{row3.Part}{new string(' ', Math.Max(0, CellWidth - row3.Len))}";
     }
 
-    private static string FormatBottomCell(int pos, GameView view)
+    private static string FormatBottomCell(int pos, GameView view, int extraCardLines = ExtraCardLines)
     {
         var tile = view.Tiles[pos];
         var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
 
-        var (_, _, bottom) = SplitVisitors(pos, view);
-        var leftPart = bottom.Part;
-        var leftLen = bottom.Len;
+        string leftPart;
+        int leftLen;
+        if (extraCardLines < 2)
+        {
+            var visitors = new List<(string Part, int Len)>();
+            for (var i = 0; i < view.Players.Count; i++)
+            {
+                var p = view.Players[i];
+                if (p.Type != AccountType.Player || p.IsBankrupt || p.Position != pos) continue;
+                var m = PlayerMarker(i);
+                visitors.Add(($"{PlayerColor(i)}{m}{Ansi.Reset}", m.Length));
+            }
+            leftPart = string.Join(" ", visitors.Select(v => v.Part));
+            leftLen = visitors.Sum(v => v.Len) + Math.Max(0, visitors.Count - 1);
+        }
+        else
+        {
+            var (_, _, bottom) = SplitVisitors(pos, view);
+            leftPart = bottom.Part;
+            leftLen = bottom.Len;
+        }
 
         var rightPart = "";
         var rightLen = 0;
