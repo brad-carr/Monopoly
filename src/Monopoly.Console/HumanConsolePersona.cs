@@ -939,6 +939,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _ => 0
         };
 
+        static int VisibleLen(string s) => System.Text.RegularExpressions.Regex.Replace(s, @"\x1b\[[0-9;]*m", "").Length;
+
         var described = options.Select(o =>
         {
             var d = Describe(o, view);
@@ -949,14 +951,14 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     : $"{Ansi.BrightGreen}⌂{Ansi.Reset}";
                 d = $"Sell {icon} {view.Tiles[sh.Position].Name} (+£{view.Tiles[sh.Position].HouseCost / 2})";
             }
-            else if (d.StartsWith("Mortgage ", StringComparison.Ordinal))
+            else if (label != "Raise funds" && d.StartsWith("Mortgage ", StringComparison.Ordinal))
             {
                 d = d["Mortgage ".Length..];
             }
             var idx = d.IndexOf(" (", StringComparison.Ordinal);
             return idx >= 0 ? (Label: d[..idx], Note: d[(idx + 1)..]) : (Label: d, Note: "");
         }).ToList();
-        var labelWidth = described.Max(x => x.Label.Length);
+        var labelWidth = described.Max(x => VisibleLen(x.Label));
         var colWidth = 8 + labelWidth + 2 + described.Max(x => x.Note.Length) + 2;
         var availRows = Console.WindowHeight - Console.CursorTop - 3;
         var (cols, rows) = ConsoleWorkflow.ComputeGridLayout(options.Count, availRows, Console.WindowWidth, colWidth);
@@ -976,11 +978,12 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     if (i >= options.Count) break;
                     var pointer = i == cursor ? ">" : " ";
                     var box = selected[i] ? "[x]" : "[ ]";
-                    var (label, note) = described[i];
+                    var (itemLabel, note) = described[i];
+                    var pad = new string(' ', Math.Max(0, labelWidth - VisibleLen(itemLabel)));
                     var cell = note.Length > 0
-                        ? $"  {pointer} {box} {label.PadRight(labelWidth)}  {note}"
-                        : $"  {pointer} {box} {label}";
-                    sb.Append(c < cols - 1 ? cell.PadRight(colWidth) : cell);
+                        ? $"  {pointer} {box} {itemLabel}{pad}  {note}"
+                        : $"  {pointer} {box} {itemLabel}";
+                    sb.Append(c < cols - 1 ? cell + new string(' ', Math.Max(0, colWidth - VisibleLen(cell))) : cell);
                 }
                 Console.WriteLine(sb.ToString());
             }
