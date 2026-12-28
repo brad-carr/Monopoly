@@ -9,6 +9,23 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private const int ExtraCardLines = 2;
     private const int MaxLogLines = 31;
     private const int GridSize = 11;
+    private enum PillLayout
+    {
+        /// <summary>2-line cards: visitors + icon + owner share row 2.</summary>
+        Compact,
+        /// <summary>3-line cards: visitors + owner share the bottom row.</summary>
+        BottomRow,
+        /// <summary>4-line cards: visitors form an L-shape along the bottom-left perimeter.</summary>
+        PerimeterL
+    }
+
+    private static PillLayout GetPillLayout(int extraCardLines) => extraCardLines switch
+    {
+        <= 0 => PillLayout.Compact,
+        1 => PillLayout.BottomRow,
+        _ => PillLayout.PerimeterL
+    };
+
     private static int GetExtraCardLines()
     {
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
@@ -558,7 +575,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
         string leftPart;
         int leftLen;
-        if (extraCardLines < 2)
+        if (GetPillLayout(extraCardLines) == PillLayout.BottomRow)
         {
             var visitors = new List<(string Part, int Len)>();
             for (var i = 0; i < view.Players.Count; i++)
@@ -619,10 +636,11 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             _ => 2
         };
 
-        // Row 2: optional left visitor pill (when >= 4 visitors in L-shape, or all visitors in compact 2-line mode) + center icon + house/mortgage badge
+        // Row 2: visitor pills (Compact: all; PerimeterL: optional row-2 overflow) + center icon + owner/house/mortgage
+        var layout = GetPillLayout(extraCardLines);
         string leftPart;
         int leftLen;
-        if (extraCardLines == 0)
+        if (layout == PillLayout.Compact)
         {
             var visitors = new List<(string Part, int Len)>();
             for (var i = 0; i < view.Players.Count; i++)
@@ -645,7 +663,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         // Right: owner pill (compact 2-line mode only) + house/hotel/mortgage badge
         var rightParts = new List<string>();
         var rightLen = 0;
-        if (extraCardLines == 0 && tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is AccountId compactOwnerId)
+        if (layout == PillLayout.Compact && tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is AccountId compactOwnerId)
         {
             var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == compactOwnerId);
             if (ownerIdx >= 0)
