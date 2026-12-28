@@ -170,7 +170,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         var emptyRow = $"│{string.Join("│", Enumerable.Repeat(emptyCell, GridSize))}│";
         sb.AppendLine(HorizontalBorder('┌', '┬', '┐'));
         sb.AppendLine(RenderRow(Enumerable.Range(20, 11).ToArray(), view, playersByPos));
-        sb.AppendLine(RenderOwnerRow(Enumerable.Range(20, 11).ToArray(), view));
+        sb.AppendLine(RenderOwnerRow(Enumerable.Range(20, 11).ToArray(), view, extraCardLines));
         for (var e = 0; e < extraCardLines - 1; e++)
             sb.AppendLine($"│{string.Join("│", Enumerable.Range(20, 11).Select(p => FormatMiddleCell(p, view)))}│");
         if (extraCardLines >= 1)
@@ -190,7 +190,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             var line2 = centerRowText(centerIdx++, centerLines, centerWidth);
 
             sb.AppendLine($"│{FormatTileCell(view.Tiles[leftPos], leftPos, playersByPos)}│{line1}│{FormatTileCell(view.Tiles[rightPos], rightPos, playersByPos)}│");
-            sb.AppendLine($"│{FormatOwnerCell(leftPos, view)}│{line2}│{FormatOwnerCell(rightPos, view)}│");
+            sb.AppendLine($"│{FormatOwnerCell(leftPos, view, extraCardLines)}│{line2}│{FormatOwnerCell(rightPos, view, extraCardLines)}│");
             for (var e = 0; e < extraCardLines - 1; e++)
             {
                 var extraLine = centerRowText(centerIdx++, centerLines, centerWidth);
@@ -212,7 +212,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         // Bottom row: positions 10..0 (Jail -> Go)
         sb.AppendLine(InnerBorder('├', '┬', '┤', GridSize));
         sb.AppendLine(RenderRow(Enumerable.Range(0, 11).Reverse().ToArray(), view, playersByPos));
-        sb.AppendLine(RenderOwnerRow(Enumerable.Range(0, 11).Reverse().ToArray(), view));
+        sb.AppendLine(RenderOwnerRow(Enumerable.Range(0, 11).Reverse().ToArray(), view, extraCardLines));
         for (var e = 0; e < extraCardLines - 1; e++)
             sb.AppendLine($"│{string.Join("│", Enumerable.Range(0, 11).Reverse().Select(p => FormatMiddleCell(p, view)))}│");
         if (extraCardLines >= 1)
@@ -402,8 +402,8 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private static string RenderRow(int[] positions, GameView view, Dictionary<int, List<AccountSnapshot>> playersByPos) =>
         $"│{string.Join('│', positions.Select(pos => FormatTileCell(view.Tiles[pos], pos, playersByPos)))}│";
 
-    private static string RenderOwnerRow(int[] positions, GameView view) =>
-        $"│{string.Join('│', positions.Select(pos => FormatOwnerCell(pos, view)))}│";
+    private static string RenderOwnerRow(int[] positions, GameView view, int extraCardLines = ExtraCardLines) =>
+        $"│{string.Join('│', positions.Select(pos => FormatOwnerCell(pos, view, extraCardLines)))}│";
 
     private static (string Top, string Mid, string Bot) PipDieRows(int value) => value switch
     {
@@ -595,7 +595,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         return $"{leftPart}{new string(' ', pad)}{rightPart}";
     }
 
-    private static string FormatOwnerCell(int pos, GameView view)
+    private static string FormatOwnerCell(int pos, GameView view, int extraCardLines = ExtraCardLines)
     {
         var tile = view.Tiles[pos];
         var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
@@ -619,14 +619,42 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             _ => 2
         };
 
-        // Row 2: optional left visitor pill (when >= 3 visitors) + center icon + house/mortgage badge
-        var (row2Left, _, _) = SplitVisitors(pos, view);
-        var leftPart = row2Left.Part;
-        var leftLen = row2Left.Len;
+        // Row 2: optional left visitor pill (when >= 4 visitors in L-shape, or all visitors in compact 2-line mode) + center icon + house/mortgage badge
+        string leftPart;
+        int leftLen;
+        if (extraCardLines == 0)
+        {
+            var visitors = new List<(string Part, int Len)>();
+            for (var i = 0; i < view.Players.Count; i++)
+            {
+                var p = view.Players[i];
+                if (p.Type != AccountType.Player || p.IsBankrupt || p.Position != pos) continue;
+                var m = PlayerMarker(i);
+                visitors.Add(($"{PlayerColor(i)}{m}{Ansi.Reset}", m.Length));
+            }
+            leftPart = string.Concat(visitors.Select(v => v.Part));
+            leftLen = visitors.Sum(v => v.Len);
+        }
+        else
+        {
+            var (row2Left, _, _) = SplitVisitors(pos, view);
+            leftPart = row2Left.Part;
+            leftLen = row2Left.Len;
+        }
 
-        // Right: house/hotel/mortgage badge
+        // Right: owner pill (compact 2-line mode only) + house/hotel/mortgage badge
         var rightParts = new List<string>();
         var rightLen = 0;
+        if (extraCardLines == 0 && tile.Type is not (TileType.Chance or TileType.CommunityChest) && prop?.OwnerId is AccountId compactOwnerId)
+        {
+            var ownerIdx = view.Players.ToList().FindIndex(p => p.Id == compactOwnerId);
+            if (ownerIdx >= 0)
+            {
+                var marker = OwnerMarker(ownerIdx);
+                rightParts.Add($"{PlayerColor(ownerIdx)}{marker}{Ansi.Reset}");
+                rightLen += marker.Length;
+            }
+        }
 
         if (prop is not null && prop.Houses > 0)
         {
