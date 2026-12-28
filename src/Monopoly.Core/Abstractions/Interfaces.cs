@@ -36,7 +36,7 @@ public abstract record GameAction
         IReadOnlyList<int>? OfferedPositions = null,
         IReadOnlyList<int>? RequestedPositions = null) : GameAction;
     public sealed record EndTurnManagement : GameAction;
-    public sealed record DeclareBankruptcy : GameAction;
+    public sealed record DeclareBankruptcy(int Shortfall = 0) : GameAction;
 }
 
 public abstract record GameEvent

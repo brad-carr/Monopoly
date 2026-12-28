@@ -137,7 +137,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             .ToList();
         if (bankrupt is not null && liquidateOptions.Count > 0 && !Console.IsInputRedirected)
         {
-            var picked = PickLiquidationActions(me, liquidateOptions, view, label: "Raise funds");
+            var picked = PickLiquidationActions(me, liquidateOptions, view, label: "Raise funds", shortfall: bankrupt.Shortfall);
             if (picked is { Count: > 0 })
             {
                 foreach (var action in picked)
@@ -923,12 +923,14 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         AccountSnapshot me,
         List<GameAction> options,
         GameView view,
-        string label = "Mortgage")
+        string label = "Mortgage",
+        int shortfall = 0)
     {
         var cursor = 0;
         var selected = new bool[options.Count];
         var top = Console.IsInputRedirected ? 0 : Console.CursorTop;
-        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", label])}  £{me.Cash} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} back)\n");
+        var needHeader = shortfall > 0 ? $"  {Ansi.BrightRed}(need £{shortfall} more){Ansi.Reset}" : "";
+        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn", label])}  £{me.Cash}{needHeader} ({Ansi.Key("↑/↓")} move, {Ansi.Key("Space")} toggle, {Ansi.Key("Enter")} confirm, {Ansi.Key("Esc")} back)\n");
         var firstRender = true;
 
         static int Proceeds(GameAction action, GameView v) => action switch
@@ -983,7 +985,12 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 }
                 Console.WriteLine(sb.ToString());
             }
-            var footer = $"  Selected proceeds: +£{total} ({Ansi.BrightGreen}new balance: £{me.Cash + total}{Ansi.Reset})";
+            var statusText = shortfall > 0
+                ? total >= shortfall
+                    ? $" — {Ansi.BrightGreen}covered!{Ansi.Reset}"
+                    : $" — {Ansi.BrightRed}need £{shortfall - total} more{Ansi.Reset}"
+                : "";
+            var footer = $"  Selected proceeds: +£{total} ({Ansi.BrightGreen}new balance: £{me.Cash + total}{Ansi.Reset}{statusText})";
             Console.WriteLine(footer.PadRight(Math.Max(footer.Length, 60)));
         }
 

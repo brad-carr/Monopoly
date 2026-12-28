@@ -728,7 +728,7 @@ public sealed class GameEngine
             if (liquidationActions.Count == 0)
                 break;
 
-            liquidationActions.Add(new GameAction.DeclareBankruptcy());
+            liquidationActions.Add(new GameAction.DeclareBankruptcy(Math.Max(0, amount - Player(playerId).Cash)));
             var choice = await _personas[playerId].ChooseActionAsync(CreateView(playerId), liquidationActions, ct);
             if (choice is GameAction.DeclareBankruptcy)
                 break;
