@@ -2,7 +2,7 @@
 
 ![Monopoly Console Board](assets/Screenshot_20261228_114654.png)
 
-A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console UI, classic UK AI player personas, invariant-preserving double-entry ledger, and evolutionary self-play trainer built in **C# / .NET 10**.
+A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console UI, classic UK ML-trained player personas, invariant-preserving double-entry ledger, and evolutionary self-play trainer built in **C# / .NET 10**.
 
 ## Highlights
 
@@ -12,11 +12,11 @@ A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console U
 * **Rich Console UI (`BoardConsoleRenderer` & `Ansi`):** flicker-free ANSI 11×11 board that auto-fits `Console.WindowHeight` across `PillLayout { Compact, BottomRow, PerimeterL }` on window resize or font zoom (`SIGWINCH` on macOS/Linux, 250 ms polling on Windows), paired with `FormatDice` (side-by-side in `Compact`, stacked vertically otherwise), colored street banners, centered icons (`🚆`, `⚡`, `💧`, `?`, `📦`, tax amounts, Free Parking pot), solid `❶–❻` visitor pills, outline `①–⑥` ownership pills, houses/hotels (`⌂`), superscript Jail status (`J⁰–J³`), center-aligned scoreboard with **Worth** and green/red `⌂` columns, a dynamic recent-events feed (1-line clearance above the legend), and a pinned legend strip. All ANSI control sequences live in `Ansi.cs`.
 * **Interactive Console Play (`HumanConsolePersona` & `ConsoleWorkflow`):** interlocking Powerline breadcrumbs (`\uE0B0`, inverted dart lead-in, `level % 2` alternation) across `Turn`, `Buy`, `Auction` (showing `Best bid`), `In Jail`, `Incoming Trade`, `Propose Trade`, `Mortgage`, `Unmortgage`, and `Raise funds`; `new balance: £X` previews on cash-changing options; cursor-based `ConsoleWorkflow.ClearFrom` rewinding with no hardcoded line counts; inline red invalid-choice feedback; live centered red/green trade-flow diagrams with aligned property prices and `paid vs received` `Total:`; and responsive multi-column `ComputeGridLayout` pickers (`↑/↓/←/→` + `Space` + `Enter` + `Esc`) with ANSI-aware alignment, `Sell ⌂` labels, and live `shortfall: £X` / `covered!` status during forced liquidation.
 * **Config, Tokens & Table Limits (`GameConfig`):** auto-creates `~/.config/monopoly/config.toml` with `[Description]`-generated documentation on first run. Supports 8 player tokens (`Top Hat`, `Car`, `Boot`, `Dog`, `Thimble`, `Battleship`, `Iron`, `Wheelbarrow`), enforces **2–5 players** (matching compact 2-line card spacing), and runs until a winner is reached (no default turn cap).
-* **Evolutionary AI & Self-Play (`Trainer`):** optimize `SmartBotWeights` against static bots (`--train`), via mixed-pool Recursive Self-Improvement (`--rsi` — rotating 4-player table with `Champion`, `Dealmaker`, `Builder`, `AlwaysBuyBot`, and `CautiousBot`), against 3× Dealmakers (`--train-dealmaker`), or run 100-game table benchmarks (`--bench`).
+* **Evolutionary ML & Self-Play (`Trainer`):** optimize `SmartBotWeights` against static bots (`--train`), via mixed-pool Recursive Self-Improvement (`--rsi` — rotating 4-player table with `Champion`, `Dealmaker`, `Builder`, `AlwaysBuyBot`, and `CautiousBot`), against 3× Dealmakers (`--train-dealmaker`), or run 100-game table benchmarks (`--bench`).
 
-## The Cast (AI Personas)
+## The Cast (ML-Trained Personas)
 
-Each new console game seats **you + 3 randomly selected AI opponents** (with non-colliding first initials). Their true identities are revealed at the end of the game alongside a random victory catchphrase:
+Each new console game seats **you + 3 randomly selected ML-trained opponents** (with non-colliding first initials). Their true identities are revealed at the end of the game alongside a random victory catchphrase:
 
 | Archetype | Nickname | Style | Example Catchphrase |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Each new console game seats **you + 3 randomly selected AI opponents** (with non
 | **The Wildcard** | **Wallace** *(Wallace & Gromit)* | `AlwaysBuyBot` — buys everything with boundless optimism. | *"Cracking win, Gromit!"* |
 | **The Hoarder** | **Sméagol** *(The Hobbit / LOTR)* | `CautiousBot` — guards a `£350` cash cushion. | *"My precious! They tried to steal it from us!"* |
 
-## Mechanics & AI Realism
+## Mechanics & Bot Realism
 
 * **Survival Lifeline Trading & "Cry for Help":** bots have a built-in defensive monopoly veto so they won't casually hand an ahead opponent a complete set. When cash-strapped relative to the proposer's actual unmortgaged board rents (hotels vs. base rents), they waive the veto for a cash offer that buys meaningful extra rounds of survival. Conversely, a cash-strapped bot will also **proactively initiate a fire-sale** (*"cry for help"*) — offering a spare unimproved property first to an opponent who would complete a monopoly, or otherwise to the largest rent threat, asking for enough cash to survive ~2 hits around the board.
 * **Conserved Assets & Card Return:** `Custodian` and `GameLedger` enforce conservation across cash (`£20,580`), title deeds (`28`), buildings (`32` houses / `12` hotels), and **Get Out of Jail Free** cards. Free Parking is modeled as a passive `AccountType.FreeParking` account (sweeping liquidated tax balances on bankruptcy without special-case math). Exercising a card or going bankrupt to the Bank returns held cards to the bottom of their original Chance or Community Chest deck.
