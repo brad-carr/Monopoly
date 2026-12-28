@@ -659,13 +659,20 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             return (StepOutcome.Next, 1);
         });
 
+        var backingFromConfirm = false;
         wf.AddStep("requestCash", () =>
         {
             if (offeredCash > 0)
             {
                 requestedCash = 0;
+                if (backingFromConfirm)
+                {
+                    backingFromConfirm = false;
+                    return (StepOutcome.Back, 0);
+                }
                 return (StepOutcome.Next, 0);
             }
+            backingFromConfirm = false;
             RedrawFlowHeader([.. GetBaseCrumbs(), "Offer", "Request", "Cash offer", "Cash request"]);
             var lines = 0;
             Console.Write($"Cash to request (0-{target!.Cash}, Enter={requestedCash}): "); lines++;
@@ -698,7 +705,10 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 Console.Write("  [1] Send trade  [0/Esc] Back: "); lines++;
                 var confirm = ReadLineOrEscape();
                 if (confirm is null || confirm.Trim() == "0")
+                {
+                    backingFromConfirm = true;
                     return (StepOutcome.Back, lines);
+                }
                 if (confirm.Trim() == "1")
                 {
                     result = new GameAction.ProposeTrade(target!.Id, offeredCash, requestedCash, offeredProps, requestedProps);
