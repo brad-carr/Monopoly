@@ -159,4 +159,75 @@ public sealed class BoardViewTests
         Assert.DoesNotContain("M①", screen);
         Assert.DoesNotContain("M②", screen);
     }
+
+    [Fact]
+    public void Scoreboard_ShowsColorGroupAndBuildingColumns()
+    {
+        var board = new BoardView();
+        board.UpdateState(CreateSampleGameView(), eventLine: null, dice: null);
+
+        var screen = RenderHeadless(board, cols: 130, rows: 60);
+
+        Assert.Contains("Brn", screen);
+        Assert.Contains("LB", screen);
+        Assert.Contains("Pnk", screen);
+        Assert.Contains("Org", screen);
+        Assert.Contains("Red", screen);
+        Assert.Contains("Yel", screen);
+        Assert.Contains("Grn", screen);
+        Assert.Contains("DB", screen);
+        Assert.Contains("2★", screen);
+    }
+
+    [Fact]
+    public void MultipleVisitors_AreSeparatedBySpace()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var tiles = board.Tiles;
+        var bankId = new AccountId(Guid.NewGuid());
+        var aliceId = new AccountId(Guid.NewGuid());
+        var bobId = new AccountId(Guid.NewGuid());
+
+        var players = new List<AccountSnapshot>
+        {
+            new(bankId, "Bank", "", 15000, 0, false, 0, 0, false, [], Type: AccountType.Bank),
+            new(aliceId, "Alice", "🎩", 1200, 1, false, 0, 0, false, [], Type: AccountType.Player),
+            new(bobId, "Bob", "🚗", 850, 1, false, 0, 0, false, [], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, aliceId, tiles, players, props, 32, 12);
+
+        var bv = new BoardView();
+        bv.UpdateState(view, null, null);
+        var screen = RenderHeadless(bv, cols: 130, rows: 60);
+
+        Assert.DoesNotContain("❶❷", screen);
+        Assert.Contains("❶ ❷", screen);
+    }
+
+    [Fact]
+    public void OwnerPill_HasSpaceBeforeRightBorder()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var tiles = board.Tiles;
+        var bankId = new AccountId(Guid.NewGuid());
+        var aliceId = new AccountId(Guid.NewGuid());
+
+        var players = new List<AccountSnapshot>
+        {
+            new(bankId, "Bank", "", 15000, 0, false, 0, 0, false, [], Type: AccountType.Bank),
+            new(aliceId, "Alice", "🎩", 1200, 0, false, 0, 0, false, [1], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => t.Position == 1
+            ? new PropertySnapshot(1, aliceId, 0, false)
+            : new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, aliceId, tiles, players, props, 32, 12);
+
+        var bv = new BoardView();
+        bv.UpdateState(view, null, null);
+        var screen = RenderHeadless(bv, cols: 130, rows: 60);
+
+        Assert.DoesNotContain("①│", screen);
+        Assert.Contains("① │", screen);
+    }
 }

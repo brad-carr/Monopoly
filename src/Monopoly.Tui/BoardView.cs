@@ -297,8 +297,9 @@ public sealed class BoardView : View
             {
                 var idx = playerIndex.GetValueOrDefault(v.Id, 0);
                 SetAttribute(new Attribute(PlayerColors[idx % PlayerColors.Length], defaultAttr.Background));
-                Move(cx++, y);
+                Move(cx, y);
                 AddStr(SolidPills[idx % SolidPills.Length]);
+                cx += 2;
             }
         }
 
@@ -322,7 +323,7 @@ public sealed class BoardView : View
         if (showOwner && prop?.OwnerId is { } ownerId)
         {
             var idx = playerIndex.GetValueOrDefault(ownerId, 0);
-            var rx = startX + CellWidth - 1;
+            var rx = startX + CellWidth - 2;
             if (prop.IsMortgaged)
             {
                 SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
@@ -371,25 +372,71 @@ public sealed class BoardView : View
         AddStr(new string('─', Math.Max(0, width - 8)));
 
         // Scoreboard
+        ColorGroup[] scoreGroups =
+        [
+            ColorGroup.Brown,
+            ColorGroup.LightBlue,
+            ColorGroup.Pink,
+            ColorGroup.Orange,
+            ColorGroup.Red,
+            ColorGroup.Yellow,
+            ColorGroup.Green,
+            ColorGroup.DarkBlue,
+        ];
+        string[] groupLabels = ["Brn", "LB ", "Pnk", "Org", "Red", "Yel", "Grn", "DB "];
+        var groupTotals = scoreGroups.ToDictionary(
+            g => g,
+            g => view.Tiles.Count(t => t.ColorGroup == g));
+
         y++;
-        var header = $"{"Player",-12} {"Cash",7} {"Worth",7} {"Pos",4} {"Status",-7}";
+        Move(startX + 4, y);
         SetAttribute(new Attribute(Color.White, defaultAttr.Background));
-        Move(startX + 4, y++);
-        AddStr(header);
+        AddStr($"{"Player",-11} {"Cash",7} {"Worth",7} {"Status",-7} ");
+        for (var g = 0; g < scoreGroups.Length; g++)
+        {
+            var gc = GroupColors[scoreGroups[g]];
+            SetAttribute(new Attribute(gc.Fg, gc.Bg));
+            AddStr(groupLabels[g]);
+            SetAttribute(defaultAttr);
+            AddStr(" ");
+        }
+        SetAttribute(new Attribute(Color.BrightGreen, defaultAttr.Background));
+        AddStr(" ⌂ ");
+        SetAttribute(new Attribute(Color.BrightRed, defaultAttr.Background));
+        AddStr(" ⌂");
+        y++;
 
         for (var i = 0; i < players.Count; i++)
         {
             var p = players[i];
             var worth = view.GetNetWorth(p);
-            var status = p.IsBankrupt ? "OUT" : p.InJail ? $"J^{p.JailTurns}" : (p.Id == view.CurrentPlayerId ? "◄" : "");
+            var status = p.IsBankrupt ? "OUT" : p.InJail ? $"@{p.Position} J^{p.JailTurns}" : $"@{p.Position}{(p.Id == view.CurrentPlayerId ? "◄" : "")}";
             var pill = SolidPills[i % SolidPills.Length];
             var pColor = PlayerColors[i % PlayerColors.Length];
+            var rowAttr = p.IsBankrupt ? new Attribute(Color.Gray, defaultAttr.Background) : defaultAttr;
 
             Move(startX + 2, y);
             SetAttribute(new Attribute(pColor, defaultAttr.Background));
             AddStr(pill);
-            SetAttribute(p.IsBankrupt ? new Attribute(Color.Gray, defaultAttr.Background) : defaultAttr);
-            AddStr($" {p.Name,-11} £{p.Cash,6} £{worth,6} @{p.Position,2} {status,-7}");
+            SetAttribute(rowAttr);
+            AddStr($" {p.Name,-11} £{p.Cash,6} £{worth,6} {status,-7} ");
+
+            foreach (var group in scoreGroups)
+            {
+                var owned = p.OwnedPositions.Count(pos => view.Tiles[pos].ColorGroup == group);
+                var cell = owned == 0 ? " · " : owned == groupTotals[group] ? $" {owned}★" : $" {owned} ";
+                AddStr(cell + " ");
+            }
+
+            var housesOwned = p.OwnedPositions.Sum(pos =>
+            {
+                var h = view.Properties.FirstOrDefault(pr => pr.Position == pos)?.Houses ?? 0;
+                return h >= 5 ? 0 : h;
+            });
+            var hotelsOwned = p.OwnedPositions.Count(pos =>
+                (view.Properties.FirstOrDefault(pr => pr.Position == pos)?.Houses ?? 0) >= 5);
+
+            AddStr($"{housesOwned,2} {hotelsOwned,2}");
             y++;
         }
 
@@ -397,8 +444,17 @@ public sealed class BoardView : View
         if (bank is not null)
         {
             SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
-            Move(startX + 4, y++);
-            AddStr($"Bank  £{bank.Cash,-8}  Houses: {view.AvailableHouses,2}  Hotels: {view.AvailableHotels,2}");
+            Move(startX + 4, y);
+            AddStr($"{"Bank",-11} £{bank.Cash,6} {"",7} {"",-7} ");
+            foreach (var group in scoreGroups)
+            {
+                var unowned = view.Tiles.Count(t =>
+                    t.ColorGroup == group &&
+                    view.Properties.FirstOrDefault(pr => pr.Position == t.Position)?.OwnerId is null);
+                AddStr((unowned == 0 ? " · " : $" {unowned} ") + " ");
+            }
+            AddStr($"{view.AvailableHouses,2} {view.AvailableHotels,2}");
+            y++;
         }
 
         y++;
