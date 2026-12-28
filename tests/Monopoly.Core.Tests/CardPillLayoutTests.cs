@@ -78,7 +78,17 @@ public class CardPillLayoutTests
         Assert.Equal("╰───────╯", lines[14]);
     }
 
-    private static GameView BuildView(int position, int visitorCount, int ownerIndex)
+    [Fact]
+    public void CompactMode_With5VisitorsAnd4Houses_SpacesOwnerFromHouses()
+    {
+        var view = BuildView(position: 1, visitorCount: 5, ownerIndex: 1, houses: 4);
+        var row2 = StripAnsi(BoardConsoleRenderer.FormatOwnerCell(1, view, extraCardLines: 0));
+
+        // 5 visitors + space + owner + space + ⌂4 = 10
+        Assert.Equal("❶❷❸❹❺ ② ⌂4", row2);
+    }
+
+    private static GameView BuildView(int position, int visitorCount, int ownerIndex, int houses = 0)
     {
         var board = UkEditionLoader.LoadBoard();
         var players = Enumerable.Range(0, visitorCount)
@@ -87,7 +97,7 @@ public class CardPillLayoutTests
 
         var props = board.Tiles
             .Where(t => t.Type is TileType.Property or TileType.Station or TileType.Utility)
-            .ToDictionary(t => t.Position, t => new PropertySnapshot(t.Position, t.Position == position ? players[ownerIndex].Id : null, Houses: 0, IsMortgaged: false));
+            .ToDictionary(t => t.Position, t => new PropertySnapshot(t.Position, t.Position == position ? players[ownerIndex].Id : null, Houses: t.Position == position ? houses : 0, IsMortgaged: false));
 
         return new GameView(1, players[0].Id, board.Tiles, players, props.Values.ToList(), 32, 12);
     }
