@@ -155,9 +155,6 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         {
             var fromName = view.GetPlayer(fromId).Name;
             var offerKey = $"{fromId}:{string.Join(",", acceptTrade.OfferedPositions ?? [])}:{string.Join(",", acceptTrade.RequestedPositions ?? [])}";
-            if (!Console.IsInputRedirected && _lastIncomingLines > 0)
-                Console.Write(Ansi.ClearLinesUp(_lastIncomingLines));
-
             if (_lastIncomingKey == offerKey && (_lastIncomingRequestedCash > 0 || _lastIncomingOfferedCash > 0))
             {
                 isRevisedIncoming = true;
@@ -165,12 +162,15 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     _rejectedIncomingRequests.Add($"£{_lastIncomingRequestedCash}");
                 if (_lastIncomingOfferedCash > 0)
                     _rejectedIncomingOffers.Add($"£{_lastIncomingOfferedCash}");
+                if (!Console.IsInputRedirected && _lastIncomingLines > 0)
+                    Console.Write(Ansi.ClearLinesUp(_lastIncomingLines));
             }
             else
             {
                 _lastIncomingKey = offerKey;
                 _rejectedIncomingRequests.Clear();
                 _rejectedIncomingOffers.Clear();
+                _lastIncomingLines = 0;
             }
             _lastIncomingRequestedCash = acceptTrade.RequestedCash;
             _lastIncomingOfferedCash = acceptTrade.OfferedCash;
@@ -348,9 +348,6 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         {
             var fromName = view.GetPlayer(fromId).Name;
             var offerKey = $"{fromId}:{string.Join(",", acceptTrade.OfferedPositions ?? [])}:{string.Join(",", acceptTrade.RequestedPositions ?? [])}";
-            if (!Console.IsInputRedirected && _lastIncomingLines > 0)
-                Console.Write(Ansi.ClearLinesUp(_lastIncomingLines));
-
             if (_lastIncomingKey == offerKey && (_lastIncomingRequestedCash > 0 || _lastIncomingOfferedCash > 0))
             {
                 isRevisedIncoming = true;
@@ -358,12 +355,15 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     _rejectedIncomingRequests.Add($"£{_lastIncomingRequestedCash}");
                 if (_lastIncomingOfferedCash > 0)
                     _rejectedIncomingOffers.Add($"£{_lastIncomingOfferedCash}");
+                if (!Console.IsInputRedirected && _lastIncomingLines > 0)
+                    Console.Write(Ansi.ClearLinesUp(_lastIncomingLines));
             }
             else
             {
                 _lastIncomingKey = offerKey;
                 _rejectedIncomingRequests.Clear();
                 _rejectedIncomingOffers.Clear();
+                _lastIncomingLines = 0;
             }
             _lastIncomingRequestedCash = acceptTrade.RequestedCash;
             _lastIncomingOfferedCash = acceptTrade.OfferedCash;
