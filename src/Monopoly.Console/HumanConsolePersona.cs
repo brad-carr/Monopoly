@@ -188,12 +188,12 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 offeredPrices: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Price).ToList(),
                 requestedPrices: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Price).ToList());
 
-            Console.WriteLine($"\n--- Trade Proposal from {fromName} ---");
+            Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Incoming Trade", fromName])}\n");
             foreach (var line in flowLines)
                 Console.WriteLine(line);
             if (rejectedHistory.Count > 0)
                 Console.WriteLine($"  (rejected: {string.Join("; ", rejectedHistory)})");
-            _lastIncomingLines = 2 + flowLines.Count + (rejectedHistory.Count > 0 ? 1 : 0) + 2 + validActions.Count + 1 + 1;
+            _lastIncomingLines = 2 + flowLines.Count + (rejectedHistory.Count > 0 ? 1 : 0) + 1 + validActions.Count + 2;
         }
         else
         {
@@ -241,6 +241,15 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             return Task.FromResult(validActions[auctionChoice - 1]);
         }
         _lastMenuTop = null;
+
+        if (acceptTrade is not null)
+        {
+            Console.WriteLine();
+            for (var i = 0; i < validActions.Count; i++)
+                Console.WriteLine($"  [{i + 1}] {Describe(validActions[i], view)}");
+            var tradeChoice = ReadChoice(1, validActions.Count);
+            return Task.FromResult(validActions[tradeChoice - 1]);
+        }
 
         var turnOptions = validActions.Select((a, i) => $"[{i + 1}] {Describe(a, view)}").ToList();
         var breadcrumbs = validActions.OfType<GameAction.RollForJailDouble>().Any()
@@ -369,12 +378,12 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 offeredPrices: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Price).ToList(),
                 requestedPrices: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Price).ToList());
 
-            Console.WriteLine($"\n--- Trade Proposal from {fromName} ---");
+            Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Incoming Trade", fromName])}\n");
             foreach (var line in flowLines)
                 Console.WriteLine(line);
             if (rejectedHistory.Count > 0)
                 Console.WriteLine($"  (rejected: {string.Join("; ", rejectedHistory)})");
-            _lastIncomingLines = 2 + flowLines.Count + (rejectedHistory.Count > 0 ? 1 : 0) + 2 + validActions.Count + 1 + 1;
+            _lastIncomingLines = 2 + flowLines.Count + (rejectedHistory.Count > 0 ? 1 : 0) + 1 + validActions.Count + 2;
         }
         else
         {
