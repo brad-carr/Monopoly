@@ -149,6 +149,31 @@ public class MechanicsTests
     }
 
     [Fact]
+    public async Task DoubleGoOnLanding_AwardsOnly200WhenPassingGo()
+    {
+        var p1 = new ScriptedPersona("Alice", "Hat", (_, actions) => actions.First());
+        var p2 = new ScriptedPersona("Bob", "Car", (_, actions) => actions.First());
+
+        var events = new List<GameEvent>();
+        var engine = new GameEngine(
+            UkEditionLoader.LoadBoard(),
+            FixedDeck(DeckType.Chance, new Card("noop", "No-op", CardEffect.Receive, Amount: 0)),
+            FixedDeck(DeckType.CommunityChest, new Card("noop", "No-op", CardEffect.Receive, Amount: 0)),
+            [p1, p2],
+            new FixedDiceRoller(
+                new DiceRoll(20, 21) // Alice passes GO and lands on pos 1 (Old Kent Road, £60)
+            ),
+            new EventRecorder(events),
+            new GameRules(DoubleGoOnLanding: true));
+
+        await engine.RunAsync(maxTurns: 1);
+
+        var alice = engine.CreateView().Players.First(p => p.Name == "Alice");
+        // Starting £1500 + £200 passing GO - £60 Old Kent Road = £1640 (no double bonus)
+        Assert.Equal(1640, alice.Cash);
+    }
+
+    [Fact]
     public async Task ClassicTenPercentIncomeTax_AllowsPercentChoice()
     {
         var p1 = new ScriptedPersona("Alice", "Hat", (_, actions) =>
