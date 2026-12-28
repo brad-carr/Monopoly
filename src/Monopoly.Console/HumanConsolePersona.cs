@@ -899,32 +899,41 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
     private static int? ReadChoiceOrEscape(int min, int max)
     {
         Console.WriteLine();
+        string? invalid = null;
         while (true)
         {
-            Console.Write($"Choose ({min}-{max}): ");
+            var errSuffix = invalid is not null ? $" [{Ansi.BrightRed}{invalid}{Ansi.Reset}]" : "";
+            Console.Write($"Choose ({min}-{max}){errSuffix}: ");
             var input = ReadLineOrEscape();
             if (input is null)
                 return null;
-            if (int.TryParse(input.Trim(), out var choice) && choice >= min && choice <= max)
+            var trimmed = input.Trim();
+            if (int.TryParse(trimmed, out var choice) && choice >= min && choice <= max)
                 return choice;
 
-            Console.WriteLine($"Please enter a number between {min} and {max}.");
+            invalid = string.IsNullOrEmpty(trimmed) ? "?" : trimmed;
+            if (!Console.IsInputRedirected)
+                Console.Write($"{Ansi.CursorUpLineStart(1)}{Ansi.ClearToEnd}");
         }
     }
 
     private static int ReadChoice(int min, int max)
     {
         Console.WriteLine();
+        string? invalid = null;
         while (true)
         {
-            Console.Write($"Choose ({min}-{max}): ");
-            var input = Console.ReadLine()?.Trim();
-            if (int.TryParse(input, out var choice) && choice >= min && choice <= max)
+            var errSuffix = invalid is not null ? $" [{Ansi.BrightRed}{invalid}{Ansi.Reset}]" : "";
+            Console.Write($"Choose ({min}-{max}){errSuffix}: ");
+            var trimmed = Console.ReadLine()?.Trim();
+            if (int.TryParse(trimmed, out var choice) && choice >= min && choice <= max)
             {
                 return choice;
             }
 
-            Console.WriteLine($"Please enter a number between {min} and {max}.");
+            invalid = string.IsNullOrEmpty(trimmed) ? "?" : trimmed;
+            if (!Console.IsInputRedirected)
+                Console.Write($"{Ansi.CursorUpLineStart(1)}{Ansi.ClearToEnd}");
         }
     }
 
