@@ -352,21 +352,21 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _lastIncomingLines = 0;
         }
 
-        Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Turn"])}  {Name} — £{me.Cash}\n");
-                Console.WriteLine("  [1] Continue / Roll dice");
+                var mgmtOptions = new List<string> { "[1] Continue / Roll dice" };
                 var nextIdx = 2;
                 for (var i = 0; i < groups.Count; i++)
                 {
-                    Console.WriteLine($"  [{nextIdx++}] {groups[i].Label} ({groups[i].Actions.Count})");
+                    mgmtOptions.Add($"[{nextIdx++}] {groups[i].Label} ({groups[i].Actions.Count})");
                 }
 
                 int? tradeOptionIdx = null;
                 if (canTrade)
                 {
                     tradeOptionIdx = nextIdx;
-                    Console.WriteLine($"  [{nextIdx++}] Propose trade");
+                    mgmtOptions.Add($"[{nextIdx++}] Propose trade");
                 }
 
+                var turnTop = ConsoleWorkflow.RenderMenu(["Turn"], mgmtOptions, headerSuffix: $"{Name} — £{me.Cash}");
                 var choice = ReadChoice(1, nextIdx - 1);
                 if (choice == 1)
                 {
@@ -375,6 +375,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
                 if (tradeOptionIdx is int tIdx && choice == tIdx)
                 {
+                    ConsoleWorkflow.ClearFrom(turnTop);
                     var proposal = BuildTradeProposal(me, tradeTargets, view);
                     if (proposal is not null)
                     {
@@ -385,8 +386,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
 
                 selectedGroup = groups[choice - 2];
                 _activeSubmenu = selectedGroup.Label;
-                if (!Console.IsInputRedirected)
-                    Console.Write(Ansi.ClearLinesUp(3 + 1 + groups.Count + (canTrade ? 1 : 0) + 2));
+                ConsoleWorkflow.ClearFrom(turnTop);
             }
 
             if (_lastSubmenuTop is int subTop)
