@@ -679,8 +679,9 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             }
             else
             {
-                leftPart = string.Concat(visitors.Select(v => v.Part));
-                leftLen = visitors.Sum(v => v.Len);
+                var sep = visitors.Count <= 4 ? " " : "";
+                leftPart = string.Join(sep, visitors.Select(v => v.Part));
+                leftLen = visitors.Sum(v => v.Len) + (sep.Length * Math.Max(0, visitors.Count - 1));
             }
         }
         else
