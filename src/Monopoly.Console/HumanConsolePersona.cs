@@ -28,7 +28,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         int offeredCash,
         int requestedCash,
         IReadOnlyList<string> offeredProps,
-        IReadOnlyList<string> requestedProps)
+        IReadOnlyList<string> requestedProps,
+        IReadOnlyList<int>? offeredPrices = null,
+        IReadOnlyList<int>? requestedPrices = null)
     {
         var items = new List<(bool Outgoing, string Label)>();
         var netCash = offeredCash - requestedCash;
@@ -37,10 +39,23 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         else if (netCash < 0)
             items.Add((false, $"£{-netCash}"));
 
-        foreach (var p in offeredProps)
-            items.Add((true, p));
-        foreach (var p in requestedProps)
-            items.Add((false, p));
+        var propNameWidth = offeredProps.Concat(requestedProps).Select(p => p.Length).DefaultIfEmpty(0).Max();
+        var priceWidth = (offeredPrices ?? []).Concat(requestedPrices ?? []).Select(p => p.ToString().Length).DefaultIfEmpty(0).Max();
+
+        for (var i = 0; i < offeredProps.Count; i++)
+        {
+            var label = offeredPrices is not null && i < offeredPrices.Count
+                ? $"{offeredProps[i].PadRight(propNameWidth)}  (£{offeredPrices[i].ToString().PadLeft(priceWidth)})"
+                : offeredProps[i];
+            items.Add((true, label));
+        }
+        for (var i = 0; i < requestedProps.Count; i++)
+        {
+            var label = requestedPrices is not null && i < requestedPrices.Count
+                ? $"{requestedProps[i].PadRight(propNameWidth)}  (£{requestedPrices[i].ToString().PadLeft(priceWidth)})"
+                : requestedProps[i];
+            items.Add((false, label));
+        }
 
         if (items.Count == 0)
             return [];
@@ -48,7 +63,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var maxLen = items.Max(x => x.Label.Length);
         var fromCol = fromName;
         var toCol = toName;
-        var lines = new List<string>(items.Count);
+        var lines = new List<string>(items.Count + 2);
         foreach (var (outgoing, label) in items)
         {
             var padLeft = (maxLen - label.Length) / 2;
@@ -57,6 +72,18 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var color = outgoing ? Ansi.BrightRed : Ansi.BrightGreen;
             lines.Add($"  {fromCol}  {color}{arrow}  {centered}  {arrow}{Ansi.Reset}  {toCol}");
         }
+
+        if (offeredPrices is not null || requestedPrices is not null)
+        {
+            var offeredTotal = offeredCash + (offeredPrices?.Sum() ?? 0);
+            var requestedTotal = requestedCash + (requestedPrices?.Sum() ?? 0);
+            var net = requestedTotal - offeredTotal;
+            var netColor = net >= 0 ? Ansi.BrightGreen : Ansi.BrightRed;
+            var netLabel = net >= 0 ? $"+£{net}" : $"-£{-net}";
+            lines.Add("");
+            lines.Add($"  Total: £{offeredTotal} offered vs £{requestedTotal} requested ({netColor}{netLabel}{Ansi.Reset} to you)");
+        }
+
         return lines;
     }
 
@@ -157,7 +184,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 offeredCash: acceptTrade.RequestedCash,
                 requestedCash: acceptTrade.OfferedCash,
                 offeredProps: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Name).ToList(),
-                requestedProps: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Name).ToList());
+                requestedProps: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Name).ToList(),
+                offeredPrices: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Price).ToList(),
+                requestedPrices: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Price).ToList());
 
             Console.WriteLine($"\n--- Trade Proposal from {fromName} ---");
             foreach (var line in flowLines)
@@ -336,7 +365,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 offeredCash: acceptTrade.RequestedCash,
                 requestedCash: acceptTrade.OfferedCash,
                 offeredProps: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Name).ToList(),
-                requestedProps: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Name).ToList());
+                requestedProps: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Name).ToList(),
+                offeredPrices: (acceptTrade.RequestedPositions ?? []).Select(p => view.Tiles[p].Price).ToList(),
+                requestedPrices: (acceptTrade.OfferedPositions ?? []).Select(p => view.Tiles[p].Price).ToList());
 
             Console.WriteLine($"\n--- Trade Proposal from {fromName} ---");
             foreach (var line in flowLines)
@@ -492,7 +523,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                 offeredCash,
                 requestedCash,
                 offeredProps.Select(p => view.Tiles[p].Name).ToList(),
-                requestedProps.Select(p => view.Tiles[p].Name).ToList());
+                requestedProps.Select(p => view.Tiles[p].Name).ToList(),
+                offeredProps.Select(p => view.Tiles[p].Price).ToList(),
+                requestedProps.Select(p => view.Tiles[p].Price).ToList());
             if (flowLines.Count > 0)
             {
                 Console.WriteLine();
