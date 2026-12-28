@@ -9,7 +9,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
     private const int ExtraCardLines = 2;
     private const int MaxLogLines = 31;
     private const int GridSize = 11;
-    private enum PillLayout
+    internal enum PillLayout
     {
         /// <summary>2-line cards: visitors + icon + owner share row 2.</summary>
         Compact,
@@ -19,7 +19,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         PerimeterL
     }
 
-    private static PillLayout GetPillLayout(int extraCardLines) => extraCardLines switch
+    internal static PillLayout GetPillLayout(int extraCardLines) => extraCardLines switch
     {
         <= 0 => PillLayout.Compact,
         1 => PillLayout.BottomRow,
@@ -568,7 +568,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         return $"{row3.Part}{new string(' ', Math.Max(0, CellWidth - row3.Len))}";
     }
 
-    private static string FormatBottomCell(int pos, GameView view, int extraCardLines = ExtraCardLines)
+    internal static string FormatBottomCell(int pos, GameView view, int extraCardLines = ExtraCardLines)
     {
         var tile = view.Tiles[pos];
         var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
@@ -612,7 +612,7 @@ public sealed class BoardConsoleRenderer : IGameRenderer
         return $"{leftPart}{new string(' ', pad)}{rightPart}";
     }
 
-    private static string FormatOwnerCell(int pos, GameView view, int extraCardLines = ExtraCardLines)
+    internal static string FormatOwnerCell(int pos, GameView view, int extraCardLines = ExtraCardLines)
     {
         var tile = view.Tiles[pos];
         var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
