@@ -55,6 +55,29 @@ public class CardPillLayoutTests
         Assert.Equal("❷ ❸     ① ", bottom);
     }
 
+    [Fact]
+    public void FormatDice_Compact_RendersSideBySide()
+    {
+        var lines = BoardConsoleRenderer.FormatDice(3, 2, isDouble: false, "Brad", BoardConsoleRenderer.PillLayout.Compact);
+
+        Assert.Equal(6, lines.Count);
+        Assert.Equal("Brad rolled 5", lines[0]);
+        Assert.Equal("╭───────╮  ╭───────╮", lines[1]);
+        Assert.Equal("╰───────╯  ╰───────╯", lines[5]);
+    }
+
+    [Fact]
+    public void FormatDice_Stacked_RendersVertically()
+    {
+        var lines = BoardConsoleRenderer.FormatDice(3, 2, isDouble: true, "Brad", BoardConsoleRenderer.PillLayout.PerimeterL);
+
+        Assert.Equal(15, lines.Count);
+        Assert.Equal("Brad", lines[0]);
+        Assert.Equal("Rolled", lines[1]);
+        Assert.Equal("5!", lines[2]);
+        Assert.Equal("╰───────╯", lines[14]);
+    }
+
     private static GameView BuildView(int position, int visitorCount, int ownerIndex)
     {
         var board = UkEditionLoader.LoadBoard();

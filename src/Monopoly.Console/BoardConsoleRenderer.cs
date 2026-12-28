@@ -283,39 +283,9 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             new string('─', 56),
         };
 
-        var diceLines = new List<string>();
-        if (_lastRoll is var (d1, d2, isDouble, roller))
-        {
-            var (a1, a2, a3) = PipDieRows(d1);
-            var (b1, b2, b3) = PipDieRows(d2);
-            if (GetPillLayout(extraCardLines) == PillLayout.Compact)
-            {
-                diceLines.Add($"{roller} rolled {d1 + d2}{(isDouble ? "!" : "")}");
-                diceLines.Add("╭───────╮  ╭───────╮");
-                diceLines.Add($"│ {a1} │  │ {b1} │");
-                diceLines.Add($"│ {a2} │  │ {b2} │");
-                diceLines.Add($"│ {a3} │  │ {b3} │");
-                diceLines.Add("╰───────╯  ╰───────╯");
-            }
-            else
-            {
-                diceLines.Add(roller);
-                diceLines.Add("Rolled");
-                diceLines.Add($"{d1 + d2}{(isDouble ? "!" : "")}");
-                diceLines.Add("");
-                diceLines.Add("╭───────╮");
-                diceLines.Add($"│ {a1} │");
-                diceLines.Add($"│ {a2} │");
-                diceLines.Add($"│ {a3} │");
-                diceLines.Add("╰───────╯");
-                diceLines.Add("");
-                diceLines.Add("╭───────╮");
-                diceLines.Add($"│ {b1} │");
-                diceLines.Add($"│ {b2} │");
-                diceLines.Add($"│ {b3} │");
-                diceLines.Add("╰───────╯");
-            }
-        }
+        var diceLines = _lastRoll is var (d1, d2, isDouble, roller)
+            ? FormatDice(d1, d2, isDouble, roller, GetPillLayout(extraCardLines))
+            : [];
 
         lines.Add("");
 
@@ -433,6 +403,40 @@ public sealed class BoardConsoleRenderer : IGameRenderer
 
     private static string RenderOwnerRow(int[] positions, GameView view, int extraCardLines = ExtraCardLines) =>
         $"│{string.Join('│', positions.Select(pos => FormatOwnerCell(pos, view, extraCardLines)))}│";
+
+    internal static IReadOnlyList<string> FormatDice(int d1, int d2, bool isDouble, string roller, PillLayout layout)
+    {
+        var (a1, a2, a3) = PipDieRows(d1);
+        var (b1, b2, b3) = PipDieRows(d2);
+        var sum = $"{d1 + d2}{(isDouble ? "!" : "")}";
+
+        return layout == PillLayout.Compact
+            ? [
+                $"{roller} rolled {sum}",
+                "╭───────╮  ╭───────╮",
+                $"│ {a1} │  │ {b1} │",
+                $"│ {a2} │  │ {b2} │",
+                $"│ {a3} │  │ {b3} │",
+                "╰───────╯  ╰───────╯",
+            ]
+            : [
+                roller,
+                "Rolled",
+                sum,
+                "",
+                "╭───────╮",
+                $"│ {a1} │",
+                $"│ {a2} │",
+                $"│ {a3} │",
+                "╰───────╯",
+                "",
+                "╭───────╮",
+                $"│ {b1} │",
+                $"│ {b2} │",
+                $"│ {b3} │",
+                "╰───────╯",
+            ];
+    }
 
     private static (string Top, string Mid, string Bot) PipDieRows(int value) => value switch
     {
