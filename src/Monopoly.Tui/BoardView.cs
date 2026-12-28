@@ -249,7 +249,7 @@ public sealed class BoardView : View
         SetAttribute(defaultAttr);
 
         var icon = GetTileIcon(tile, pos);
-        DrawCellContent(x + 1, y + 1, icon, visitors, prop, playerIndex, defaultAttr, showVisitors: cardHeight == 2);
+        DrawCellContent(x + 1, y + 1, icon, visitors, prop, playerIndex, defaultAttr, showVisitors: cardHeight == 2, showOwner: cardHeight == 2);
 
         if (drawRightBorder)
         {
@@ -265,7 +265,7 @@ public sealed class BoardView : View
             Move(x, y + 2);
             AddStr("│");
             SetAttribute(defaultAttr);
-            DrawCellContent(x + 1, y + 2, "", visitors, prop, playerIndex, defaultAttr, showVisitors: true);
+            DrawCellContent(x + 1, y + 2, "", visitors, prop, playerIndex, defaultAttr, showVisitors: true, showOwner: true);
             if (drawRightBorder)
             {
                 SetAttribute(borderAttr);
@@ -283,7 +283,8 @@ public sealed class BoardView : View
         PropertySnapshot? prop,
         Dictionary<AccountId, int> playerIndex,
         Attribute defaultAttr,
-        bool showVisitors)
+        bool showVisitors,
+        bool showOwner)
     {
         Move(startX, y);
         SetAttribute(defaultAttr);
@@ -318,7 +319,7 @@ public sealed class BoardView : View
             }
         }
 
-        if (prop?.OwnerId is { } ownerId)
+        if (showOwner && prop?.OwnerId is { } ownerId)
         {
             var idx = playerIndex.GetValueOrDefault(ownerId, 0);
             var rx = startX + CellWidth - 1;

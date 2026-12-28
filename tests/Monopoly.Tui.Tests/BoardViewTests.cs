@@ -127,4 +127,21 @@ public sealed class BoardViewTests
         Assert.Contains("FREE PRK", screen);
         Assert.Contains("GO +£200", screen);
     }
+
+    [Fact]
+    public void TallMode_DoesNotDuplicateOwnerPills()
+    {
+        var board = new BoardView();
+        board.UpdateState(CreateSampleGameView(), eventLine: null, dice: null);
+
+        var screen = RenderHeadless(board, cols: 130, rows: 60);
+
+        // Alice owns 2 tiles (Old Kent, Whitechpl) + 1 legend occurrence of ① = 3 total
+        var aliceOwnerCount = screen.Count(c => c == '①');
+        // Bob owns 1 tile (Mayfair) = 1 total
+        var bobOwnerCount = screen.Count(c => c == '②');
+
+        Assert.Equal(3, aliceOwnerCount);
+        Assert.Equal(1, bobOwnerCount);
+    }
 }
