@@ -33,7 +33,7 @@ public class CardPillLayoutTests
         var view = BuildView(position: 1, visitorCount: 5, ownerIndex: 0);
         var row2 = StripAnsi(BoardConsoleRenderer.FormatOwnerCell(1, view, extraCardLines: 0));
 
-        Assert.Equal("❶❷❸❹❺    ①", row2);
+        Assert.Equal("❶❷❸❹❺   ① ", row2);
     }
 
     [Fact]

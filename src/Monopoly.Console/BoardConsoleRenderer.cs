@@ -704,8 +704,9 @@ public sealed class BoardConsoleRenderer : IGameRenderer
             if (ownerIdx >= 0)
             {
                 var marker = OwnerMarker(ownerIdx);
-                rightParts.Add($"{PlayerColor(ownerIdx)}{marker}{Ansi.Reset}");
-                rightLen += marker.Length;
+                var padRight = compactOverflowRight.Count == 0 && prop?.Houses is not > 0 && prop?.IsMortgaged != true ? " " : "";
+                rightParts.Add($"{PlayerColor(ownerIdx)}{marker}{Ansi.Reset}{padRight}");
+                rightLen += marker.Length + padRight.Length;
             }
         }
 
