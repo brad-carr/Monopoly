@@ -418,6 +418,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     {
                         return proposal;
                     }
+                    ConsoleWorkflow.ClearFrom(turnTop);
                     continue;
                 }
 
@@ -562,7 +563,6 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
                     var input = ReadLineOrEscape();
                     if (input is null || input.Trim() == "0")
                     {
-                        Console.WriteLine("Trade cancelled.");
                         return (StepOutcome.Cancel, lines);
                     }
                     if (int.TryParse(input.Trim(), out var num))
