@@ -214,7 +214,10 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         _lastMenuTop = null;
 
         var turnOptions = validActions.Select((a, i) => $"[{i + 1}] {Describe(a, view)}").ToList();
-        ConsoleWorkflow.RenderMenu(["Turn"], turnOptions, headerSuffix: $"{Name} — £{me.Cash}");
+        var breadcrumbs = validActions.OfType<GameAction.RollForJailDouble>().Any()
+            ? new[] { "Turn", "In Jail" }
+            : new[] { "Turn" };
+        ConsoleWorkflow.RenderMenu(breadcrumbs, turnOptions, headerSuffix: $"{Name} — £{me.Cash}");
 
         var choice = ReadChoice(1, validActions.Count);
         return Task.FromResult(validActions[choice - 1]);
@@ -352,7 +355,8 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             _lastIncomingLines = 0;
         }
 
-                var mgmtOptions = new List<string> { "[1] Continue / Roll dice" };
+                var continueLabel = me.InJail ? "Continue" : "Continue / Roll dice";
+                var mgmtOptions = new List<string> { $"[1] {continueLabel}" };
                 var nextIdx = 2;
                 for (var i = 0; i < groups.Count; i++)
                 {
