@@ -80,8 +80,11 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var net = requestedTotal - offeredTotal;
             var netColor = net >= 0 ? Ansi.BrightGreen : Ansi.BrightRed;
             var netLabel = net >= 0 ? $"+£{net}" : $"-£{-net}";
+            var pctPart = requestedTotal > 0 && net != 0
+                ? $" / {(net >= 0 ? "+" : "-")}{Math.Abs((int)Math.Round(net * 100.0 / requestedTotal))}%"
+                : "";
             lines.Add("");
-            lines.Add($"  Total: £{offeredTotal} paid vs £{requestedTotal} received ({netColor}{netLabel}{Ansi.Reset} to you)");
+            lines.Add($"  Total: £{offeredTotal} paid vs £{requestedTotal} received ({netColor}{netLabel}{pctPart}{Ansi.Reset} to you)");
         }
 
         return lines;
@@ -192,6 +195,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Incoming Trade", fromName])}\n");
             foreach (var line in flowLines)
                 Console.WriteLine(line);
+            var incomingNotes = GetMonopolyNotes(view, me, view.GetPlayer(fromId), acceptTrade.OfferedPositions ?? [], acceptTrade.RequestedPositions ?? []);
+            foreach (var note in incomingNotes)
+                Console.WriteLine($"  {note}");
             if (rejectedHistory.Count > 0)
                 Console.WriteLine($"  (rejected: {string.Join("; ", rejectedHistory)})");
         }
@@ -381,6 +387,9 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             Console.WriteLine($"\n{ConsoleWorkflow.FormatBreadcrumbs(["Incoming Trade", fromName])}\n");
             foreach (var line in flowLines)
                 Console.WriteLine(line);
+            var incomingNotes = GetMonopolyNotes(view, me, view.GetPlayer(fromId), acceptTrade.OfferedPositions ?? [], acceptTrade.RequestedPositions ?? []);
+            foreach (var note in incomingNotes)
+                Console.WriteLine($"  {note}");
             if (rejectedHistory.Count > 0)
                 Console.WriteLine($"  (rejected: {string.Join("; ", rejectedHistory)})");
         }
@@ -724,6 +733,52 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         var completed = wf.Run();
         _lastProposalTop = completed && wf.StartTopOf("offerProps") is int top ? top : 0;
         return completed ? result : null;
+    }
+
+    private static List<string> GetMonopolyNotes(
+        GameView view,
+        AccountSnapshot me,
+        AccountSnapshot other,
+        IReadOnlyList<int> receivedPositions,
+        IReadOnlyList<int> givenPositions)
+    {
+        var notes = new List<string>();
+        foreach (var group in receivedPositions.Select(p => view.Tiles[p].ColorGroup).Where(g => g != ColorGroup.None).Distinct())
+        {
+            var groupPos = view.Tiles.Where(t => t.ColorGroup == group).Select(t => t.Position).ToList();
+            if (groupPos.All(p => me.OwnedPositions.Contains(p) || receivedPositions.Contains(p))
+                && !groupPos.All(p => me.OwnedPositions.Contains(p)))
+            {
+                notes.Add($"{Ansi.BrightGreen}★ Completes your {ColorGroupPill(group)} monopoly!{Ansi.Reset}");
+            }
+        }
+        foreach (var group in givenPositions.Select(p => view.Tiles[p].ColorGroup).Where(g => g != ColorGroup.None).Distinct())
+        {
+            var groupPos = view.Tiles.Where(t => t.ColorGroup == group).Select(t => t.Position).ToList();
+            if (groupPos.All(p => other.OwnedPositions.Contains(p) || givenPositions.Contains(p))
+                && !groupPos.All(p => other.OwnedPositions.Contains(p)))
+            {
+                notes.Add($"{Ansi.BrightRed}⚠ Gives {other.Name} the {ColorGroupPill(group)} monopoly!{Ansi.Reset}");
+            }
+        }
+        return notes;
+    }
+
+    private static string ColorGroupPill(ColorGroup group)
+    {
+        var (bg, fg) = group switch
+        {
+            ColorGroup.Brown => (94, Ansi.BrightWhite),
+            ColorGroup.LightBlue => (117, Ansi.Fg256(16)),
+            ColorGroup.Pink => (205, Ansi.Fg256(16)),
+            ColorGroup.Orange => (208, Ansi.Fg256(16)),
+            ColorGroup.Red => (196, Ansi.BrightWhite),
+            ColorGroup.Yellow => (226, Ansi.Fg256(16)),
+            ColorGroup.Green => (34, Ansi.Fg256(16)),
+            ColorGroup.DarkBlue => (18, Ansi.BrightWhite),
+            _ => (238, Ansi.BrightWhite)
+        };
+        return $"{Ansi.Fg256(bg)}\uE0B6{Ansi.Bg256(bg)}{fg}{group}{Ansi.Reset}{Ansi.Fg256(bg)}\uE0B4{Ansi.Reset}";
     }
 
     private static string FormatBidOption(int index, int bidAmount, int faceValue, int cash)
