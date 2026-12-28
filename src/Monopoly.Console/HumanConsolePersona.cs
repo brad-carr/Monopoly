@@ -733,7 +733,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         });
 
         var completed = wf.Run();
-        _lastProposalTop = completed && wf.StartTopOf("offerProps") is int top ? top : 0;
+        _lastProposalTop = completed ? headerTop : 0;
         return completed ? result : null;
     }
 
