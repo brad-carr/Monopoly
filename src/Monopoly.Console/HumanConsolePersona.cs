@@ -848,7 +848,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }).ToList();
         var labelWidth = described.Max(x => x.Label.Length);
         var colWidth = 8 + labelWidth + 2 + described.Max(x => x.Note.Length) + 2;
-        var availRows = Console.WindowHeight - Console.CursorTop - 2;
+        var availRows = Console.WindowHeight - Console.CursorTop - 3;
         var (cols, rows) = ConsoleWorkflow.ComputeGridLayout(options.Count, availRows, Console.WindowWidth, colWidth);
 
         void Render()
@@ -947,7 +947,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
         }).ToList();
         var labelWidth = described.Max(x => x.Label.Length);
         var colWidth = 8 + labelWidth + 2 + described.Max(x => x.Note.Length) + 2;
-        var availRows = Console.WindowHeight - Console.CursorTop - 2;
+        var availRows = Console.WindowHeight - Console.CursorTop - 3;
         var (cols, rows) = ConsoleWorkflow.ComputeGridLayout(options.Count, availRows, Console.WindowWidth, colWidth);
 
         void Render()
