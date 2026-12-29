@@ -191,6 +191,24 @@ public sealed class TuiDialogsTests
     }
 
     [Fact]
+    public void AuctionDialog_ShowsMonopolyWarningForHighBidder()
+    {
+        var scenario = TuiScenarios.TryCreate("auction")!;
+        var (dialog, _) = TuiDialogs.CreateActionDialog(
+            "Auction",
+            "Place your bid:",
+            scenario.View,
+            scenario.Actions,
+            _ => { });
+
+        var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
+
+        Assert.Contains("Mayfair", screen);
+        Assert.Contains("DarkBlue", screen);
+        Assert.Contains("monopoly", screen);
+    }
+
+    [Fact]
     public void ProposeTradeWizard_EnterAdvancesToRequestStepInsteadOfClosing()
     {
         var scenario = TuiScenarios.TryCreate("propose-trade")!;

@@ -869,6 +869,37 @@ public static class TuiDialogs
         AddSeg(deltaText, diff <= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, 1 + bidPrefix.Length);
         rowY++;
 
+        if (me is not null)
+        {
+            foreach (var group in view.GetNewlyCompletedMonopolies(me, [bid.Position]))
+            {
+                var (gBg, gFg) = BoardView.GetGroupColors(group);
+                var p = "★ Winning completes your ";
+                var pill = $" {group} ";
+                AddSeg(p, Terminal.Gui.Drawing.Color.BrightGreen, bg, 1);
+                AddSeg(pill, gFg, gBg, 1 + p.Length);
+                AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightGreen, bg, 1 + p.Length + pill.Length);
+                rowY++;
+            }
+        }
+        if (bid.HighBidderId is { } hbId && hbId != view.CurrentPlayerId)
+        {
+            var bidderPlayer = view.Players.FirstOrDefault(p => p.Id == hbId);
+            if (bidderPlayer is not null)
+            {
+                foreach (var group in view.GetNewlyCompletedMonopolies(bidderPlayer, [bid.Position]))
+                {
+                    var (gBg, gFg) = BoardView.GetGroupColors(group);
+                    var p = $"⚠ Gives {bidderPlayer.Name} the ";
+                    var pill = $" {group} ";
+                    AddSeg(p, Terminal.Gui.Drawing.Color.BrightYellow, bg, 1);
+                    AddSeg(pill, gFg, gBg, 1 + p.Length);
+                    AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightYellow, bg, 1 + p.Length + pill.Length);
+                    rowY++;
+                }
+            }
+        }
+
         var passAction = actions.FirstOrDefault(a => a is GameAction.PassAuction) ?? actions[^1];
         var passBtn = new Button { Text = "Pass" };
         passBtn.Accepting += (_, e) =>

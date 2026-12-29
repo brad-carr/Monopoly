@@ -108,7 +108,8 @@ public static class TuiScenarios
         IReadOnlyList<Tile> tiles, AccountId brad, AccountId alice, AccountId charlie, AccountId diana) =>
         new("auction",
             new GameView(19, brad, tiles,
-                BasePlayers(brad, alice, charlie, diana, bradCash: 920, bradPos: 39),
+                BasePlayers(brad, alice, charlie, diana, bradCash: 920, bradPos: 39,
+                    aliceOwned: [37]),
                 Props(tiles, (37, alice, 0, false)), 32, 12),
             [new GameAction.PlaceBid(39, 310, HighBid: 280, HighBidderId: alice), new GameAction.PassAuction(39)],
             (5, 3, false, "Brad"),
