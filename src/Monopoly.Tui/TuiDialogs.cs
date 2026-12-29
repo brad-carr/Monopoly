@@ -534,6 +534,7 @@ public static class TuiDialogs
                 };
                 AttachNumericFilter(offerField, val => offeredCash = val);
                 contentContainer.Add(offerField);
+                AddSeg($"(max £{me?.Cash ?? 0})", Terminal.Gui.Drawing.Color.Gray, bg, 29);
                 rowY += 2;
 
                 AddSeg("Cash request (£):", normalAttr.Foreground);
@@ -546,6 +547,7 @@ public static class TuiDialogs
                 };
                 AttachNumericFilter(reqField, val => requestedCash = val);
                 contentContainer.Add(reqField);
+                AddSeg($"(max £{target?.Cash ?? 0})", Terminal.Gui.Drawing.Color.Gray, bg, 29);
                 rowY++;
 
                 if (!string.IsNullOrEmpty(cashError))
@@ -644,6 +646,13 @@ public static class TuiDialogs
 
             backBtn.Enabled = step > 0;
             nextBtn.Text = step == 3 ? "Send Trade" : "Next";
+            if (minTop > 0 && dialog.App?.Screen.Height is { } screenH && screenH > 0)
+            {
+                var estimatedHeight = rowY + 6;
+                var preferredY = minTop + 1;
+                var maxTop = Math.Max(0, screenH - estimatedHeight - 1);
+                dialog.Y = Math.Min(preferredY, maxTop);
+            }
             contentContainer.SetNeedsLayout();
             contentContainer.SetNeedsDraw();
             dialog.SetNeedsLayout();
