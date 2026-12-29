@@ -55,8 +55,8 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
             }
             finally
             {
-                hostApp?.SetDimmed(false, null);
                 dialog.Dispose();
+                hostApp?.SetDimmed(false, null);
             }
 
             if (!tcs.Task.IsCompleted)
