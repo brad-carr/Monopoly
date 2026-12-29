@@ -633,9 +633,9 @@ public static class TuiDialogs
             e.Handled = true;
         };
 
+        dialog.AddButton(cancelBtn);
         dialog.AddButton(backBtn);
         dialog.AddButton(nextBtn);
-        dialog.AddButton(cancelBtn);
 
         RenderStep();
 
