@@ -123,7 +123,7 @@ public sealed class TuiDialogsTests
         Assert.Contains("£400", screen);
         Assert.Contains("£220", screen);
         Assert.Contains("Bid £250", screen);
-        Assert.Contains("Pass", screen);
+        Assert.Contains("Withdraw", screen);
         Assert.Contains("vs face", screen);
     }
 

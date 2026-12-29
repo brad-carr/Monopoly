@@ -838,7 +838,8 @@ public static class TuiDialogs
         IReadOnlyList<GameAction> currentActions = initialActions;
         GameAction.PlaceBid currentBid = initialBid;
 
-        var passBtn = new Button { Text = "Pass" };
+        var waitingForRound = false;
+        var passBtn = new Button { Text = "Withdraw" };
         var bidBtn = new Button { Text = $"Bid £{initialBid.Amount}", IsDefault = true };
 
         passBtn.Accepting += (_, e) =>
@@ -851,12 +852,17 @@ public static class TuiDialogs
 
         bidBtn.Accepting += (_, e) =>
         {
+            if (waitingForRound)
+            {
+                e.Handled = true;
+                return;
+            }
             var cb = currentOnSelected;
             var chosen = currentBid;
             if (closeOnBid)
                 dialog.RequestStop();
             else
-                bidBtn.Enabled = false;
+                waitingForRound = true;
             cb(chosen);
             e.Handled = true;
         };
@@ -958,8 +964,8 @@ public static class TuiDialogs
                 }
             }
 
+            waitingForRound = false;
             bidBtn.Text = $"Bid £{bid.Amount}";
-            bidBtn.Enabled = true;
             bidBtn.SetFocus();
             content.SetNeedsLayout();
             content.SetNeedsDraw();
