@@ -646,6 +646,13 @@ public static class TuiDialogs
 
             backBtn.Enabled = step > 0;
             nextBtn.Text = step == 3 ? "Send Trade" : "Next";
+            if (step == 3 && minTop > 0 && dialog.App?.Screen.Height is { } screenH && screenH > 0)
+            {
+                var estimatedHeight = rowY + 6;
+                var maxTop = Math.Max(0, screenH - estimatedHeight - 1);
+                if (maxTop < minTop + 1)
+                    dialog.Y = maxTop;
+            }
             contentContainer.SetNeedsLayout();
             contentContainer.SetNeedsDraw();
             dialog.SetNeedsLayout();
