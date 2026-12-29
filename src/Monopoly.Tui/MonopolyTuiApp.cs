@@ -30,7 +30,7 @@ public sealed class MonopolyTuiApp : Window
             X = 0,
             Y = 0,
             Width = Dim.Fill(),
-            Height = Dim.Fill(1),
+            Height = Dim.Fill(3),
         };
 
         _statusBar = new View
@@ -47,7 +47,7 @@ public sealed class MonopolyTuiApp : Window
             Y = 0,
             Width = Dim.Fill(),
             Height = 1,
-            Text = " Turn 0  |  Free Parking: £0  |  Q: Quit",
+            Text = string.Empty,
         };
         _statusBar.Add(_statusLabel);
 
@@ -259,7 +259,6 @@ public sealed class MonopolyTuiApp : Window
 
     public void UpdateState(GameView view, string? eventLine, (int D1, int D2, bool IsDouble, string Roller)? dice)
     {
-        _statusLabel.Text = $" Turn {view.TurnNumber}  |  Free Parking: £{view.FreeParkingPot}  |  Q: Quit";
         _boardView.UpdateState(view, eventLine, dice);
     }
 }
