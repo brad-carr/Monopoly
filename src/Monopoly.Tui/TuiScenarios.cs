@@ -131,10 +131,10 @@ public static class TuiScenarios
                 new GameAction.SellHouse(3),
                 new GameAction.MortgageProperty(5),
                 new GameAction.MortgageProperty(11),
-                new GameAction.DeclareBankruptcy(Shortfall: 380),
+                new GameAction.DeclareBankruptcy(Shortfall: 250),
             ],
             (6, 2, false, "Brad"),
-            "Brad owes £500 rent to Alice (shortfall: £380)");
+            "Brad owes £370 rent to Alice (shortfall: £250)");
 
     private static TuiScenario CreateIncomingTrade(
         IReadOnlyList<Tile> tiles, AccountId brad, AccountId alice, AccountId charlie, AccountId diana) =>

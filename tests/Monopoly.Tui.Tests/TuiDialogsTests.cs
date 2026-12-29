@@ -221,10 +221,10 @@ public sealed class TuiDialogsTests
 
         var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
 
-        Assert.Contains("Raise Funds — Shortfall £380", screen);
+        Assert.Contains("Raise Funds — Shortfall £250", screen);
         Assert.Contains("Sell ⌂", screen);
         Assert.Contains("Mortgage", screen);
-        Assert.Contains("shortfall: £380", screen);
+        Assert.Contains("shortfall: £250", screen);
         Assert.Contains("Confirm", screen);
         Assert.Contains("Bankrupt", screen);
     }
