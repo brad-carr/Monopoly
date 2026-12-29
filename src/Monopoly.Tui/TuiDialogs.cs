@@ -862,7 +862,11 @@ public static class TuiDialogs
             if (closeOnBid)
                 dialog.RequestStop();
             else
+            {
                 waitingForRound = true;
+                bidBtn.Text = "Waiting…";
+                dialog.SetNeedsDraw();
+            }
             cb(chosen);
             e.Handled = true;
         };
