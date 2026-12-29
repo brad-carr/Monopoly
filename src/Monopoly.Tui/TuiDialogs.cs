@@ -662,6 +662,27 @@ public static class TuiDialogs
                     RenderStep();
                     return;
                 }
+                if (offeredCash > 0 && requestedCash > 0)
+                {
+                    cashError = "⚠ Enter cash on one side only (offer OR request).";
+                    focusRequestField = false;
+                    RenderStep();
+                    return;
+                }
+                if (selectedOffer.Count == 0 && offeredCash == 0)
+                {
+                    cashError = "⚠ Offer at least one property or some cash.";
+                    focusRequestField = false;
+                    RenderStep();
+                    return;
+                }
+                if (selectedRequest.Count == 0 && requestedCash == 0)
+                {
+                    cashError = $"⚠ Request at least one property or some cash from {targetName}.";
+                    focusRequestField = true;
+                    RenderStep();
+                    return;
+                }
                 cashError = "";
                 focusRequestField = false;
             }
