@@ -1247,6 +1247,31 @@ public static class TuiDialogs
             {
                 if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
                 {
+                    if (raiseActions[idx] is GameAction.SellHouse sh && view.Tiles[sh.Position].ColorGroup != ColorGroup.None)
+                    {
+                        var group = view.Tiles[sh.Position].ColorGroup;
+                        var lagging = -1;
+                        for (var j = 0; j < raiseActions.Count; j++)
+                        {
+                            if (j == idx || raiseActions[j] is not GameAction.SellHouse sib) continue;
+                            if (view.Tiles[sib.Position].ColorGroup != group) continue;
+                            if (selectedCounts[j] < selectedCounts[idx] && selectedCounts[j] < maxCounts[j])
+                            {
+                                lagging = j;
+                                break;
+                            }
+                        }
+
+                        if (lagging >= 0)
+                        {
+                            selectedCounts[lagging]++;
+                            rowLabels[lagging].Text = FormatRowText(lagging);
+                            RefreshFooterAndHighlights();
+                            e.Handled = true;
+                            return;
+                        }
+                    }
+
                     SetCount(selectedCounts[idx] + 1);
                     e.Handled = true;
                 }
