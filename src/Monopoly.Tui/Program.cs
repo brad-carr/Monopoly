@@ -50,6 +50,24 @@ if (scenarioIdx >= 0)
             }
             scenarioUiApp.Invoke(() => persona.CloseActiveAuction());
         }
+        else if (scenarioName.Equals("propose-trade", StringComparison.OrdinalIgnoreCase))
+        {
+            while (true)
+            {
+                var chosen = await persona.ChooseActionAsync(scenario.View, scenario.Actions);
+                if (chosen is not GameAction.ProposeTrade trade)
+                    break;
+
+                var offerVal = trade.OfferedPositions.Sum(p => scenario.View.Tiles[p].Price) + trade.OfferedCash;
+                var reqVal = trade.RequestedPositions.Sum(p => scenario.View.Tiles[p].Price) + trade.RequestedCash;
+                var gainToOpponent = offerVal - reqVal;
+                if (gainToOpponent >= 50)
+                    break;
+
+                var targetName = scenario.View.Players.FirstOrDefault(p => p.Id == trade.TargetPlayerId)?.Name ?? "Opponent";
+                persona.NotifyTradeRejected(trade, targetName);
+            }
+        }
         else
         {
             await persona.ChooseActionAsync(scenario.View, scenario.Actions);
@@ -64,11 +82,31 @@ if (scenarioIdx >= 0)
 using var uiApp = Application.Create().Init();
 var app = new MonopolyTuiApp();
 
-var renderer = new TuiGameRenderer(uiApp, app, TimeSpan.FromMilliseconds(150));
+var humanPersona = new HumanTuiPersona(uiApp, "Brad", "🎩", app);
+var renderer = new TuiGameRenderer(
+    uiApp,
+    app,
+    TimeSpan.FromMilliseconds(150),
+    onTradeRejected: (rejected, v) =>
+    {
+        var myId = v.Players.FirstOrDefault(p => p.Name == "Brad")?.Id;
+        if (myId is not null && rejected.FromPlayerId == myId)
+        {
+            var targetName = v.Players.FirstOrDefault(p => p.Id == rejected.ToPlayerId)?.Name ?? "Opponent";
+            humanPersona.NotifyTradeRejected(
+                new GameAction.ProposeTrade(
+                    rejected.ToPlayerId,
+                    rejected.OfferedCash,
+                    rejected.RequestedCash,
+                    rejected.OfferedPositions ?? [],
+                    rejected.RequestedPositions ?? []),
+                targetName);
+        }
+    });
 
 IPlayerPersona[] personas =
 [
-    new HumanTuiPersona(uiApp, "Brad", "🎩", app),
+    humanPersona,
     new AlwaysBuyBot("Alice", "🚗"),
     new CautiousBot("Charlie", "🐕"),
     new AlwaysBuyBot("Diana", "🚢"),

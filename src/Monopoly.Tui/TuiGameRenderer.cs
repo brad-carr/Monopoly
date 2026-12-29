@@ -4,13 +4,20 @@ using Terminal.Gui.App;
 
 namespace Monopoly.Tui;
 
-public sealed class TuiGameRenderer(IApplication uiApp, MonopolyTuiApp app, TimeSpan? eventDelay = null) : IGameRenderer
+public sealed class TuiGameRenderer(
+    IApplication uiApp,
+    MonopolyTuiApp app,
+    TimeSpan? eventDelay = null,
+    Action<GameEvent.TradeRejected, GameView>? onTradeRejected = null) : IGameRenderer
 {
     private readonly TimeSpan _delay = eventDelay ?? TimeSpan.FromMilliseconds(120);
 
     public async Task OnEventAsync(GameEvent gameEvent, GameView view, CancellationToken ct = default)
     {
         var (eventLine, dice) = FormatEvent(gameEvent, view);
+
+        if (gameEvent is GameEvent.TradeRejected rejected)
+            onTradeRejected?.Invoke(rejected, view);
 
         uiApp.Invoke(() => app.UpdateState(view, eventLine, dice));
 

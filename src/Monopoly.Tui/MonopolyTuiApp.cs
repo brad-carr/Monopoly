@@ -292,6 +292,7 @@ public sealed class MonopolyTuiApp : Window
                 Width = 1,
                 Height = 1,
                 Text = ballFrames[0],
+                Visible = false,
             };
             ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, barBg)));
             _statusBar.Add(ballLbl);
@@ -303,6 +304,7 @@ public sealed class MonopolyTuiApp : Window
                 Width = 2,
                 Height = 1,
                 Text = "🚶",
+                Visible = false,
             };
             walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
             _statusBar.Add(walkerLbl);
@@ -313,7 +315,13 @@ public sealed class MonopolyTuiApp : Window
                 walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, runnerBg)));
             }
 
-            _walkerTimeout = App?.AddTimeout(TimeSpan.FromMilliseconds(150), () =>
+            _walkerTimeout = App?.AddTimeout(TimeSpan.FromSeconds(10), () =>
+            {
+                ballLbl.Visible = true;
+                walkerLbl.Visible = true;
+                _statusBar.SetNeedsDraw();
+
+                _walkerTimeout = App?.AddTimeout(TimeSpan.FromMilliseconds(150), () =>
             {
                 walkerX--;
                 runFrame = 1 - runFrame;
@@ -407,6 +415,9 @@ public sealed class MonopolyTuiApp : Window
                 ballLbl.Y = ballY;
                 _statusBar.SetNeedsDraw();
                 return true;
+                });
+
+                return false;
             });
         }
     }

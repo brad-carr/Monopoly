@@ -13,6 +13,14 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
     private int _activeAuctionPos = -1;
     private int _lastDeclinedPos = -1;
     private Action<GameView, GameAction.PlaceBid, IReadOnlyList<GameAction>, Action<GameAction>>? _activeAuctionUpdate;
+    private GameAction.ProposeTrade? _pendingRejectedTrade;
+    private string? _pendingRejectedBy;
+
+    public void NotifyTradeRejected(GameAction.ProposeTrade trade, string rejectedByName)
+    {
+        _pendingRejectedTrade = trade;
+        _pendingRejectedBy = rejectedByName;
+    }
 
     public void CloseActiveAuction()
     {
@@ -92,6 +100,48 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
             }
 
             CloseActiveAuction();
+
+            if (_pendingRejectedTrade is { } rejectedTrade && _pendingRejectedBy is { } rejectedBy)
+            {
+                _pendingRejectedTrade = null;
+                _pendingRejectedBy = null;
+                string[] quips =
+                [
+                    $"{rejectedBy} rejected your offer.",
+                    $"{rejectedBy} laughed and passed.",
+                    $"{rejectedBy} wants a sweeter deal.",
+                    $"{rejectedBy} shook their head — no deal.",
+                    $"{rejectedBy} says: not a chance!",
+                    $"{rejectedBy} folded their arms and declined.",
+                ];
+                var msg = quips[Random.Shared.Next(quips.Length)];
+                var tradeActions = new List<GameAction> { rejectedTrade };
+                tradeActions.AddRange(validActions);
+                var (rejDlg, _) = TuiDialogs.CreateProposeTradeDialog(
+                    view,
+                    rejectedTrade,
+                    tradeActions,
+                    chosen => tcs.TrySetResult(chosen),
+                    hostApp?.GetScheme(),
+                    hostApp?.StatsTableBottomY ?? 0,
+                    onHighlightChanged: map => hostApp?.SetDimmed(true, map),
+                    rejectionMessage: msg);
+
+                hostApp?.SetDimmed(true);
+                try
+                {
+                    uiApp.Run(rejDlg);
+                }
+                finally
+                {
+                    rejDlg.Dispose();
+                    hostApp?.SetDimmed(false);
+                }
+
+                if (!tcs.Task.IsCompleted)
+                    tcs.TrySetResult(validActions.FirstOrDefault(a => a is GameAction.EndTurnManagement) ?? validActions[^1]);
+                return;
+            }
 
             // Use docked Powerline bottom action bar for normal Your Turn management (no board dimming!)
             var isNormalTurn = hostApp is not null

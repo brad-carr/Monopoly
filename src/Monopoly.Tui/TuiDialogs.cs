@@ -271,8 +271,8 @@ public static class TuiDialogs
         var totalPrefix = $"Total: £{totalPaid} paid vs £{totalReceived} received ";
         var deltaText = $"({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pctText} to you)";
         AddRow(totalPrefix, normalAttr.Foreground, bg, x: 1);
-        AddRow(deltaText, net >= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, x: 1 + totalPrefix.Length);
-        rowY++;
+        AddRow(deltaText, net > 0 ? Terminal.Gui.Drawing.Color.BrightGreen : net < 0 ? Terminal.Gui.Drawing.Color.BrightRed : Terminal.Gui.Drawing.Color.Gray, bg, x: 1 + totalPrefix.Length);
+        rowY += 2;
 
         if (me is not null && receivedProps.Count > 0)
         {
@@ -336,14 +336,15 @@ public static class TuiDialogs
         return (dialog, dummyList);
     }
 
-    private static (Dialog Dialog, ListView List) CreateProposeTradeDialog(
+    public static (Dialog Dialog, ListView List) CreateProposeTradeDialog(
         GameView view,
         GameAction.ProposeTrade seed,
         IReadOnlyList<GameAction> actions,
         Action<GameAction> onSelected,
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
-        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
+        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null,
+        string? rejectionMessage = null)
     {
         var opponents = view.Players
             .Where(p => p.Id != view.CurrentPlayerId && !p.IsBankrupt && p.Type == AccountType.Player)
@@ -367,13 +368,13 @@ public static class TuiDialogs
             return $" {tile.Name.PadRight(maxNameWidth)} (£{tile.Price.ToString().PadLeft(maxPriceWidth)})";
         }
 
-        var selectedOffer = new HashSet<int>();
-        var selectedRequest = new HashSet<int>();
-        var offeredCash = 0;
-        var requestedCash = 0;
+        var selectedOffer = rejectionMessage is not null ? new HashSet<int>(seed.OfferedPositions) : new HashSet<int>();
+        var selectedRequest = rejectionMessage is not null ? new HashSet<int>(seed.RequestedPositions) : new HashSet<int>();
+        var offeredCash = rejectionMessage is not null ? seed.OfferedCash : 0;
+        var requestedCash = rejectionMessage is not null ? seed.RequestedCash : 0;
         var cashError = "";
         var focusRequestField = false;
-        var step = opponents.Count > 1 ? -1 : 0; // -1 = Partner, 0 = Offer, 1 = Request, 2 = Cash, 3 = Confirm
+        var step = rejectionMessage is not null ? 2 : opponents.Count > 1 ? -1 : 0; // -1 = Opponent, 0 = Offer, 1 = Request, 2 = Cash, 3 = Confirm
 
         Action<string>? dialogTitleUpdate = null;
 
@@ -437,6 +438,27 @@ public static class TuiDialogs
             onHighlightChanged?.Invoke(map);
         }
 
+        Label? deltaLbl = null;
+
+        void UpdateDelta()
+        {
+            if (deltaLbl is null)
+                return;
+            var paid = offeredCash + selectedOffer.Sum(p => view.Tiles[p].Price);
+            var received = requestedCash + selectedRequest.Sum(p => view.Tiles[p].Price);
+            var net = received - paid;
+            var pct = paid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / paid)}%" : "";
+            var deltaColor = net > 0
+                ? Terminal.Gui.Drawing.Color.BrightGreen
+                : net < 0
+                    ? Terminal.Gui.Drawing.Color.BrightRed
+                    : Terminal.Gui.Drawing.Color.Gray;
+            deltaLbl.Text = $"Total: £{paid} paid vs £{received} received ({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pct} to you)";
+            deltaLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(deltaColor, bg)));
+            deltaLbl.SetNeedsDraw();
+        }
+
         void RenderStep()
         {
             contentContainer.RemoveAll();
@@ -461,13 +483,12 @@ public static class TuiDialogs
             string[] crumbs = ["Offer", "Request", "Cash", "Confirm"];
             var bx = 1;
             var isPartnerStep = step == -1;
-            var partnerCrumb = isPartnerStep ? "Opponent" : targetName;
             AddSeg(
-                $" {partnerCrumb} ",
+                " Opponent ",
                 isPartnerStep ? Terminal.Gui.Drawing.Color.Black : Terminal.Gui.Drawing.Color.White,
                 isPartnerStep ? Terminal.Gui.Drawing.Color.BrightCyan : new Terminal.Gui.Drawing.Color(49, 50, 68),
                 bx);
-            bx += partnerCrumb.Length + 2;
+            bx += "Opponent".Length + 2;
             for (var i = 0; i < crumbs.Length; i++)
             {
                 AddSeg(" ▸ ", Terminal.Gui.Drawing.Color.Gray, bg, bx);
@@ -481,6 +502,23 @@ public static class TuiDialogs
                 bx += crumbs[i].Length + 2;
             }
             rowY += 2;
+
+            if (!string.IsNullOrEmpty(rejectionMessage))
+            {
+                var rejText = $"⚠ {rejectionMessage}";
+                var rejLbl = new Label
+                {
+                    X = 1,
+                    Y = rowY,
+                    Width = rejText.Length,
+                    Height = 1,
+                    Text = rejText,
+                };
+                rejLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightRed, bg, Terminal.Gui.Drawing.TextStyle.Italic)));
+                contentContainer.Add(rejLbl);
+                rowY += 2;
+            }
 
             if (step == -1)
             {
@@ -542,6 +580,7 @@ public static class TuiDialogs
                         lbl.Text = $"[ ]{suffix}";
                     }
                     UpdateHighlights();
+                    UpdateDelta();
                 }
 
                 lbl.MouseEvent += (_, e) =>
@@ -623,7 +662,11 @@ public static class TuiDialogs
                     Width = 7,
                     Text = offeredCash > 0 ? offeredCash.ToString() : "0",
                 };
-                AttachNumericFilter(offerField, val => offeredCash = val);
+                AttachNumericFilter(offerField, val =>
+                {
+                    offeredCash = val;
+                    UpdateDelta();
+                });
                 contentContainer.Add(offerField);
                 AddSeg($"(max £{me?.Cash ?? 0})", Terminal.Gui.Drawing.Color.Gray, bg, 29);
                 rowY += 2;
@@ -636,7 +679,11 @@ public static class TuiDialogs
                     Width = 7,
                     Text = requestedCash > 0 ? requestedCash.ToString() : "0",
                 };
-                AttachNumericFilter(reqField, val => requestedCash = val);
+                AttachNumericFilter(reqField, val =>
+                {
+                    requestedCash = val;
+                    UpdateDelta();
+                });
                 contentContainer.Add(reqField);
                 AddSeg($"(max £{target?.Cash ?? 0})", Terminal.Gui.Drawing.Color.Gray, bg, 29);
                 rowY++;
@@ -704,38 +751,77 @@ public static class TuiDialogs
                 var prefix = $"Total: £{paid} paid vs £{received} received ";
                 var delta = $"({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pct} to you)";
                 AddSeg(prefix, normalAttr.Foreground, bg, 1);
-                AddSeg(delta, net >= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, 1 + prefix.Length);
-                rowY++;
+                AddSeg(delta, net > 0 ? Terminal.Gui.Drawing.Color.BrightGreen : net < 0 ? Terminal.Gui.Drawing.Color.BrightRed : Terminal.Gui.Drawing.Color.Gray, bg, 1 + prefix.Length);
+                rowY += 2;
+
+                static IReadOnlyList<ColorGroup> GetPostTradeMonopolies(
+                    GameView v,
+                    AccountSnapshot player,
+                    IReadOnlyCollection<int> gained,
+                    IReadOnlyCollection<int> lost)
+                {
+                    var before = player.OwnedPositions.ToHashSet();
+                    var after = new HashSet<int>(before);
+                    after.ExceptWith(lost);
+                    after.UnionWith(gained);
+
+                    return v.Tiles
+                        .Where(t => t.ColorGroup != ColorGroup.None)
+                        .GroupBy(t => t.ColorGroup)
+                        .Where(g => !g.All(t => before.Contains(t.Position)) && g.All(t => after.Contains(t.Position)))
+                        .Select(g => g.Key)
+                        .ToList();
+                }
+
+                void AddMonopolySummary(string prefix, IReadOnlyList<ColorGroup> groups, Terminal.Gui.Drawing.Color textColor)
+                {
+                    if (groups.Count == 0)
+                        return;
+                    var col = 1;
+                    AddSeg(prefix, textColor, bg, col);
+                    col += prefix.Length;
+                    for (var gi = 0; gi < groups.Count; gi++)
+                    {
+                        var (gBg, gFg) = BoardView.GetGroupColors(groups[gi]);
+                        var pill = $" {groups[gi]} ";
+                        AddSeg(pill, gFg, gBg, col);
+                        col += pill.Length;
+                        if (gi < groups.Count - 1)
+                        {
+                            AddSeg(" ", textColor, bg, col);
+                            col++;
+                        }
+                    }
+                    AddSeg(groups.Count == 1 ? " monopoly!" : " monopolies!", textColor, bg, col);
+                    rowY++;
+                }
 
                 if (me is not null && selectedRequest.Count > 0)
-                {
-                    foreach (var group in view.GetNewlyCompletedMonopolies(me, selectedRequest.ToList()))
-                    {
-                        var (gBg, gFg) = BoardView.GetGroupColors(group);
-                        var p = "★ Completes your ";
-                        var pill = $" {group} ";
-                        AddSeg(p, Terminal.Gui.Drawing.Color.BrightGreen, bg, 1);
-                        AddSeg(pill, gFg, gBg, 1 + p.Length);
-                        AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightGreen, bg, 1 + p.Length + pill.Length);
-                        rowY++;
-                    }
-                }
+                    AddMonopolySummary("★ Completes your ", GetPostTradeMonopolies(view, me, selectedRequest, selectedOffer), Terminal.Gui.Drawing.Color.BrightGreen);
+
                 if (target is not null && selectedOffer.Count > 0)
-                {
-                    foreach (var group in view.GetNewlyCompletedMonopolies(target, selectedOffer.ToList()))
-                    {
-                        var (gBg, gFg) = BoardView.GetGroupColors(group);
-                        var p = $"⚠ Gives {targetName} the ";
-                        var pill = $" {group} ";
-                        AddSeg(p, Terminal.Gui.Drawing.Color.BrightYellow, bg, 1);
-                        AddSeg(pill, gFg, gBg, 1 + p.Length);
-                        AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightYellow, bg, 1 + p.Length + pill.Length);
-                        rowY++;
-                    }
-                }
+                    AddMonopolySummary($"⚠ Gives {targetName} the ", GetPostTradeMonopolies(view, target, selectedOffer, selectedRequest), Terminal.Gui.Drawing.Color.BrightYellow);
             }
 
             backBtn.Enabled = step > 0;
+            if (step >= 0 && step <= 2)
+            {
+                rowY++;
+                deltaLbl = new Label
+                {
+                    X = 1,
+                    Y = rowY++,
+                    Width = Dim.Fill(1),
+                    Height = 1,
+                };
+                contentContainer.Add(deltaLbl);
+                UpdateDelta();
+            }
+            else
+            {
+                deltaLbl = null;
+            }
+
             nextBtn.Text = step == 3 ? "Send Trade" : "Next";
             if (step == 3 && minTop > 0 && dialog.App?.Screen.Height is { } screenH && screenH > 0)
             {

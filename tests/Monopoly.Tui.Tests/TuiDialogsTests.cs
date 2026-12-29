@@ -646,4 +646,81 @@ public sealed class TuiDialogsTests
         Assert.Contains("Alice", screen);
         Assert.Contains("Charlie", screen);
     }
+
+    [Fact]
+    public void ProposeTradeDialog_ShowsRejectionBannerAndPrepopulatedTotal()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var dianaId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 1500, 0, false, 0, 0, false, [1, 3], Type: AccountType.Player),
+            new(dianaId, "Diana", "🚢", 1200, 1, false, 0, 0, false, [6], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position switch
+        {
+            1 or 3 => meId,
+            6 => dianaId,
+            _ => null,
+        }, 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+        var seed = new GameAction.ProposeTrade(dianaId, OfferedCash: 40, RequestedCash: 0, OfferedPositions: [1], RequestedPositions: [6]);
+        IReadOnlyList<GameAction> actions = [seed, new GameAction.EndTurnManagement()];
+
+        var (dialog, _) = TuiDialogs.CreateProposeTradeDialog(
+            view, seed, actions, _ => { }, rejectionMessage: "Diana rejected your offer.");
+        var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
+
+        Assert.Contains("Diana rejected your offer.", screen);
+        Assert.Contains("Opponent", screen);
+        Assert.Contains("Total: £100 paid vs £100 received (+£0 / +0% to you)", screen);
+    }
+
+    [Fact]
+    public void ProposeTradeConfirm_DoesNotShowLightBlueMonopolyForBothPlayersWhenSwapped()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var aliceId = new AccountId(Guid.NewGuid());
+        // LightBlue positions: 6 (Angel), 8 (Euston), 9 (Pentonville)
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 1500, 0, false, 0, 0, false, [8, 9], Type: AccountType.Player),
+            new(aliceId, "Alice", "🚗", 1500, 1, false, 0, 0, false, [6], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position switch
+        {
+            8 or 9 => meId,
+            6 => aliceId,
+            _ => null,
+        }, 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+        // Swap all 3 LightBlue tiles: Brad gives [8, 9], gets [6] => Alice gets monopoly, Brad does NOT
+        var seed = new GameAction.ProposeTrade(aliceId, OfferedCash: 0, RequestedCash: 0, OfferedPositions: [8, 9], RequestedPositions: [6]);
+        IReadOnlyList<GameAction> actions = [seed, new GameAction.EndTurnManagement()];
+
+        var (dialog, _) = TuiDialogs.CreateProposeTradeDialog(
+            view, seed, actions, _ => { }, rejectionMessage: "Alice rejected your offer.");
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter); // Cash -> Confirm
+        app.LayoutAndDraw(true);
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        var screen = sb.ToString();
+
+        Assert.DoesNotContain("Gives Alice the", screen);
+        Assert.DoesNotContain("Completes your", screen);
+    }
 }
