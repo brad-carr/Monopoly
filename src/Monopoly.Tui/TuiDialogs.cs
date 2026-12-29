@@ -831,14 +831,7 @@ public static class TuiDialogs
             dialog.Add(lbl);
         }
 
-        // Face value with color-group pill (property name is already in the title)
-        var facePrefix = $"Face value: £{tile.Price} ";
-        AddSeg(facePrefix, normalAttr.Foreground, bg, 1);
-        if (tile.ColorGroup != ColorGroup.None)
-        {
-            var (gBg, gFg) = BoardView.GetGroupColors(tile.ColorGroup);
-            AddSeg($" {tile.ColorGroup} ", gFg, gBg, 1 + facePrefix.Length);
-        }
+        AddSeg($"Face value: £{tile.Price}", normalAttr.Foreground);
         rowY++;
 
         if (bid.HighBid > 0)
