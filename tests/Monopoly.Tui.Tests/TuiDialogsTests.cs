@@ -387,6 +387,9 @@ public sealed class TuiDialogsTests
         dialog.Layout();
         dialog.Draw();
 
+        // Partner -> Offer -> Request
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
         app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
         app.LayoutAndDraw(true);
 
@@ -495,6 +498,9 @@ public sealed class TuiDialogsTests
         app.Driver!.SetScreenSize(100, 30);
         app.LayoutAndDraw(true);
 
+        // Partner -> Offer -> Request
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
         app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
         app.LayoutAndDraw(true);
 
@@ -532,9 +538,13 @@ public sealed class TuiDialogsTests
         app.Driver!.SetScreenSize(100, 30);
         app.LayoutAndDraw(true);
 
-        // Offer -> Request -> Cash -> try advancing with nothing selected and £0 cash
+        // Partner -> Offer -> Request -> Cash -> try advancing with nothing selected and £0 cash
         app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
         app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        // Partner -> Offer -> Request
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
         app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
         app.LayoutAndDraw(true);
 
@@ -600,5 +610,40 @@ public sealed class TuiDialogsTests
         Assert.Contains("Build on Old Kent Road", screen);
         Assert.Contains("Mortgage Whitechapel Road", screen);
         Assert.Contains("End Turn", screen);
+    }
+
+    [Fact]
+    public void ProposeTradeWizard_StartsOnPartnerStepWhenMultipleOpponents()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var aliceId = new AccountId(Guid.NewGuid());
+        var charlieId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 1500, 0, false, 0, 0, false, [1], Type: AccountType.Player),
+            new(aliceId, "Alice", "🚗", 1200, 1, false, 0, 0, false, [6], Type: AccountType.Player),
+            new(charlieId, "Charlie", "🐕", 950, 5, false, 0, 0, false, [8], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position switch
+        {
+            1 => meId,
+            6 => aliceId,
+            8 => charlieId,
+            _ => null,
+        }, 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+        var actions = new List<GameAction>
+        {
+            new GameAction.ProposeTrade(aliceId, 0, 0, [], []),
+            new GameAction.EndTurnManagement(),
+        };
+
+        var (dialog, _) = TuiDialogs.CreateActionDialog("Your Turn", "", view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
+
+        Assert.Contains("Choose Partner", screen);
+        Assert.Contains("Alice", screen);
+        Assert.Contains("Charlie", screen);
     }
 }

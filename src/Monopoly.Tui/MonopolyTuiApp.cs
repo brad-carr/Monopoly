@@ -70,10 +70,10 @@ public sealed class MonopolyTuiApp : Window
         AddQuitHint();
     }
 
-    private void AddQuitHint()
+    private void AddQuitHint(Color? bgOverride = null)
     {
         var baseAttr = GetAttributeForRole(VisualRole.Normal);
-        var bg = baseAttr.Background;
+        var bg = bgOverride ?? baseAttr.Background;
         var qLbl = new Label
         {
             X = 114,
@@ -176,11 +176,23 @@ public sealed class MonopolyTuiApp : Window
             x += text.Length;
         }
 
-        // Powerline-style lead badge
+        // Powerline-style subtle slate bar matching the inactive breadcrumb pill (#313244)
+        var barBg = new Color(49, 50, 68);
+        var barFill = new Label
+        {
+            X = 0,
+            Y = 0,
+            Width = 122,
+            Height = 1,
+            Text = new string(' ', 122),
+        };
+        barFill.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
+        _statusBar.Add(barFill);
+
         var badgeBg = new Color(0, 120, 180);
         AddSeg(" Your Turn ", Color.White, badgeBg);
-        AddSeg("", badgeBg, bg);
-        AddSeg(" ", Color.Gray, bg);
+        AddSeg("", badgeBg, barBg);
+        AddSeg(" ", Color.Gray, barBg);
 
         var hasBuild = actions.Any(a => a is Monopoly.Core.Abstractions.GameAction.BuildHouse);
         var hasSell = actions.Any(a => a is Monopoly.Core.Abstractions.GameAction.SellHouse);
@@ -194,8 +206,8 @@ public sealed class MonopolyTuiApp : Window
 
         void AddKey(string key, string label)
         {
-            AddSeg($"[{key}]", Color.BrightCyan, bg);
-            AddSeg($" {label}  ", Color.White, bg);
+            AddSeg($"[{key}]", Color.BrightCyan, barBg);
+            AddSeg($" {label}  ", Color.White, barBg);
         }
 
         if (hasBuild) AddKey("B", "Build");
@@ -242,9 +254,10 @@ public sealed class MonopolyTuiApp : Window
             }
         };
 
+        _statusBar.Y = _boardView.BoardBottomY > 0 ? _boardView.BoardBottomY + 2 : Pos.AnchorEnd(1);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
-        AddQuitHint();
+        AddQuitHint(barBg);
     }
 
     public void ClearTurnBar()

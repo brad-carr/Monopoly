@@ -165,7 +165,7 @@ public static class TuiDialogs
             return ("Trade Proposal from", "Review the trade offer:");
 
         if (actions.Any(a => a is GameAction.ProposeTrade))
-            return ("Propose Trade with", "Build your trade offer:");
+            return ("Propose Trade", "Build your trade offer:");
 
         if (actions.Any(a => a is GameAction.DeclareBankruptcy { Shortfall: > 0 }) &&
             actions.Any(a => a is GameAction.SellHouse or GameAction.MortgageProperty))
@@ -345,8 +345,12 @@ public static class TuiDialogs
         int minTop = 0,
         Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
     {
+        var opponents = view.Players
+            .Where(p => p.Id != view.CurrentPlayerId && !p.IsBankrupt && p.Type == AccountType.Player)
+            .ToList();
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
-        var target = view.Players.FirstOrDefault(p => p.Id == seed.TargetPlayerId);
+        var target = view.Players.FirstOrDefault(p => p.Id == seed.TargetPlayerId) ?? opponents.FirstOrDefault();
+        var targetId = target?.Id ?? seed.TargetPlayerId;
         var myName = me?.Name ?? "You";
         var targetName = target?.Name ?? "Opponent";
 
@@ -369,16 +373,38 @@ public static class TuiDialogs
         var requestedCash = 0;
         var cashError = "";
         var focusRequestField = false;
-        var step = 0; // 0 = Offer, 1 = Request, 2 = Cash, 3 = Confirm
+        var step = opponents.Count > 1 ? -1 : 0; // -1 = Partner, 0 = Offer, 1 = Request, 2 = Cash, 3 = Confirm
+
+        Action<string>? dialogTitleUpdate = null;
+
+        void SetTarget(AccountSnapshot chosen)
+        {
+            if (chosen.Id == targetId)
+                return;
+            target = chosen;
+            targetId = chosen.Id;
+            targetName = chosen.Name;
+            theirProps = target.OwnedPositions.Where(view.IsTradeable).ToList();
+            allTradePos = myProps.Concat(theirProps).ToList();
+            maxNameWidth = allTradePos.Count > 0 ? allTradePos.Max(p => view.Tiles[p].Name.Length) : 0;
+            maxPriceWidth = allTradePos.Count > 0 ? allTradePos.Max(p => view.Tiles[p].Price.ToString().Length) : 0;
+            selectedRequest.Clear();
+            requestedCash = 0;
+            cashError = "";
+            dialogTitleUpdate?.Invoke($" Propose Trade with {targetName} ");
+        }
+
+        ListView? partnerList = null;
 
         var dialog = new Dialog
         {
-            Title = $" Propose Trade with {targetName} ",
+            Title = step == -1 ? " Propose Trade " : $" Propose Trade with {targetName} ",
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
+        dialogTitleUpdate = t => dialog.Title = t;
         if (scheme is not null)
             dialog.SetScheme(scheme);
 
@@ -434,8 +460,14 @@ public static class TuiDialogs
             // Breadcrumb row
             string[] crumbs = ["Offer", "Request", "Cash", "Confirm"];
             var bx = 1;
-            AddSeg($" {targetName} ", Terminal.Gui.Drawing.Color.White, new Terminal.Gui.Drawing.Color(49, 50, 68), bx);
-            bx += targetName.Length + 2;
+            var isPartnerStep = step == -1;
+            var partnerCrumb = isPartnerStep ? "Opponent" : targetName;
+            AddSeg(
+                $" {partnerCrumb} ",
+                isPartnerStep ? Terminal.Gui.Drawing.Color.Black : Terminal.Gui.Drawing.Color.White,
+                isPartnerStep ? Terminal.Gui.Drawing.Color.BrightCyan : new Terminal.Gui.Drawing.Color(49, 50, 68),
+                bx);
+            bx += partnerCrumb.Length + 2;
             for (var i = 0; i < crumbs.Length; i++)
             {
                 AddSeg(" ▸ ", Terminal.Gui.Drawing.Color.Gray, bg, bx);
@@ -449,6 +481,37 @@ public static class TuiDialogs
                 bx += crumbs[i].Length + 2;
             }
             rowY += 2;
+
+            if (step == -1)
+            {
+                dialog.Title = " Propose Trade — Choose Partner ";
+                var maxOppName = opponents.Max(o => o.Name.Length);
+                var maxOppCash = opponents.Max(o => o.Cash.ToString().Length);
+                var items = new System.Collections.ObjectModel.ObservableCollection<string>(
+                    opponents.Select(o => $" {o.Name.PadRight(maxOppName)}  (£{o.Cash.ToString().PadLeft(maxOppCash)})"));
+                var initialIdx = Math.Max(0, opponents.FindIndex(o => o.Id == targetId));
+                partnerList = new ListView
+                {
+                    X = 2,
+                    Y = rowY,
+                    Width = Dim.Fill(2),
+                    Height = Math.Max(1, opponents.Count),
+                    Source = new ListWrapper<string>(items),
+                    CanFocus = true,
+                    SelectedItem = initialIdx,
+                };
+                contentContainer.Add(partnerList);
+                rowY += Math.Max(1, opponents.Count) + 1;
+                partnerList.SetFocus();
+                backBtn.Visible = false;
+                nextBtn.Text = "Next";
+                return;
+            }
+            else
+            {
+                dialog.Title = $" Propose Trade with {targetName} ";
+                backBtn.Visible = true;
+            }
 
             void AddToggleRow(int pos, HashSet<int> selectedSet)
             {
@@ -745,6 +808,15 @@ public static class TuiDialogs
                 focusRequestField = false;
             }
 
+            if (step == -1)
+            {
+                if (partnerList?.SelectedItem is { } idx && idx >= 0 && idx < opponents.Count)
+                    SetTarget(opponents[idx]);
+                step = 0;
+                RenderStep();
+                return;
+            }
+
             if (step < 3)
             {
                 step++;
@@ -753,7 +825,7 @@ public static class TuiDialogs
             else
             {
                 onSelected(new GameAction.ProposeTrade(
-                    seed.TargetPlayerId,
+                    targetId,
                     OfferedCash: offeredCash,
                     RequestedCash: requestedCash,
                     OfferedPositions: selectedOffer.ToList(),
@@ -781,7 +853,7 @@ public static class TuiDialogs
                 Advance();
                 e.Handled = true;
             }
-            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc && step > 0)
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc && step > (opponents.Count > 1 ? -1 : 0))
             {
                 step--;
                 RenderStep();

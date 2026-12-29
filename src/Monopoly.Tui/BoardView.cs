@@ -105,6 +105,7 @@ public sealed class BoardView : View
     }
 
     public int StatsTableBottomY { get; private set; }
+    public int BoardBottomY { get; private set; }
 
     private Color _baseBackground = Color.Black;
     private int _currentPlayerPos = -1;
@@ -256,6 +257,7 @@ public sealed class BoardView : View
 
         // Bottom border
         DrawHorizontalRowBorder(y, bottomRow, '└', '┴', '┘', borderAttr);
+        BoardBottomY = y;
 
         // Center panel content
         DrawCenterPanel(innerStartX, innerStartY, innerWidth, innerEndY - innerStartY + 1, view, playerList, defaultAttr);
