@@ -377,42 +377,58 @@ public static class TuiDialogs
             return $" {tile.Name.PadRight(maxNameWidth)} (£{tile.Price.ToString().PadLeft(maxPriceWidth)})";
         }
 
-        dialog.Add(new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, Text = "You offer:" });
-        foreach (var pos in myProps)
+        void AddToggleRow(int pos, HashSet<int> selectedSet)
         {
-            var cb = new CheckBox
+            var suffix = FormatPropLabel(pos);
+            var lbl = new Label
             {
                 X = 2,
                 Y = rowY++,
-                Text = FormatPropLabel(pos),
+                Width = 3 + suffix.Length,
+                Height = 1,
+                CanFocus = true,
+                Text = $"[ ]{suffix}",
             };
-            cb.ValueChanged += (_, e) =>
+
+            void Toggle()
             {
-                if (e.NewValue == CheckState.Checked) selectedOffer.Add(pos);
-                else selectedOffer.Remove(pos);
+                if (selectedSet.Add(pos))
+                    lbl.Text = $"[x]{suffix}";
+                else
+                {
+                    selectedSet.Remove(pos);
+                    lbl.Text = $"[ ]{suffix}";
+                }
                 RefreshHighlightsAndSummary();
+            }
+
+            lbl.MouseEvent += (_, e) =>
+            {
+                if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                {
+                    Toggle();
+                    e.Handled = true;
+                }
             };
-            dialog.Add(cb);
+            lbl.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Space or Terminal.Gui.Drivers.KeyCode.Enter)
+                {
+                    Toggle();
+                    e.Handled = true;
+                }
+            };
+            dialog.Add(lbl);
         }
+
+        dialog.Add(new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, Text = "You offer:" });
+        foreach (var pos in myProps)
+            AddToggleRow(pos, selectedOffer);
 
         rowY++;
         dialog.Add(new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, Text = $"You request from {targetName}:" });
         foreach (var pos in theirProps)
-        {
-            var cb = new CheckBox
-            {
-                X = 2,
-                Y = rowY++,
-                Text = FormatPropLabel(pos),
-            };
-            cb.ValueChanged += (_, e) =>
-            {
-                if (e.NewValue == CheckState.Checked) selectedRequest.Add(pos);
-                else selectedRequest.Remove(pos);
-                RefreshHighlightsAndSummary();
-            };
-            dialog.Add(cb);
-        }
+            AddToggleRow(pos, selectedRequest);
 
         rowY++;
         summaryLbl.Y = rowY++;
