@@ -86,6 +86,22 @@ public sealed class TuiDialogsTests
         Assert.Contains("Use Card", screen);
     }
 
+    [Fact]
+    public void InJailDialog_HidesFinePreviewAndUnavailableButtons()
+    {
+        var view = CreateView(cash: 25);
+        IReadOnlyList<GameAction> actions = [new GameAction.RollForJailDouble()];
+
+        var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
+        var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog);
+
+        Assert.Contains("Roll Doubles", screen);
+        Assert.DoesNotContain("Pay £50", screen);
+        Assert.DoesNotContain("Use Card", screen);
+        Assert.DoesNotContain("after £50 fine", screen);
+    }
+
     [Theory]
     [InlineData(200, 150, 200, "flat £200")]
     [InlineData(200, 350, 350, "10% of cash")]

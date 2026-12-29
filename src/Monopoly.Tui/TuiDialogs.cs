@@ -1512,7 +1512,9 @@ public static class TuiDialogs
 
         if (me is not null)
         {
-            AddSeg($"Your cash: £{me.Cash} (after £50 fine: £{me.Cash - 50})", Terminal.Gui.Drawing.Color.Gray);
+            var canPayFine = actions.Any(a => a is GameAction.PayJailFine);
+            var fineSuffix = canPayFine ? $" (after £50 fine: £{me.Cash - 50})" : "";
+            AddSeg($"Your cash: £{me.Cash}{fineSuffix}", Terminal.Gui.Drawing.Color.Gray);
             rowY++;
         }
 
