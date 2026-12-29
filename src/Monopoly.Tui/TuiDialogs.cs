@@ -324,48 +324,11 @@ public static class TuiDialogs
     {
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var target = view.Players.FirstOrDefault(p => p.Id == seed.TargetPlayerId);
+        var myName = me?.Name ?? "You";
         var targetName = target?.Name ?? "Opponent";
 
         var myProps = me?.OwnedPositions.Where(view.IsTradeable).ToList() ?? [];
         var theirProps = target?.OwnedPositions.Where(view.IsTradeable).ToList() ?? [];
-
-        var selectedOffer = new HashSet<int>();
-        var selectedRequest = new HashSet<int>();
-
-        var dialog = new Dialog
-        {
-            Title = $" Propose Trade with {targetName} ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
-            Width = 68,
-        };
-        if (scheme is not null)
-            dialog.SetScheme(scheme);
-
-        var rowY = 1;
-        var summaryLbl = new Label
-        {
-            X = 1,
-            Width = Dim.Fill(1),
-            Height = 1,
-            Text = "Total: £0 paid vs £0 received (+£0 to you)",
-        };
-
-        void RefreshHighlightsAndSummary()
-        {
-            var map = new Dictionary<int, Terminal.Gui.Drawing.Color>();
-            foreach (var p in selectedOffer)
-                map[p] = Terminal.Gui.Drawing.Color.BrightRed;
-            foreach (var p in selectedRequest)
-                map[p] = Terminal.Gui.Drawing.Color.BrightGreen;
-            onHighlightChanged?.Invoke(map);
-
-            var paid = selectedOffer.Sum(p => view.Tiles[p].Price);
-            var received = selectedRequest.Sum(p => view.Tiles[p].Price);
-            var net = received - paid;
-            var pct = paid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / paid)}%" : "";
-            summaryLbl.Text = $"Total: £{paid} paid vs £{received} received ({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pct} to you)";
-        }
 
         var allTradePos = myProps.Concat(theirProps).ToList();
         var maxNameWidth = allTradePos.Count > 0 ? allTradePos.Max(p => view.Tiles[p].Name.Length) : 0;
@@ -377,80 +340,290 @@ public static class TuiDialogs
             return $" {tile.Name.PadRight(maxNameWidth)} (£{tile.Price.ToString().PadLeft(maxPriceWidth)})";
         }
 
-        void AddToggleRow(int pos, HashSet<int> selectedSet)
+        var selectedOffer = new HashSet<int>();
+        var selectedRequest = new HashSet<int>();
+        var offeredCash = 0;
+        var requestedCash = 0;
+        var step = 0; // 0 = Offer, 1 = Request, 2 = Cash, 3 = Confirm
+
+        var dialog = new Dialog
         {
-            var suffix = FormatPropLabel(pos);
-            var lbl = new Label
-            {
-                X = 2,
-                Y = rowY++,
-                Width = 3 + suffix.Length,
-                Height = 1,
-                CanFocus = true,
-                Text = $"[ ]{suffix}",
-            };
+            Title = $" Propose Trade with {targetName} ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 68,
+            Height = 16,
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
 
-            void Toggle()
-            {
-                if (selectedSet.Add(pos))
-                    lbl.Text = $"[x]{suffix}";
-                else
-                {
-                    selectedSet.Remove(pos);
-                    lbl.Text = $"[ ]{suffix}";
-                }
-                RefreshHighlightsAndSummary();
-            }
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
 
-            lbl.MouseEvent += (_, e) =>
-            {
-                if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
-                {
-                    Toggle();
-                    e.Handled = true;
-                }
-            };
-            lbl.KeyDown += (_, e) =>
-            {
-                if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Space or Terminal.Gui.Drivers.KeyCode.Enter)
-                {
-                    Toggle();
-                    e.Handled = true;
-                }
-            };
-            dialog.Add(lbl);
+        var contentContainer = new View
+        {
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(2),
+        };
+        dialog.Add(contentContainer);
+
+        var cancelAction = actions.FirstOrDefault(a => a is GameAction.EndTurnManagement) ?? actions[^1];
+
+        var backBtn = new Button { Text = "Back" };
+        var nextBtn = new Button { Text = "Next", IsDefault = true };
+        var cancelBtn = new Button { Text = "Cancel" };
+
+        void UpdateHighlights()
+        {
+            var map = new Dictionary<int, Terminal.Gui.Drawing.Color>();
+            foreach (var p in selectedOffer)
+                map[p] = Terminal.Gui.Drawing.Color.BrightRed;
+            foreach (var p in selectedRequest)
+                map[p] = Terminal.Gui.Drawing.Color.BrightGreen;
+            onHighlightChanged?.Invoke(map);
         }
 
-        dialog.Add(new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, Text = "You offer:" });
-        foreach (var pos in myProps)
-            AddToggleRow(pos, selectedOffer);
-
-        rowY++;
-        dialog.Add(new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, Text = $"You request from {targetName}:" });
-        foreach (var pos in theirProps)
-            AddToggleRow(pos, selectedRequest);
-
-        rowY++;
-        summaryLbl.Y = rowY++;
-        dialog.Add(summaryLbl);
-
-        dialog.Height = Math.Min(26, Math.Max(12, rowY + 5));
-
-        var sendBtn = new Button { Text = "Send Trade", IsDefault = true };
-        sendBtn.Accepting += (_, e) =>
+        void RenderStep()
         {
-            onSelected(new GameAction.ProposeTrade(
-                seed.TargetPlayerId,
-                OfferedCash: 0,
-                RequestedCash: 0,
-                OfferedPositions: selectedOffer.ToList(),
-                RequestedPositions: selectedRequest.ToList()));
-            dialog.RequestStop();
+            contentContainer.RemoveAll();
+            var rowY = 0;
+
+            void AddSeg(string text, Terminal.Gui.Drawing.Color fg, Terminal.Gui.Drawing.Color? rowBg = null, int x = 1)
+            {
+                var lbl = new Label
+                {
+                    X = x,
+                    Y = rowY,
+                    Width = text.Length,
+                    Height = 1,
+                    Text = text,
+                };
+                lbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(fg, rowBg ?? bg)));
+                contentContainer.Add(lbl);
+            }
+
+            // Breadcrumb row
+            string[] crumbs = ["Offer", "Request", "Cash", "Confirm"];
+            var bx = 1;
+            AddSeg($" {targetName} ", Terminal.Gui.Drawing.Color.White, new Terminal.Gui.Drawing.Color(49, 50, 68), bx);
+            bx += targetName.Length + 2;
+            for (var i = 0; i < crumbs.Length; i++)
+            {
+                AddSeg(" ▸ ", Terminal.Gui.Drawing.Color.Gray, bg, bx);
+                bx += 3;
+                var isCurrent = i == step;
+                AddSeg(
+                    $" {crumbs[i]} ",
+                    isCurrent ? Terminal.Gui.Drawing.Color.Black : Terminal.Gui.Drawing.Color.Gray,
+                    isCurrent ? Terminal.Gui.Drawing.Color.BrightCyan : bg,
+                    bx);
+                bx += crumbs[i].Length + 2;
+            }
+            rowY += 2;
+
+            void AddToggleRow(int pos, HashSet<int> selectedSet)
+            {
+                var suffix = FormatPropLabel(pos);
+                var isChecked = selectedSet.Contains(pos);
+                var lbl = new Label
+                {
+                    X = 2,
+                    Y = rowY++,
+                    Width = 3 + suffix.Length,
+                    Height = 1,
+                    CanFocus = true,
+                    Text = isChecked ? $"[x]{suffix}" : $"[ ]{suffix}",
+                };
+
+                void Toggle()
+                {
+                    if (selectedSet.Add(pos))
+                        lbl.Text = $"[x]{suffix}";
+                    else
+                    {
+                        selectedSet.Remove(pos);
+                        lbl.Text = $"[ ]{suffix}";
+                    }
+                    UpdateHighlights();
+                }
+
+                lbl.MouseEvent += (_, e) =>
+                {
+                    if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                    {
+                        Toggle();
+                        e.Handled = true;
+                    }
+                };
+                lbl.KeyDown += (_, e) =>
+                {
+                    if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Space or Terminal.Gui.Drivers.KeyCode.Enter)
+                    {
+                        Toggle();
+                        e.Handled = true;
+                    }
+                };
+                contentContainer.Add(lbl);
+            }
+
+            if (step == 0)
+            {
+                AddSeg("Select properties to offer:", normalAttr.Foreground);
+                rowY++;
+                foreach (var pos in myProps)
+                    AddToggleRow(pos, selectedOffer);
+            }
+            else if (step == 1)
+            {
+                AddSeg($"Select properties to request from {targetName}:", normalAttr.Foreground);
+                rowY++;
+                foreach (var pos in theirProps)
+                    AddToggleRow(pos, selectedRequest);
+            }
+            else if (step == 2)
+            {
+                AddSeg("Cash offer (£):", normalAttr.Foreground);
+                var offerField = new TextField
+                {
+                    X = 20,
+                    Y = rowY,
+                    Width = 14,
+                    Text = offeredCash > 0 ? offeredCash.ToString() : "0",
+                };
+                offerField.TextChanged += (_, _) =>
+                {
+                    if (int.TryParse(offerField.Text, out var val) && val >= 0)
+                        offeredCash = val;
+                };
+                contentContainer.Add(offerField);
+                rowY += 2;
+
+                AddSeg("Cash request (£):", normalAttr.Foreground);
+                var reqField = new TextField
+                {
+                    X = 20,
+                    Y = rowY,
+                    Width = 14,
+                    Text = requestedCash > 0 ? requestedCash.ToString() : "0",
+                };
+                reqField.TextChanged += (_, _) =>
+                {
+                    if (int.TryParse(reqField.Text, out var val) && val >= 0)
+                        requestedCash = val;
+                };
+                contentContainer.Add(reqField);
+                rowY++;
+            }
+            else
+            {
+                var flows = new List<(string Arrow, string Item, Terminal.Gui.Drawing.Color Color)>();
+                if (offeredCash > 0)
+                    flows.Add(("──►", $"£{offeredCash}", Terminal.Gui.Drawing.Color.BrightRed));
+                foreach (var pos in selectedOffer)
+                    flows.Add(("──►", $"{view.Tiles[pos].Name} (£{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightRed));
+                if (requestedCash > 0)
+                    flows.Add(("◄──", $"£{requestedCash}", Terminal.Gui.Drawing.Color.BrightGreen));
+                foreach (var pos in selectedRequest)
+                    flows.Add(("◄──", $"{view.Tiles[pos].Name} (£{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightGreen));
+
+                if (flows.Count == 0)
+                {
+                    AddSeg("(No properties or cash selected)", Terminal.Gui.Drawing.Color.Gray);
+                    rowY++;
+                }
+                else
+                {
+                    var maxItemWidth = flows.Max(f => f.Item.Length);
+                    foreach (var (arrow, item, color) in flows)
+                    {
+                        var leftPad = (maxItemWidth - item.Length) / 2;
+                        var centered = new string(' ', leftPad) + item + new string(' ', maxItemWidth - item.Length - leftPad);
+                        AddSeg($"{myName}  {arrow}  {centered}  {arrow}  {targetName}", color);
+                        rowY++;
+                    }
+                }
+
+                rowY++;
+                var paid = offeredCash + selectedOffer.Sum(p => view.Tiles[p].Price);
+                var received = requestedCash + selectedRequest.Sum(p => view.Tiles[p].Price);
+                var net = received - paid;
+                var pct = paid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / paid)}%" : "";
+                var prefix = $"Total: £{paid} paid vs £{received} received ";
+                var delta = $"({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pct} to you)";
+                AddSeg(prefix, normalAttr.Foreground, bg, 1);
+                AddSeg(delta, net >= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, 1 + prefix.Length);
+                rowY++;
+
+                if (me is not null && selectedRequest.Count > 0)
+                {
+                    foreach (var group in view.GetNewlyCompletedMonopolies(me, selectedRequest.ToList()))
+                    {
+                        var (gBg, gFg) = BoardView.GetGroupColors(group);
+                        var p = "★ Completes your ";
+                        var pill = $" {group} ";
+                        AddSeg(p, Terminal.Gui.Drawing.Color.BrightGreen, bg, 1);
+                        AddSeg(pill, gFg, gBg, 1 + p.Length);
+                        AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightGreen, bg, 1 + p.Length + pill.Length);
+                        rowY++;
+                    }
+                }
+                if (target is not null && selectedOffer.Count > 0)
+                {
+                    foreach (var group in view.GetNewlyCompletedMonopolies(target, selectedOffer.ToList()))
+                    {
+                        var (gBg, gFg) = BoardView.GetGroupColors(group);
+                        var p = $"⚠ Gives {targetName} the ";
+                        var pill = $" {group} ";
+                        AddSeg(p, Terminal.Gui.Drawing.Color.BrightYellow, bg, 1);
+                        AddSeg(pill, gFg, gBg, 1 + p.Length);
+                        AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightYellow, bg, 1 + p.Length + pill.Length);
+                        rowY++;
+                    }
+                }
+            }
+
+            backBtn.Enabled = step > 0;
+            nextBtn.Text = step == 3 ? "Send Trade" : "Next";
+            dialog.Height = Math.Min(24, Math.Max(13, rowY + 6));
+            contentContainer.SetNeedsLayout();
+            contentContainer.SetNeedsDraw();
+            dialog.SetNeedsLayout();
+            dialog.SetNeedsDraw();
+        }
+
+        backBtn.Accepting += (_, e) =>
+        {
+            if (step > 0)
+            {
+                step--;
+                RenderStep();
+            }
             e.Handled = true;
         };
 
-        var cancelAction = actions.FirstOrDefault(a => a is GameAction.EndTurnManagement) ?? actions[^1];
-        var cancelBtn = new Button { Text = "Cancel" };
+        nextBtn.Accepting += (_, e) =>
+        {
+            if (step < 3)
+            {
+                step++;
+                RenderStep();
+            }
+            else
+            {
+                onSelected(new GameAction.ProposeTrade(
+                    seed.TargetPlayerId,
+                    OfferedCash: offeredCash,
+                    RequestedCash: requestedCash,
+                    OfferedPositions: selectedOffer.ToList(),
+                    RequestedPositions: selectedRequest.ToList()));
+                dialog.RequestStop();
+            }
+            e.Handled = true;
+        };
+
         cancelBtn.Accepting += (_, e) =>
         {
             onSelected(cancelAction);
@@ -458,8 +631,11 @@ public static class TuiDialogs
             e.Handled = true;
         };
 
-        dialog.AddButton(sendBtn);
+        dialog.AddButton(backBtn);
+        dialog.AddButton(nextBtn);
         dialog.AddButton(cancelBtn);
+
+        RenderStep();
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);
