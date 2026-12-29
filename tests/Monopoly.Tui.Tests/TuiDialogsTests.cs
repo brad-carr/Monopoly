@@ -209,6 +209,27 @@ public sealed class TuiDialogsTests
     }
 
     [Fact]
+    public void RaiseFundsDialog_ShowsShortfallAlignedProceedsAndButtons()
+    {
+        var scenario = TuiScenarios.TryCreate("raise-funds")!;
+        var (dialog, _) = TuiDialogs.CreateActionDialog(
+            "Raise Funds",
+            "Raise funds:",
+            scenario.View,
+            scenario.Actions,
+            _ => { });
+
+        var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
+
+        Assert.Contains("Raise Funds — Shortfall £380", screen);
+        Assert.Contains("Sell ⌂", screen);
+        Assert.Contains("Mortgage", screen);
+        Assert.Contains("shortfall: £380", screen);
+        Assert.Contains("Confirm", screen);
+        Assert.Contains("Bankrupt", screen);
+    }
+
+    [Fact]
     public void ProposeTradeWizard_EnterAdvancesToRequestStepInsteadOfClosing()
     {
         var scenario = TuiScenarios.TryCreate("propose-trade")!;

@@ -72,6 +72,10 @@ public static class TuiDialogs
         if (actions.OfType<GameAction.PlaceBid>().FirstOrDefault() is { } bid)
             return CreateAuctionDialog(view, bid, actions, onSelected, scheme, minTop);
 
+        if (actions.Any(a => a is GameAction.DeclareBankruptcy) &&
+            actions.Any(a => a is GameAction.SellHouse or GameAction.MortgageProperty))
+            return CreateRaiseFundsDialog(view, actions, onSelected, scheme, minTop, onHighlightChanged);
+
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
         var dialog = new Dialog
@@ -150,6 +154,10 @@ public static class TuiDialogs
 
         if (actions.Any(a => a is GameAction.ProposeTrade))
             return ("Propose Trade with", "Build your trade offer:");
+
+        if (actions.Any(a => a is GameAction.DeclareBankruptcy) &&
+            actions.Any(a => a is GameAction.SellHouse or GameAction.MortgageProperty))
+            return ("Raise Funds", "Select assets to liquidate:");
 
         return ("Your Turn", "Choose an action:");
     }
@@ -979,5 +987,194 @@ public static class TuiDialogs
 
         Render(view, initialBid, initialActions, initialOnSelected);
         return (dialog, Render);
+    }
+
+    private static (Dialog Dialog, ListView List) CreateRaiseFundsDialog(
+        GameView view,
+        IReadOnlyList<GameAction> actions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0,
+        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
+    {
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var currentCash = me?.Cash ?? 0;
+        var bankruptAction = actions.OfType<GameAction.DeclareBankruptcy>().First();
+        var shortfall = bankruptAction.Shortfall;
+
+        var raiseActions = actions
+            .Where(a => a is GameAction.SellHouse or GameAction.MortgageProperty)
+            .ToList();
+
+        int ActionPos(GameAction a) => a switch
+        {
+            GameAction.SellHouse s => s.Position,
+            GameAction.MortgageProperty m => m.Position,
+            _ => -1,
+        };
+
+        int ActionProceeds(GameAction a) => a switch
+        {
+            GameAction.SellHouse s => view.GetHouseSellProceeds(s.Position),
+            GameAction.MortgageProperty m => view.Tiles[m.Position].MortgageValue,
+            _ => 0,
+        };
+
+        string ActionName(GameAction a) => a switch
+        {
+            GameAction.SellHouse s => $"Sell ⌂ {view.Tiles[s.Position].Name}",
+            GameAction.MortgageProperty m => $"Mortgage {view.Tiles[m.Position].Name}",
+            _ => a.GetType().Name,
+        };
+
+        var maxNameW = raiseActions.Count > 0 ? raiseActions.Max(a => ActionName(a).Length) : 0;
+        var maxAmtW = raiseActions.Count > 0 ? raiseActions.Max(a => ActionProceeds(a).ToString().Length) : 0;
+
+        var selectedIndices = new HashSet<int>();
+
+        var dialog = new Dialog
+        {
+            Title = shortfall > 0 ? $" Raise Funds — Shortfall £{shortfall} " : " Raise Funds ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 68,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+
+        var content = new View
+        {
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = Dim.Auto(DimAutoStyle.Content),
+            CanFocus = true,
+        };
+        dialog.Add(content);
+
+        var rowY = 1;
+        var footerLbl = new Label
+        {
+            X = 1,
+            Width = Dim.Fill(1),
+            Height = 1,
+        };
+
+        void RefreshFooterAndHighlights()
+        {
+            var proceeds = selectedIndices.Sum(i => ActionProceeds(raiseActions[i]));
+            var newBalance = currentCash + proceeds;
+            var remaining = Math.Max(0, shortfall - proceeds);
+
+            if (shortfall > 0)
+            {
+                footerLbl.Text = remaining > 0
+                    ? $"Selected: +£{proceeds} (new balance: £{newBalance} — shortfall: £{remaining})"
+                    : $"Selected: +£{proceeds} (new balance: £{newBalance} — covered!)";
+                footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(
+                        remaining > 0 ? Terminal.Gui.Drawing.Color.BrightRed : Terminal.Gui.Drawing.Color.BrightGreen,
+                        bg)));
+            }
+            else
+            {
+                footerLbl.Text = $"Selected: +£{proceeds} (new balance: £{newBalance})";
+            }
+
+            var map = new Dictionary<int, Terminal.Gui.Drawing.Color>();
+            foreach (var idx in selectedIndices)
+            {
+                var pos = ActionPos(raiseActions[idx]);
+                if (pos >= 0)
+                    map[pos] = Terminal.Gui.Drawing.Color.BrightYellow;
+            }
+            onHighlightChanged?.Invoke(map);
+        }
+
+        for (var i = 0; i < raiseActions.Count; i++)
+        {
+            var idx = i;
+            var a = raiseActions[i];
+            var suffix = $" {ActionName(a).PadRight(maxNameW)} (+£{ActionProceeds(a).ToString().PadLeft(maxAmtW)})";
+            var lbl = new Label
+            {
+                X = 2,
+                Y = rowY++,
+                Width = 3 + suffix.Length,
+                Height = 1,
+                CanFocus = true,
+                Text = $"[ ]{suffix}",
+            };
+
+            void Toggle()
+            {
+                if (selectedIndices.Add(idx))
+                    lbl.Text = $"[x]{suffix}";
+                else
+                {
+                    selectedIndices.Remove(idx);
+                    lbl.Text = $"[ ]{suffix}";
+                }
+                RefreshFooterAndHighlights();
+            }
+
+            lbl.MouseEvent += (_, e) =>
+            {
+                if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                {
+                    Toggle();
+                    e.Handled = true;
+                }
+            };
+            lbl.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Space)
+                {
+                    Toggle();
+                    e.Handled = true;
+                }
+            };
+            lbl.HasFocusChanged += (_, _) => RefreshFooterAndHighlights();
+            content.Add(lbl);
+        }
+
+        rowY++;
+        footerLbl.Y = rowY++;
+        content.Add(footerLbl);
+        RefreshFooterAndHighlights();
+
+        var bankruptBtn = new Button { Text = "Bankrupt" };
+        bankruptBtn.Accepting += (_, e) =>
+        {
+            onSelected(bankruptAction);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
+        confirmBtn.Accepting += (_, e) =>
+        {
+            var chosen = selectedIndices.Count > 0
+                ? raiseActions[selectedIndices.Min()]
+                : bankruptAction;
+            onSelected(chosen);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        // Bankrupt first, Confirm last so Enter confirms by default in Terminal.Gui 2.6
+        dialog.AddButton(bankruptBtn);
+        dialog.AddButton(confirmBtn);
+
+        if (content.SubViews.FirstOrDefault(v => v.CanFocus) is { } first)
+            first.SetFocus();
+
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
     }
 }
