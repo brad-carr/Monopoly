@@ -742,6 +742,12 @@ public static class TuiDialogs
                 Advance();
                 e.Handled = true;
             }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc && step > 0)
+            {
+                step--;
+                RenderStep();
+                e.Handled = true;
+            }
         };
 
         cancelBtn.Accepting += (_, e) =>
