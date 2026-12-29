@@ -151,17 +151,25 @@ public static class TuiScenarios
             "Diana proposed a trade for Park Lane");
 
     private static TuiScenario CreateProposeTrade(
-        IReadOnlyList<Tile> tiles, AccountId brad, AccountId alice, AccountId charlie, AccountId diana) =>
-        new("propose-trade",
+        IReadOnlyList<Tile> tiles, AccountId brad, AccountId alice, AccountId charlie, AccountId diana)
+    {
+        int[] bradOwned = [1, 3, 5, 6, 8, 11, 13, 15, 16, 18, 21, 23, 25, 26];
+        int[] aliceOwned = [9, 12, 14, 19, 24, 27, 28, 29, 31, 32, 34, 35, 37, 39];
+        var propEntries = bradOwned.Select(p => (p, brad, 0, false))
+            .Concat(aliceOwned.Select(p => (p, alice, 0, false)))
+            .ToArray();
+
+        return new("propose-trade",
             new GameView(16, brad, tiles,
                 BasePlayers(brad, alice, charlie, diana, bradCash: 800, bradPos: 6,
-                    bradOwned: [8, 11], aliceOwned: [9, 12]),
-                Props(tiles, (8, brad, 0, false), (9, alice, 0, false), (11, brad, 0, false), (12, alice, 0, false)),
+                    bradOwned: bradOwned, aliceOwned: aliceOwned),
+                Props(tiles, propEntries),
                 32, 12),
             [
-                new GameAction.ProposeTrade(alice, OfferedCash: 150, RequestedCash: 0, OfferedPositions: [8, 11], RequestedPositions: [9, 12]),
+                new GameAction.ProposeTrade(alice, OfferedCash: 150, RequestedCash: 0, OfferedPositions: bradOwned, RequestedPositions: aliceOwned),
                 new GameAction.EndTurnManagement(),
             ],
             (4, 2, false, "Brad"),
             "Brad's turn to manage properties or trade");
+    }
 }
