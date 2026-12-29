@@ -344,6 +344,7 @@ public static class TuiDialogs
         var selectedRequest = new HashSet<int>();
         var offeredCash = 0;
         var requestedCash = 0;
+        var cashError = "";
         var step = 0; // 0 = Offer, 1 = Request, 2 = Cash, 3 = Confirm
 
         var dialog = new Dialog
@@ -504,6 +505,14 @@ public static class TuiDialogs
                     if (int.TryParse(offerField.Text, out var val) && val >= 0)
                         offeredCash = val;
                 };
+                offerField.KeyDown += (_, e) =>
+                {
+                    if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
+                    {
+                        Advance();
+                        e.Handled = true;
+                    }
+                };
                 contentContainer.Add(offerField);
                 rowY += 2;
 
@@ -520,8 +529,23 @@ public static class TuiDialogs
                     if (int.TryParse(reqField.Text, out var val) && val >= 0)
                         requestedCash = val;
                 };
+                reqField.KeyDown += (_, e) =>
+                {
+                    if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
+                    {
+                        Advance();
+                        e.Handled = true;
+                    }
+                };
                 contentContainer.Add(reqField);
                 rowY++;
+
+                if (!string.IsNullOrEmpty(cashError))
+                {
+                    rowY++;
+                    AddSeg(cashError, Terminal.Gui.Drawing.Color.BrightRed);
+                    rowY++;
+                }
             }
             else
             {
@@ -613,6 +637,25 @@ public static class TuiDialogs
 
         void Advance()
         {
+            if (step == 2)
+            {
+                var maxOffer = me?.Cash ?? 0;
+                var maxRequest = target?.Cash ?? 0;
+                if (offeredCash > maxOffer)
+                {
+                    cashError = $"⚠ You only have £{maxOffer} cash to offer.";
+                    RenderStep();
+                    return;
+                }
+                if (requestedCash > maxRequest)
+                {
+                    cashError = $"⚠ {targetName} only has £{maxRequest} cash available.";
+                    RenderStep();
+                    return;
+                }
+                cashError = "";
+            }
+
             if (step < 3)
             {
                 step++;
