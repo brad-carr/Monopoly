@@ -377,7 +377,7 @@ public static class TuiDialogs
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
@@ -837,7 +837,7 @@ public static class TuiDialogs
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
@@ -1071,7 +1071,7 @@ public static class TuiDialogs
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
@@ -1390,7 +1390,7 @@ public static class TuiDialogs
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
@@ -1486,7 +1486,7 @@ public static class TuiDialogs
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
@@ -1594,7 +1594,7 @@ public static class TuiDialogs
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 9),
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
@@ -1664,7 +1664,7 @@ public static class TuiDialogs
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
