@@ -474,6 +474,7 @@ public static class TuiDialogs
                         e.Handled = true;
                     }
                 };
+                lbl.HasFocusChanged += (_, _) => UpdateHighlights();
                 contentContainer.Add(lbl);
             }
 
