@@ -188,4 +188,39 @@ public sealed class TuiDialogsTests
         Assert.Contains("DarkBlue", screen);
         Assert.Contains("monopoly", screen);
     }
+
+    [Fact]
+    public void ProposeTradeWizard_EnterAdvancesToRequestStepInsteadOfClosing()
+    {
+        var scenario = TuiScenarios.TryCreate("propose-trade")!;
+        GameAction? result = null;
+        var (dialog, _) = TuiDialogs.CreateActionDialog(
+            "Propose Trade with Alice",
+            "Build your trade offer:",
+            scenario.View,
+            scenario.Actions,
+            a => result = a);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        dialog.Layout();
+        dialog.Draw();
+
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        var screen = sb.ToString();
+
+        Assert.Null(result);
+        Assert.Contains("Select properties to request from Alice:", screen);
+    }
 }

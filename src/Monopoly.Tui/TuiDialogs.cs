@@ -466,6 +466,11 @@ public static class TuiDialogs
                         Toggle();
                         e.Handled = true;
                     }
+                    else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
+                    {
+                        Advance();
+                        e.Handled = true;
+                    }
                 };
                 contentContainer.Add(lbl);
             }
@@ -606,7 +611,7 @@ public static class TuiDialogs
             e.Handled = true;
         };
 
-        nextBtn.Accepting += (_, e) =>
+        void Advance()
         {
             if (step < 3)
             {
@@ -623,7 +628,27 @@ public static class TuiDialogs
                     RequestedPositions: selectedRequest.ToList()));
                 dialog.RequestStop();
             }
+        }
+
+        nextBtn.Accepting += (_, e) =>
+        {
+            Advance();
             e.Handled = true;
+        };
+
+        dialog.Accepting += (_, e) =>
+        {
+            Advance();
+            e.Handled = true;
+        };
+
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
+            {
+                Advance();
+                e.Handled = true;
+            }
         };
 
         cancelBtn.Accepting += (_, e) =>
