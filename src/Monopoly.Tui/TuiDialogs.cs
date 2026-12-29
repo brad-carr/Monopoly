@@ -960,6 +960,7 @@ public static class TuiDialogs
 
             bidBtn.Text = $"Bid £{bid.Amount}";
             bidBtn.Enabled = true;
+            bidBtn.SetFocus();
             content.SetNeedsLayout();
             content.SetNeedsDraw();
             dialog.SetNeedsLayout();
