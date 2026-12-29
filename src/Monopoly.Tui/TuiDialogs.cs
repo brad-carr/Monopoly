@@ -528,7 +528,7 @@ public static class TuiDialogs
                 {
                     X = 20,
                     Y = rowY,
-                    Width = 14,
+                    Width = 7,
                     Text = offeredCash > 0 ? offeredCash.ToString() : "0",
                 };
                 AttachNumericFilter(offerField, val => offeredCash = val);
@@ -540,7 +540,7 @@ public static class TuiDialogs
                 {
                     X = 20,
                     Y = rowY,
-                    Width = 14,
+                    Width = 7,
                     Text = requestedCash > 0 ? requestedCash.ToString() : "0",
                 };
                 AttachNumericFilter(reqField, val => requestedCash = val);
