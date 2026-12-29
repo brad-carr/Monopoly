@@ -550,15 +550,34 @@ public static class TuiDialogs
             }
             else
             {
+                var allConfirmProps = selectedOffer.Concat(selectedRequest).ToList();
+                var confirmNameW = allConfirmProps.Count > 0 ? allConfirmProps.Max(p => view.Tiles[p].Name.Length) : 0;
+                var allAmounts = new List<int>();
+                if (offeredCash > 0) allAmounts.Add(offeredCash);
+                if (requestedCash > 0) allAmounts.Add(requestedCash);
+                foreach (var p in allConfirmProps) allAmounts.Add(view.Tiles[p].Price);
+                var confirmPriceW = allAmounts.Count > 0 ? allAmounts.Max(a => a.ToString().Length) : 0;
+
+                string FormatCashFlow(int amount) =>
+                    confirmNameW > 0
+                        ? $"{"".PadRight(confirmNameW)}  £{amount.ToString().PadLeft(confirmPriceW)} "
+                        : $"£{amount.ToString().PadLeft(confirmPriceW)}";
+
+                string FormatPropFlow(int pos)
+                {
+                    var tile = view.Tiles[pos];
+                    return $"{tile.Name.PadRight(confirmNameW)} (£{tile.Price.ToString().PadLeft(confirmPriceW)})";
+                }
+
                 var flows = new List<(string Arrow, string Item, Terminal.Gui.Drawing.Color Color)>();
                 if (offeredCash > 0)
-                    flows.Add(("──►", $"£{offeredCash}", Terminal.Gui.Drawing.Color.BrightRed));
+                    flows.Add(("──►", FormatCashFlow(offeredCash), Terminal.Gui.Drawing.Color.BrightRed));
                 foreach (var pos in selectedOffer)
-                    flows.Add(("──►", $"{view.Tiles[pos].Name} (£{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightRed));
+                    flows.Add(("──►", FormatPropFlow(pos), Terminal.Gui.Drawing.Color.BrightRed));
                 if (requestedCash > 0)
-                    flows.Add(("◄──", $"£{requestedCash}", Terminal.Gui.Drawing.Color.BrightGreen));
+                    flows.Add(("◄──", FormatCashFlow(requestedCash), Terminal.Gui.Drawing.Color.BrightGreen));
                 foreach (var pos in selectedRequest)
-                    flows.Add(("◄──", $"{view.Tiles[pos].Name} (£{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightGreen));
+                    flows.Add(("◄──", FormatPropFlow(pos), Terminal.Gui.Drawing.Color.BrightGreen));
 
                 if (flows.Count == 0)
                 {
