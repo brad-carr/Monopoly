@@ -42,13 +42,34 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
             return Task.FromResult<GameAction>(new GameAction.EndTurnManagement());
 
         if (validActions.Count == 1)
-            return Task.FromResult(validActions[0]);
+        {
+            if (!(validActions[0] is GameAction.PassAuction passOnly &&
+                  _activeAuctionDialog is not null &&
+                  _activeAuctionPos == passOnly.Position))
+            {
+                return Task.FromResult(validActions[0]);
+            }
+        }
 
         var tcs = new TaskCompletionSource<GameAction>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
 
         uiApp.Invoke(() =>
         {
+            if (validActions.Count == 1 &&
+                validActions[0] is GameAction.PassAuction solePass &&
+                _activeAuctionDialog is not null &&
+                _activeAuctionPos == solePass.Position &&
+                _activeAuctionUpdate is not null)
+            {
+                _activeAuctionUpdate(
+                    view,
+                    new GameAction.PlaceBid(solePass.Position, 0, HighBid: -1),
+                    validActions,
+                    action => tcs.TrySetResult(action));
+                return;
+            }
+
             if (validActions.OfType<GameAction.PlaceBid>().FirstOrDefault() is { } incomingBid)
             {
                 if (_activeAuctionDialog is not null && _activeAuctionPos == incomingBid.Position && _activeAuctionUpdate is not null)

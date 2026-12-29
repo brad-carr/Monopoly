@@ -232,6 +232,7 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
+        var recentBids = new List<string>();
 
         void AddRow(string text, Terminal.Gui.Drawing.Color fg, Terminal.Gui.Drawing.Color? rowBg = null, int x = 1)
         {
@@ -355,8 +356,8 @@ public static class TuiDialogs
         var myName = me?.Name ?? "You";
         var targetName = target?.Name ?? "Opponent";
 
-        var myProps = me?.OwnedPositions.Where(view.IsTradeable).ToList() ?? [];
-        var theirProps = target?.OwnedPositions.Where(view.IsTradeable).ToList() ?? [];
+        var myProps = me?.OwnedPositions.Where(view.IsTradeable).OrderBy(p => p).ToList() ?? [];
+        var theirProps = target?.OwnedPositions.Where(view.IsTradeable).OrderBy(p => p).ToList() ?? [];
 
         var allTradePos = myProps.Concat(theirProps).ToList();
         var maxNameWidth = allTradePos.Count > 0 ? allTradePos.Max(p => view.Tiles[p].Name.Length) : 0;
@@ -385,7 +386,7 @@ public static class TuiDialogs
             target = chosen;
             targetId = chosen.Id;
             targetName = chosen.Name;
-            theirProps = target.OwnedPositions.Where(view.IsTradeable).ToList();
+            theirProps = target.OwnedPositions.Where(view.IsTradeable).OrderBy(p => p).ToList();
             allTradePos = myProps.Concat(theirProps).ToList();
             maxNameWidth = allTradePos.Count > 0 ? allTradePos.Max(p => view.Tiles[p].Name.Length) : 0;
             maxPriceWidth = allTradePos.Count > 0 ? allTradePos.Max(p => view.Tiles[p].Price.ToString().Length) : 0;
@@ -411,6 +412,7 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
+        var recentBids = new List<string>();
 
         var contentContainer = new View
         {
@@ -1008,6 +1010,7 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
+        var recentBids = new List<string>();
 
         var content = new View
         {
@@ -1104,7 +1107,19 @@ public static class TuiDialogs
             if (bid.HighBid > 0)
             {
                 var bidderSuffix = highBidder is not null ? $" ({highBidder})" : "";
+                var entry = highBidder is not null ? $"{highBidder} £{bid.HighBid}" : $"£{bid.HighBid}";
+                if (recentBids.Count == 0 || recentBids[^1] != entry)
+                {
+                    recentBids.Add(entry);
+                    if (recentBids.Count > 4)
+                        recentBids.RemoveAt(0);
+                }
                 AddSeg($"Current bid: £{bid.HighBid}{bidderSuffix}", Terminal.Gui.Drawing.Color.BrightYellow);
+                if (recentBids.Count > 1)
+                {
+                    rowY++;
+                    AddSeg($"Recent: {string.Join(" · ", recentBids)}", Terminal.Gui.Drawing.Color.Gray);
+                }
             }
             else
             {
@@ -1161,6 +1176,19 @@ public static class TuiDialogs
             }
 
             waitingForRound = false;
+            if (bid.Amount == 0)
+            {
+                AddSeg("⚠ Out of funds — you can only withdraw.", Terminal.Gui.Drawing.Color.BrightRed);
+                rowY++;
+                bidBtn.Text = "Out of funds";
+                bidBtn.Enabled = false;
+                bidBtn.IsDefault = false;
+                passBtn.IsDefault = true;
+                passBtn.SetFocus();
+                return;
+            }
+
+            bidBtn.Enabled = true;
             bidBtn.Text = $"Bid £{bid.Amount}";
             bidBtn.SetFocus();
             content.SetNeedsLayout();
@@ -1268,6 +1296,7 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
+        var recentBids = new List<string>();
 
         var content = new View
         {
@@ -1587,6 +1616,7 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
+        var recentBids = new List<string>();
         var rowY = 1;
 
         void AddSeg(string text, Terminal.Gui.Drawing.Color fg, Terminal.Gui.Drawing.Color? rowBg = null, int x = 1)
@@ -1683,6 +1713,7 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
+        var recentBids = new List<string>();
         var rowY = 1;
 
         void AddSeg(string text, Terminal.Gui.Drawing.Color fg, int x = 1)
@@ -1791,6 +1822,7 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
+        var recentBids = new List<string>();
 
         var lbl1 = new Label
         {
@@ -1861,6 +1893,7 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
+        var recentBids = new List<string>();
 
         var content = new View
         {
