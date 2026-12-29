@@ -892,9 +892,17 @@ public static class TuiDialogs
             e.Handled = true;
         };
 
-        // Add Pass first, Bid last so Enter triggers Bid by default in Terminal.Gui 2.6
-        dialog.AddButton(passBtn);
-        dialog.AddButton(bidBtn);
+        // Terminal.Gui 2.6 gives default arrows (► ◄) to the last button added
+        if (defaultToWithdraw)
+        {
+            dialog.AddButton(bidBtn);
+            dialog.AddButton(passBtn);
+        }
+        else
+        {
+            dialog.AddButton(passBtn);
+            dialog.AddButton(bidBtn);
+        }
 
         void Render(GameView v, GameAction.PlaceBid bid, IReadOnlyList<GameAction> actions, Action<GameAction> onSelected)
         {
@@ -1002,13 +1010,21 @@ public static class TuiDialogs
 
         Render(view, initialBid, initialActions, initialOnSelected);
         if (defaultToWithdraw)
+        {
+            bidBtn.IsDefault = false;
+            passBtn.IsDefault = true;
             passBtn.SetFocus();
+        }
         return (dialog, (v, bid, actions, onSelected) =>
         {
             hasPlacedBid = true;
             Render(v, bid, actions, onSelected);
             if (hasPlacedBid)
+            {
+                passBtn.IsDefault = false;
+                bidBtn.IsDefault = true;
                 bidBtn.SetFocus();
+            }
         });
     }
 

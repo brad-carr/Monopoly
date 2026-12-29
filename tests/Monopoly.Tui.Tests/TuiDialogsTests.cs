@@ -439,6 +439,46 @@ public sealed class TuiDialogsTests
     }
 
     [Fact]
+    public void PersistentAuctionDialog_DefaultsToWithdrawThenSwitchesToBid()
+    {
+        var scenario = TuiScenarios.TryCreate("auction")!;
+        var aliceId = scenario.View.Players.First(p => p.Name == "Alice").Id;
+        var initialBid = scenario.Actions.OfType<GameAction.PlaceBid>().First();
+
+        var (dialog, update) = TuiDialogs.CreatePersistentAuctionDialog(
+            scenario.View, initialBid, scenario.Actions, _ => { }, defaultToWithdraw: true);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var sbBefore = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sbBefore.Append(contents[r, c].Grapheme);
+            sbBefore.AppendLine();
+        }
+        Assert.Contains("⟦► Withdraw ◄⟧", sbBefore.ToString());
+
+        var nextBid = new GameAction.PlaceBid(39, 370, HighBid: 340, HighBidderId: aliceId);
+        update(scenario.View, nextBid, [nextBid, new GameAction.PassAuction(39)], _ => { });
+        app.LayoutAndDraw(true);
+
+        var sbAfter = new StringBuilder();
+        var contentsAfter = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sbAfter.Append(contentsAfter[r, c].Grapheme);
+            sbAfter.AppendLine();
+        }
+        Assert.Contains("► Bid £370 ◄", sbAfter.ToString());
+    }
+
+    [Fact]
     public void ProposeTradeWizard_EscStepsBackFromRequestToOffer()
     {
         var scenario = TuiScenarios.TryCreate("propose-trade")!;
