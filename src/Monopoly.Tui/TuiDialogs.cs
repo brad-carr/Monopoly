@@ -346,6 +346,7 @@ public static class TuiDialogs
         var requestedCash = 0;
         var cashError = "";
         var focusRequestField = false;
+        var currentTop = minTop + 1;
         var step = 0; // 0 = Offer, 1 = Request, 2 = Cash, 3 = Confirm
 
         var dialog = new Dialog
@@ -649,9 +650,10 @@ public static class TuiDialogs
             if (minTop > 0 && dialog.App?.Screen.Height is { } screenH && screenH > 0)
             {
                 var estimatedHeight = rowY + 6;
-                var preferredY = minTop + 1;
                 var maxTop = Math.Max(0, screenH - estimatedHeight - 1);
-                dialog.Y = Math.Min(preferredY, maxTop);
+                if (maxTop < currentTop)
+                    currentTop = maxTop;
+                dialog.Y = currentTop;
             }
             contentContainer.SetNeedsLayout();
             contentContainer.SetNeedsDraw();
