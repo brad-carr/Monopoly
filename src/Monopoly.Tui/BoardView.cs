@@ -222,13 +222,16 @@ public sealed class BoardView : View
                 leftDivColor = Merge(GetTileBorderHighlight(leftPos), GetTileBorderHighlight(leftPos - 1));
                 rightDivColor = Merge(GetTileBorderHighlight(rightPos), GetTileBorderHighlight(rightPos + 1));
 
+                var leftHeavy = !_isDimmed && (leftPos == _currentPlayerPos || leftPos - 1 == _currentPlayerPos);
+                var rightHeavy = !_isDimmed && (rightPos == _currentPlayerPos || rightPos + 1 == _currentPlayerPos);
+
                 SetAttribute(leftDivColor is { } lc ? new Attribute(lc, _baseBackground) : borderAttr);
                 Move(0, y);
-                AddStr("├" + new string('─', CellWidth) + "┤");
+                AddStr(leftHeavy ? "┣" + new string('━', CellWidth) + "┫" : "├" + new string('─', CellWidth) + "┤");
 
                 SetAttribute(rightDivColor is { } rc ? new Attribute(rc, _baseBackground) : borderAttr);
                 Move((CellWidth + 1) * 10, y);
-                AddStr("├" + new string('─', CellWidth) + "┤");
+                AddStr(rightHeavy ? "┣" + new string('━', CellWidth) + "┫" : "├" + new string('─', CellWidth) + "┤");
                 y++;
             }
         }
@@ -281,8 +284,11 @@ public sealed class BoardView : View
         for (var i = 0; i < positions.Length; i++)
         {
             var cur = i == 0 ? LeftEdgeColor() : i == positions.Length - 1 ? RightEdgeColor() : TileHighlight(positions[i]);
+            var curHeavy = !_isDimmed && (positions[i] == _currentPlayerPos
+                || (i == 0 && belowLeftPos == _currentPlayerPos)
+                || (i == positions.Length - 1 && belowRightPos == _currentPlayerPos));
             SetAttribute(AttrFor(cur));
-            AddStr(new string('─', CellWidth));
+            AddStr(new string(curHeavy ? '━' : '─', CellWidth));
 
             if (i < positions.Length - 1)
             {
@@ -346,10 +352,13 @@ public sealed class BoardView : View
         var tileBorderAttr = isHighlighted ? new Attribute(highlightColor!.Value, _baseBackground) : borderAttr;
         var tileTextAttr = isHighlighted ? new Attribute(Color.White, _baseBackground) : defaultAttr;
 
+        var leftBar = !_isDimmed && (pos == _currentPlayerPos || leftNeighborPos == _currentPlayerPos) ? "┃" : "│";
+        var rightBar = !_isDimmed && pos == _currentPlayerPos ? "┃" : "│";
+
         // Line 0: Header / color band
         SetAttribute(topLeftBorderAttr);
         Move(x, y);
-        AddStr("│");
+        AddStr(leftBar);
         if ((!_isDimmed || isHighlighted) && GroupColors.TryGetValue(tile.ColorGroup, out var gc))
             SetAttribute(new Attribute(gc.Fg, gc.Bg));
         else
@@ -358,13 +367,13 @@ public sealed class BoardView : View
         if (drawRightBorder)
         {
             SetAttribute(tileBorderAttr);
-            AddStr("│");
+            AddStr(rightBar);
         }
 
         // Line 1: Icon + owner/house summary (or visitor pills in compact mode)
         SetAttribute(cardHeight == 2 ? bottomLeftBorderAttr : topLeftBorderAttr);
         Move(x, y + 1);
-        AddStr("│");
+        AddStr(leftBar);
         SetAttribute(tileTextAttr);
 
         var icon = GetTileIcon(tile, pos);
@@ -374,7 +383,7 @@ public sealed class BoardView : View
         {
             SetAttribute(tileBorderAttr);
             Move(x + 1 + CellWidth, y + 1);
-            AddStr("│");
+            AddStr(rightBar);
         }
 
         // Optional Line 2: Visitors + Owner/Houses
@@ -382,14 +391,14 @@ public sealed class BoardView : View
         {
             SetAttribute(bottomLeftBorderAttr);
             Move(x, y + 2);
-            AddStr("│");
+            AddStr(leftBar);
             SetAttribute(tileTextAttr);
             DrawCellContent(x + 1, y + 2, "", visitors, prop, playerIndex, tileTextAttr, showVisitors: true, showOwner: true);
             if (drawRightBorder)
             {
                 SetAttribute(tileBorderAttr);
                 Move(x + 1 + CellWidth, y + 2);
-                AddStr("│");
+                AddStr(rightBar);
             }
         }
     }

@@ -228,7 +228,8 @@ public sealed class BoardViewTests
         var screen = RenderHeadless(bv, cols: 130, rows: 60);
 
         Assert.DoesNotContain("①│", screen);
-        Assert.Contains("① │", screen);
+        Assert.DoesNotContain("①┃", screen);
+        Assert.Contains("① ┃", screen);
     }
 
     [Fact]
