@@ -352,7 +352,7 @@ public static class TuiDialogs
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = 16,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
@@ -365,7 +365,8 @@ public static class TuiDialogs
             X = 0,
             Y = 0,
             Width = Dim.Fill(),
-            Height = Dim.Fill(2),
+            Height = Dim.Auto(DimAutoStyle.Content),
+            CanFocus = true,
         };
         dialog.Add(contentContainer);
 
@@ -460,7 +461,7 @@ public static class TuiDialogs
                 };
                 lbl.KeyDown += (_, e) =>
                 {
-                    if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Space or Terminal.Gui.Drivers.KeyCode.Enter)
+                    if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Space)
                     {
                         Toggle();
                         e.Handled = true;
@@ -587,11 +588,12 @@ public static class TuiDialogs
 
             backBtn.Enabled = step > 0;
             nextBtn.Text = step == 3 ? "Send Trade" : "Next";
-            dialog.Height = Math.Min(24, Math.Max(13, rowY + 6));
             contentContainer.SetNeedsLayout();
             contentContainer.SetNeedsDraw();
             dialog.SetNeedsLayout();
             dialog.SetNeedsDraw();
+            if (step is 0 or 1 or 2 && contentContainer.SubViews.FirstOrDefault(v => v.CanFocus) is { } firstFocusable)
+                firstFocusable.SetFocus();
         }
 
         backBtn.Accepting += (_, e) =>
