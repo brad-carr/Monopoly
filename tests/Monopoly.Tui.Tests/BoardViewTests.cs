@@ -278,4 +278,65 @@ public sealed class BoardViewTests
         Assert.Contains("30", lines[bankIdx]);
         Assert.Contains("11", lines[bankIdx]);
     }
+
+    [Fact]
+    public void StatsTableBottomY_GrowsWithPlayerCount()
+    {
+        var tiles = UkEditionLoader.LoadBoard().Tiles;
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+
+        var p1 = new AccountId(Guid.NewGuid());
+        var p2 = new AccountId(Guid.NewGuid());
+        var p3 = new AccountId(Guid.NewGuid());
+        var p4 = new AccountId(Guid.NewGuid());
+
+        var view2 = new GameView(1, p1, tiles,
+            [
+                new(p1, "Alice", "🎩", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player),
+                new(p2, "Bob", "🚗", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player),
+            ], props, 32, 12);
+
+        var view4 = new GameView(1, p1, tiles,
+            [
+                new(p1, "Alice", "🎩", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player),
+                new(p2, "Bob", "🚗", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player),
+                new(p3, "Charlie", "🐕", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player),
+                new(p4, "Diana", "🚢", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player),
+            ], props, 32, 12);
+
+        var b2 = new BoardView();
+        b2.UpdateState(view2, null, null);
+        RenderHeadless(b2, cols: 130, rows: 60);
+
+        var b4 = new BoardView();
+        b4.UpdateState(view4, null, null);
+        RenderHeadless(b4, cols: 130, rows: 60);
+
+        Assert.Equal(b2.StatsTableBottomY + 2, b4.StatsTableBottomY);
+    }
+
+    [Fact]
+    public void DimmedWithHighlights_RendersAndRestoresCleanly()
+    {
+        var board = new BoardView();
+        board.UpdateState(CreateSampleGameView(), eventLine: null, dice: null);
+        board.HighlightedPositions = new Dictionary<int, Terminal.Gui.Drawing.Color>
+        {
+            [8] = Terminal.Gui.Drawing.Color.BrightRed,
+            [9] = Terminal.Gui.Drawing.Color.BrightGreen,
+            [11] = Terminal.Gui.Drawing.Color.BrightRed,
+            [12] = Terminal.Gui.Drawing.Color.BrightGreen,
+        };
+        board.IsDimmed = true;
+        var dimmed = RenderHeadless(board, cols: 130, rows: 60);
+        Assert.Contains("Euston Rd", dimmed);
+        Assert.Contains("Pentnvl", dimmed);
+        Assert.Contains("Pall Mall", dimmed);
+        Assert.Contains("Electric", dimmed);
+
+        board.HighlightedPositions = null;
+        board.IsDimmed = false;
+        var restored = RenderHeadless(board, cols: 130, rows: 60);
+        Assert.Contains("MONOPOLY (UK Edition)", restored);
+    }
 }

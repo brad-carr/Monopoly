@@ -387,4 +387,140 @@ public sealed class TuiDialogsTests
         Assert.Null(result);
         Assert.Contains("Select properties to request from Alice:", screen);
     }
+
+    [Fact]
+    public void PersistentAuctionDialog_UpdatesInPlaceBetweenRounds()
+    {
+        var scenario = TuiScenarios.TryCreate("auction")!;
+        var aliceId = scenario.View.Players.First(p => p.Name == "Alice").Id;
+        var initialBid = scenario.Actions.OfType<GameAction.PlaceBid>().First();
+
+        var (dialog, update) = TuiDialogs.CreatePersistentAuctionDialog(
+            scenario.View, initialBid, scenario.Actions, _ => { });
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var nextBid = new GameAction.PlaceBid(39, 440, HighBid: 410, HighBidderId: aliceId);
+        update(scenario.View, nextBid, [nextBid, new GameAction.PassAuction(39)], _ => { });
+        app.LayoutAndDraw(true);
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        var screen = sb.ToString();
+
+        Assert.Contains("Current bid: £410 (Alice)", screen);
+        Assert.Contains("Bid £440", screen);
+        Assert.Contains("+£40 / +10% vs face", screen);
+    }
+
+    [Fact]
+    public void ProposeTradeWizard_EscStepsBackFromRequestToOffer()
+    {
+        var scenario = TuiScenarios.TryCreate("propose-trade")!;
+        GameAction? result = null;
+        var (dialog, _) = TuiDialogs.CreateActionDialog(
+            "Propose Trade with Alice",
+            "Build your trade offer:",
+            scenario.View,
+            scenario.Actions,
+            a => result = a);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
+
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Esc);
+        app.LayoutAndDraw(true);
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        var screen = sb.ToString();
+
+        Assert.Null(result);
+        Assert.Contains("Select properties to offer:", screen);
+    }
+
+    [Fact]
+    public void ProposeTradeWizard_RejectsEmptyTwoSidedDealOnCashStep()
+    {
+        var scenario = TuiScenarios.TryCreate("propose-trade")!;
+        GameAction? result = null;
+        var (dialog, _) = TuiDialogs.CreateActionDialog(
+            "Propose Trade with Alice",
+            "Build your trade offer:",
+            scenario.View,
+            scenario.Actions,
+            a => result = a);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Offer -> Request -> Cash -> try advancing with nothing selected and £0 cash
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        var screen = sb.ToString();
+
+        Assert.Null(result);
+        Assert.Contains("Offer at least one property or some cash", screen);
+    }
+
+    [Fact]
+    public void BuyPropertyDialog_ShowsMonopolyBadgeWhenCompletingStreet()
+    {
+        var tiles = UkEditionLoader.LoadBoard().Tiles;
+        var bradId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(bradId, "Brad", "🎩", 1500, 3, false, 0, 0, false, [1], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => t.Position == 1
+            ? new PropertySnapshot(1, bradId, 0, false)
+            : new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, bradId, tiles, players, props, 32, 12);
+
+        IReadOnlyList<GameAction> actions =
+        [
+            new GameAction.BuyProperty(3),
+            new GameAction.DeclineProperty(3),
+        ];
+
+        var (dialog, _) = TuiDialogs.CreateActionDialog("Buy Property", "", view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
+
+        Assert.Contains("Completes your", screen);
+        Assert.Contains("Brown", screen);
+        Assert.Contains("monopoly", screen);
+    }
 }
