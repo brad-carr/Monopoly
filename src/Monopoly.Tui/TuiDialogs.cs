@@ -493,6 +493,34 @@ public static class TuiDialogs
             }
             else if (step == 2)
             {
+                void AttachNumericFilter(TextField field, Action<int> onValue)
+                {
+                    field.KeyDown += (_, e) =>
+                    {
+                        if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
+                        {
+                            Advance();
+                            e.Handled = true;
+                            return;
+                        }
+                        if (e.KeyCode is >= Terminal.Gui.Drivers.KeyCode.A and <= Terminal.Gui.Drivers.KeyCode.Z)
+                        {
+                            e.Handled = true;
+                            return;
+                        }
+                    };
+                    field.TextChanged += (_, _) =>
+                    {
+                        var digits = new string(field.Text.Where(char.IsAsciiDigit).ToArray());
+                        if (digits != field.Text)
+                        {
+                            field.Text = digits;
+                            return;
+                        }
+                        onValue(int.TryParse(digits, out var val) && val >= 0 ? val : 0);
+                    };
+                }
+
                 AddSeg("Cash offer (£):", normalAttr.Foreground);
                 var offerField = new TextField
                 {
@@ -501,19 +529,7 @@ public static class TuiDialogs
                     Width = 14,
                     Text = offeredCash > 0 ? offeredCash.ToString() : "0",
                 };
-                offerField.TextChanged += (_, _) =>
-                {
-                    if (int.TryParse(offerField.Text, out var val) && val >= 0)
-                        offeredCash = val;
-                };
-                offerField.KeyDown += (_, e) =>
-                {
-                    if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
-                    {
-                        Advance();
-                        e.Handled = true;
-                    }
-                };
+                AttachNumericFilter(offerField, val => offeredCash = val);
                 contentContainer.Add(offerField);
                 rowY += 2;
 
@@ -525,19 +541,7 @@ public static class TuiDialogs
                     Width = 14,
                     Text = requestedCash > 0 ? requestedCash.ToString() : "0",
                 };
-                reqField.TextChanged += (_, _) =>
-                {
-                    if (int.TryParse(reqField.Text, out var val) && val >= 0)
-                        requestedCash = val;
-                };
-                reqField.KeyDown += (_, e) =>
-                {
-                    if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
-                    {
-                        Advance();
-                        e.Handled = true;
-                    }
-                };
+                AttachNumericFilter(reqField, val => requestedCash = val);
                 contentContainer.Add(reqField);
                 rowY++;
 
