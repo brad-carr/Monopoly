@@ -76,6 +76,9 @@ public static class TuiDialogs
             actions.Any(a => a is GameAction.SellHouse or GameAction.MortgageProperty))
             return CreateRaiseFundsDialog(view, actions, onSelected, scheme, minTop, onHighlightChanged);
 
+        if (actions.OfType<GameAction.BuyProperty>().FirstOrDefault() is { } buy)
+            return CreateBuyPropertyDialog(view, buy, actions, onSelected, scheme, minTop);
+
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
         var dialog = new Dialog
@@ -1354,6 +1357,104 @@ public static class TuiDialogs
 
         if (content.SubViews.FirstOrDefault(v => v.CanFocus) is { } first)
             first.SetFocus();
+
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
+    }
+
+    private static (Dialog Dialog, ListView List) CreateBuyPropertyDialog(
+        GameView view,
+        GameAction.BuyProperty buy,
+        IReadOnlyList<GameAction> actions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
+    {
+        var tile = view.Tiles[buy.Position];
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var cashAfter = (me?.Cash ?? 0) - tile.Price;
+
+        var dialog = new Dialog
+        {
+            Title = $" Buy Property — {tile.Name} ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 68,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+        var rowY = 1;
+
+        void AddSeg(string text, Terminal.Gui.Drawing.Color fg, Terminal.Gui.Drawing.Color? rowBg = null, int x = 1)
+        {
+            var lbl = new Label
+            {
+                X = x,
+                Y = rowY,
+                Width = text.Length,
+                Height = 1,
+                Text = text,
+            };
+            lbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(fg, rowBg ?? bg)));
+            dialog.Add(lbl);
+        }
+
+        AddSeg($"Face value: £{tile.Price}", normalAttr.Foreground);
+        rowY++;
+
+        if (me is not null)
+        {
+            var prefix = $"Your cash:  £{me.Cash} → ";
+            AddSeg(prefix, Terminal.Gui.Drawing.Color.Gray, bg, 1);
+            AddSeg(
+                $"£{cashAfter}",
+                cashAfter >= 200 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightYellow,
+                bg,
+                1 + prefix.Length);
+            rowY++;
+        }
+
+        if (me is not null)
+        {
+            foreach (var group in view.GetNewlyCompletedMonopolies(me, [buy.Position]))
+            {
+                rowY++;
+                var (gBg, gFg) = BoardView.GetGroupColors(group);
+                var p = "★ Completes your ";
+                var pill = $" {group} ";
+                AddSeg(p, Terminal.Gui.Drawing.Color.BrightGreen, bg, 1);
+                AddSeg(pill, gFg, gBg, 1 + p.Length);
+                AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightGreen, bg, 1 + p.Length + pill.Length);
+                rowY++;
+            }
+        }
+
+        var declineAction = actions.FirstOrDefault(a => a is GameAction.DeclineProperty) ?? actions[^1];
+        var declineBtn = new Button { Text = "Decline" };
+        declineBtn.Accepting += (_, e) =>
+        {
+            onSelected(declineAction);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        var buyBtn = new Button { Text = $"Buy £{tile.Price}", IsDefault = true };
+        buyBtn.Accepting += (_, e) =>
+        {
+            onSelected(buy);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        // Decline first, Buy last so Enter buys by default in Terminal.Gui 2.6
+        dialog.AddButton(declineBtn);
+        dialog.AddButton(buyBtn);
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);

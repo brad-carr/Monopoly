@@ -62,6 +62,7 @@ public sealed class TuiDialogsTests
         Assert.Contains("£60", screen);
         Assert.Contains("£1440", screen);
         Assert.Contains("Decline", screen);
+        Assert.Contains("Buy £60", screen);
     }
 
     [Fact]

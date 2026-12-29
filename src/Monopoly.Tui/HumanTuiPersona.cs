@@ -118,6 +118,14 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                 };
             }
 
+            else if (validActions.OfType<GameAction.BuyProperty>().FirstOrDefault() is { } buyProp)
+            {
+                highlighted = new Dictionary<int, Terminal.Gui.Drawing.Color>
+                {
+                    [buyProp.Position] = Terminal.Gui.Drawing.Color.BrightCyan,
+                };
+            }
+
             hostApp?.SetDimmed(true, highlighted);
             try
             {
