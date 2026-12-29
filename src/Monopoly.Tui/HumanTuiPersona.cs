@@ -47,6 +47,13 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     foreach (var p in trade.RequestedPositions)
                         highlighted[p] = Terminal.Gui.Drawing.Color.BrightRed;
             }
+            else if (validActions.OfType<GameAction.PlaceBid>().FirstOrDefault() is { } bid)
+            {
+                highlighted = new Dictionary<int, Terminal.Gui.Drawing.Color>
+                {
+                    [bid.Position] = Terminal.Gui.Drawing.Color.BrightCyan,
+                };
+            }
 
             hostApp?.SetDimmed(true, highlighted);
             try

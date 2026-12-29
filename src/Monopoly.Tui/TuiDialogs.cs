@@ -69,6 +69,9 @@ public static class TuiDialogs
         if (actions.OfType<GameAction.ProposeTrade>().FirstOrDefault() is { } propose)
             return CreateProposeTradeDialog(view, propose, actions, onSelected, scheme, minTop, onHighlightChanged);
 
+        if (actions.OfType<GameAction.PlaceBid>().FirstOrDefault() is { } bid)
+            return CreateAuctionDialog(view, bid, actions, onSelected, scheme, minTop);
+
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
         var dialog = new Dialog
@@ -778,6 +781,117 @@ public static class TuiDialogs
         dialog.AddButton(nextBtn);
 
         RenderStep();
+
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
+    }
+
+    private static (Dialog Dialog, ListView List) CreateAuctionDialog(
+        GameView view,
+        GameAction.PlaceBid bid,
+        IReadOnlyList<GameAction> actions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
+    {
+        var tile = view.Tiles[bid.Position];
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var highBidder = bid.HighBidderId is { } hid
+            ? view.Players.FirstOrDefault(p => p.Id == hid)?.Name ?? "Unknown"
+            : null;
+
+        var dialog = new Dialog
+        {
+            Title = $" Auction — {tile.Name} ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 68,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+        var rowY = 1;
+
+        void AddSeg(string text, Terminal.Gui.Drawing.Color fg, Terminal.Gui.Drawing.Color? rowBg = null, int x = 1)
+        {
+            var lbl = new Label
+            {
+                X = x,
+                Y = rowY,
+                Width = text.Length,
+                Height = 1,
+                Text = text,
+            };
+            lbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(fg, rowBg ?? bg)));
+            dialog.Add(lbl);
+        }
+
+        // Property header with color-group pill
+        var propPrefix = $"Property:  {tile.Name} ";
+        AddSeg(propPrefix, normalAttr.Foreground, bg, 1);
+        if (tile.ColorGroup != ColorGroup.None)
+        {
+            var (gBg, gFg) = BoardView.GetGroupColors(tile.ColorGroup);
+            AddSeg($" {tile.ColorGroup} ", gFg, gBg, 1 + propPrefix.Length);
+        }
+        rowY++;
+
+        AddSeg($"Face value: £{tile.Price}", normalAttr.Foreground);
+        rowY++;
+
+        if (bid.HighBid > 0)
+        {
+            var bidderSuffix = highBidder is not null ? $" ({highBidder})" : "";
+            AddSeg($"Current bid: £{bid.HighBid}{bidderSuffix}", Terminal.Gui.Drawing.Color.BrightYellow);
+        }
+        else
+        {
+            AddSeg("Current bid: (no bids yet)", Terminal.Gui.Drawing.Color.Gray);
+        }
+        rowY++;
+
+        if (me is not null)
+        {
+            AddSeg($"Your cash: £{me.Cash} (after bid: £{me.Cash - bid.Amount})", Terminal.Gui.Drawing.Color.Gray);
+            rowY++;
+        }
+
+        rowY++;
+        var diff = bid.Amount - tile.Price;
+        var pct = tile.Price > 0 ? (int)Math.Round(diff * 100.0 / tile.Price) : 0;
+        var bidPrefix = $"Suggested bid: £{bid.Amount} ";
+        var deltaText = diff <= 0
+            ? $"(-£{Math.Abs(diff)} / {pct}% vs face)"
+            : $"(+£{diff} / +{pct}% vs face)";
+        AddSeg(bidPrefix, normalAttr.Foreground, bg, 1);
+        AddSeg(deltaText, diff <= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, 1 + bidPrefix.Length);
+        rowY++;
+
+        var passAction = actions.FirstOrDefault(a => a is GameAction.PassAuction) ?? actions[^1];
+        var passBtn = new Button { Text = "Pass" };
+        passBtn.Accepting += (_, e) =>
+        {
+            onSelected(passAction);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        var bidBtn = new Button { Text = $"Bid £{bid.Amount}", IsDefault = true };
+        bidBtn.Accepting += (_, e) =>
+        {
+            onSelected(bid);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        // Add Pass first, Bid last so Enter triggers Bid by default in Terminal.Gui 2.6
+        dialog.AddButton(passBtn);
+        dialog.AddButton(bidBtn);
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);
