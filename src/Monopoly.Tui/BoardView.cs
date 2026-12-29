@@ -222,16 +222,24 @@ public sealed class BoardView : View
                 leftDivColor = Merge(GetTileBorderHighlight(leftPos), GetTileBorderHighlight(leftPos - 1));
                 rightDivColor = Merge(GetTileBorderHighlight(rightPos), GetTileBorderHighlight(rightPos + 1));
 
-                var leftHeavy = !_isDimmed && (leftPos == _currentPlayerPos || leftPos - 1 == _currentPlayerPos);
-                var rightHeavy = !_isDimmed && (rightPos == _currentPlayerPos || rightPos + 1 == _currentPlayerPos);
+                var leftUpHeavy = leftPos == _currentPlayerPos;
+                var leftDownHeavy = leftPos - 1 == _currentPlayerPos;
+                var leftHorizHeavy = leftUpHeavy || leftDownHeavy;
+                var rightUpHeavy = rightPos == _currentPlayerPos;
+                var rightDownHeavy = rightPos + 1 == _currentPlayerPos;
+                var rightHorizHeavy = rightUpHeavy || rightDownHeavy;
 
                 SetAttribute(leftDivColor is { } lc ? new Attribute(lc, _baseBackground) : borderAttr);
                 Move(0, y);
-                AddStr(leftHeavy ? "┣" + new string('━', CellWidth) + "┫" : "├" + new string('─', CellWidth) + "┤");
+                AddStr(MixedJunction('├', leftUpHeavy, leftDownHeavy, false, leftHorizHeavy)
+                    + new string(leftHorizHeavy ? '━' : '─', CellWidth)
+                    + MixedJunction('┤', right: false, left: leftHorizHeavy, up: leftUpHeavy, down: leftDownHeavy));
 
                 SetAttribute(rightDivColor is { } rc ? new Attribute(rc, _baseBackground) : borderAttr);
                 Move((CellWidth + 1) * 10, y);
-                AddStr(rightHeavy ? "┣" + new string('━', CellWidth) + "┫" : "├" + new string('─', CellWidth) + "┤");
+                AddStr(MixedJunction('├', rightUpHeavy, rightDownHeavy, false, rightHorizHeavy)
+                    + new string(rightHorizHeavy ? '━' : '─', CellWidth)
+                    + MixedJunction('┤', right: false, left: rightHorizHeavy, up: rightUpHeavy, down: rightDownHeavy));
                 y++;
             }
         }
@@ -274,9 +282,18 @@ public sealed class BoardView : View
         Color? LeftEdgeColor() => TileHighlight(positions[0]) ?? (belowLeftPos is { } p ? TileHighlight(p) : null);
         Color? RightEdgeColor() => TileHighlight(positions[^1]) ?? (belowRightPos is { } p ? TileHighlight(p) : null);
 
+        bool IsTileHeavy(int i) => positions[i] == _currentPlayerPos;
+        bool IsSegHeavy(int i) => IsTileHeavy(i)
+            || (i == 0 && belowLeftPos == _currentPlayerPos)
+            || (i == positions.Length - 1 && belowRightPos == _currentPlayerPos);
+
+        var isTopInner = mid == '┴' && belowLeftPos.HasValue;
+        var leftEdgeUp = left == '└' ? IsTileHeavy(0) : left == '├' && (isTopInner ? IsTileHeavy(0) : belowLeftPos == _currentPlayerPos);
+        var leftEdgeDown = left == '┌' ? IsTileHeavy(0) : left == '├' && (isTopInner ? belowLeftPos == _currentPlayerPos : IsTileHeavy(0));
+
         Move(0, y);
         SetAttribute(AttrFor(LeftEdgeColor()));
-        AddStr(left.ToString());
+        AddStr(MixedJunction(left, leftEdgeUp, leftEdgeDown, false, IsSegHeavy(0)).ToString());
 
         static Color? MergeBorderColor(Color? a, Color? b) =>
             a is not null && b is not null && a != b ? Color.BrightYellow : a ?? b;
@@ -284,26 +301,75 @@ public sealed class BoardView : View
         for (var i = 0; i < positions.Length; i++)
         {
             var cur = i == 0 ? LeftEdgeColor() : i == positions.Length - 1 ? RightEdgeColor() : TileHighlight(positions[i]);
-            var curHeavy = !_isDimmed && (positions[i] == _currentPlayerPos
-                || (i == 0 && belowLeftPos == _currentPlayerPos)
-                || (i == positions.Length - 1 && belowRightPos == _currentPlayerPos));
+            var curHeavy = IsSegHeavy(i);
             SetAttribute(AttrFor(cur));
             AddStr(new string(curHeavy ? '━' : '─', CellWidth));
 
             if (i < positions.Length - 1)
             {
                 var next = i + 1 == positions.Length - 1 ? RightEdgeColor() : TileHighlight(positions[i + 1]);
+                var nextHeavy = IsSegHeavy(i + 1);
                 var sep = i == 0 && outerLeftMid.HasValue ? outerLeftMid.Value
                     : i == positions.Length - 2 && outerRightMid.HasValue ? outerRightMid.Value
                     : mid;
+                var sepUp = sep switch
+                {
+                    '┴' => IsTileHeavy(i) || IsTileHeavy(i + 1),
+                    '┼' when i == 0 => isTopInner ? IsTileHeavy(0) : belowLeftPos == _currentPlayerPos,
+                    '┼' => isTopInner ? IsTileHeavy(positions.Length - 1) : belowRightPos == _currentPlayerPos,
+                    _ => false,
+                };
+                var sepDown = sep switch
+                {
+                    '┬' => IsTileHeavy(i) || IsTileHeavy(i + 1),
+                    '┼' when i == 0 => isTopInner ? belowLeftPos == _currentPlayerPos : IsTileHeavy(0),
+                    '┼' => isTopInner ? belowRightPos == _currentPlayerPos : IsTileHeavy(positions.Length - 1),
+                    _ => false,
+                };
                 SetAttribute(AttrFor(MergeBorderColor(cur, next)));
-                AddStr(sep.ToString());
+                AddStr(MixedJunction(sep, sepUp, sepDown, curHeavy, nextHeavy).ToString());
             }
         }
 
+        var last = positions.Length - 1;
+        var rightEdgeUp = right == '┘' ? IsTileHeavy(last) : right == '┤' && (isTopInner ? IsTileHeavy(last) : belowRightPos == _currentPlayerPos);
+        var rightEdgeDown = right == '┐' ? IsTileHeavy(last) : right == '┤' && (isTopInner ? belowRightPos == _currentPlayerPos : IsTileHeavy(last));
         SetAttribute(AttrFor(RightEdgeColor()));
-        AddStr(right.ToString());
+        AddStr(MixedJunction(right, rightEdgeUp, rightEdgeDown, IsSegHeavy(last), false).ToString());
     }
+
+    private static char MixedJunction(char baseChar, bool up, bool down, bool left, bool right) =>
+        (baseChar, up, down, left, right) switch
+        {
+            ('┌', _, true, _, true) => '┏',
+            ('┐', _, true, true, _) => '┓',
+            ('└', true, _, _, true) => '┗',
+            ('┘', true, _, true, _) => '┛',
+            ('┬', _, true, true, true) => '┳',
+            ('┬', _, true, true, false) => '┱',
+            ('┬', _, true, false, true) => '┲',
+            ('┴', true, _, true, true) => '┻',
+            ('┴', true, _, true, false) => '┹',
+            ('┴', true, _, false, true) => '┺',
+            ('├', true, true, _, true) => '┣',
+            ('├', true, false, _, true) => '┡',
+            ('├', false, true, _, true) => '┢',
+            ('├', true, true, _, false) => '┠',
+            ('┤', true, true, true, _) => '┫',
+            ('┤', true, false, true, _) => '┩',
+            ('┤', false, true, true, _) => '┪',
+            ('┤', true, true, false, _) => '┨',
+            ('┼', true, true, true, true) => '╋',
+            ('┼', true, false, true, false) => '╃',
+            ('┼', true, false, false, true) => '╄',
+            ('┼', false, true, true, false) => '╅',
+            ('┼', false, true, false, true) => '╆',
+            ('┼', true, false, true, true) => '╇',
+            ('┼', false, true, true, true) => '╈',
+            ('┼', true, true, true, false) => '╉',
+            ('┼', true, true, false, true) => '╊',
+            _ => baseChar,
+        };
 
     private void DrawTileRow(
         int[] positions,
@@ -352,8 +418,8 @@ public sealed class BoardView : View
         var tileBorderAttr = isHighlighted ? new Attribute(highlightColor!.Value, _baseBackground) : borderAttr;
         var tileTextAttr = isHighlighted ? new Attribute(Color.White, _baseBackground) : defaultAttr;
 
-        var leftBar = !_isDimmed && (pos == _currentPlayerPos || leftNeighborPos == _currentPlayerPos) ? "┃" : "│";
-        var rightBar = !_isDimmed && pos == _currentPlayerPos ? "┃" : "│";
+        var leftBar = pos == _currentPlayerPos || leftNeighborPos == _currentPlayerPos ? "┃" : "│";
+        var rightBar = pos == _currentPlayerPos ? "┃" : "│";
 
         // Line 0: Header / color band
         SetAttribute(topLeftBorderAttr);
