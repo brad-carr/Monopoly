@@ -120,21 +120,25 @@ public static class TuiScenarios
         new("raise-funds",
             new GameView(27, brad, tiles,
                 BasePlayers(brad, alice, charlie, diana, bradCash: 120, bradPos: 39,
-                    bradOwned: [1, 3, 5, 11, 13, 14]),
+                    bradOwned: [1, 3, 5, 11, 13, 14, 31, 32, 34]),
                 Props(tiles,
                     (1, brad, 2, false), (3, brad, 2, false), (5, brad, 0, false),
                     (11, brad, 0, false), (13, brad, 0, false), (14, brad, 0, false),
+                    (31, brad, 5, false), (32, brad, 5, false), (34, brad, 5, false),
                     (39, alice, 5, false)),
-                28, 11),
+                28, 8),
             [
                 new GameAction.SellHouse(1),
                 new GameAction.SellHouse(3),
+                new GameAction.SellHouse(31),
+                new GameAction.SellHouse(32),
+                new GameAction.SellHouse(34),
                 new GameAction.MortgageProperty(5),
                 new GameAction.MortgageProperty(11),
-                new GameAction.DeclareBankruptcy(Shortfall: 250),
+                new GameAction.DeclareBankruptcy(Shortfall: 1880),
             ],
             (6, 2, false, "Brad"),
-            "Brad owes £370 rent to Alice (shortfall: £250)");
+            "Brad owes £2000 rent to Alice on Mayfair (shortfall: £1880)");
 
     private static TuiScenario CreateIncomingTrade(
         IReadOnlyList<Tile> tiles, AccountId brad, AccountId alice, AccountId charlie, AccountId diana) =>
