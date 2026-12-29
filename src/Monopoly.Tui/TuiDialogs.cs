@@ -512,6 +512,8 @@ public static class TuiDialogs
                     field.TextChanged += (_, _) =>
                     {
                         var digits = new string(field.Text.Where(char.IsAsciiDigit).ToArray());
+                        if (digits.Length > 5)
+                            digits = digits[..5];
                         if (digits != field.Text)
                         {
                             field.Text = digits;
