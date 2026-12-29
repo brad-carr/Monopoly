@@ -1030,7 +1030,10 @@ public static class TuiDialogs
         var maxNameW = raiseActions.Count > 0 ? raiseActions.Max(a => ActionName(a).Length) : 0;
         var maxAmtW = raiseActions.Count > 0 ? raiseActions.Max(a => ActionProceeds(a).ToString().Length) : 0;
 
-        var selectedIndices = new HashSet<int>();
+        var selectedCounts = new int[raiseActions.Count];
+        var maxCounts = raiseActions.Select(a => a is GameAction.SellHouse s
+            ? Math.Max(1, view.Properties.FirstOrDefault(p => p.Position == s.Position)?.Houses ?? 1)
+            : 1).ToArray();
 
         var dialog = new Dialog
         {
@@ -1066,7 +1069,10 @@ public static class TuiDialogs
 
         void RefreshFooterAndHighlights()
         {
-            var proceeds = selectedIndices.Sum(i => ActionProceeds(raiseActions[i]));
+            var proceeds = 0;
+            for (var i = 0; i < raiseActions.Count; i++)
+                proceeds += selectedCounts[i] * ActionProceeds(raiseActions[i]);
+
             var newBalance = currentCash + proceeds;
             var remaining = Math.Max(0, shortfall - proceeds);
 
@@ -1086,39 +1092,53 @@ public static class TuiDialogs
             }
 
             var map = new Dictionary<int, Terminal.Gui.Drawing.Color>();
-            foreach (var idx in selectedIndices)
+            for (var i = 0; i < raiseActions.Count; i++)
             {
-                var pos = ActionPos(raiseActions[idx]);
-                if (pos >= 0)
-                    map[pos] = Terminal.Gui.Drawing.Color.BrightYellow;
+                if (selectedCounts[i] > 0)
+                {
+                    var pos = ActionPos(raiseActions[i]);
+                    if (pos >= 0)
+                        map[pos] = Terminal.Gui.Drawing.Color.BrightYellow;
+                }
             }
             onHighlightChanged?.Invoke(map);
+        }
+
+        string FormatRowText(int idx)
+        {
+            var a = raiseActions[idx];
+            var count = selectedCounts[idx];
+            var max = maxCounts[idx];
+            var mark = count > 0 ? "[x]" : "[ ]";
+            var unitProceeds = ActionProceeds(a);
+            if (max > 1)
+            {
+                var shownAmt = count > 0 ? count * unitProceeds : unitProceeds;
+                var ea = count > 0 ? "" : " ea";
+                return $"{mark} {ActionName(a).PadRight(maxNameW)} [{count}/{max}] (+£{shownAmt.ToString().PadLeft(maxAmtW)}{ea})";
+            }
+            return $"{mark} {ActionName(a).PadRight(maxNameW)}       (+£{unitProceeds.ToString().PadLeft(maxAmtW)})";
         }
 
         for (var i = 0; i < raiseActions.Count; i++)
         {
             var idx = i;
-            var a = raiseActions[i];
-            var suffix = $" {ActionName(a).PadRight(maxNameW)} (+£{ActionProceeds(a).ToString().PadLeft(maxAmtW)})";
+            var max = maxCounts[idx];
+            var initialText = FormatRowText(idx);
             var lbl = new Label
             {
                 X = 2,
                 Y = rowY++,
-                Width = 3 + suffix.Length,
+                Width = initialText.Length + 4,
                 Height = 1,
                 CanFocus = true,
-                Text = $"[ ]{suffix}",
+                Text = initialText,
             };
 
-            void Toggle()
+            void SetCount(int next)
             {
-                if (selectedIndices.Add(idx))
-                    lbl.Text = $"[x]{suffix}";
-                else
-                {
-                    selectedIndices.Remove(idx);
-                    lbl.Text = $"[ ]{suffix}";
-                }
+                selectedCounts[idx] = Math.Clamp(next, 0, max);
+                lbl.Text = FormatRowText(idx);
                 RefreshFooterAndHighlights();
             }
 
@@ -1126,15 +1146,25 @@ public static class TuiDialogs
             {
                 if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
                 {
-                    Toggle();
+                    SetCount(selectedCounts[idx] < max ? selectedCounts[idx] + 1 : 0);
                     e.Handled = true;
                 }
             };
             lbl.KeyDown += (_, e) =>
             {
-                if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Space)
+                if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
                 {
-                    Toggle();
+                    SetCount(selectedCounts[idx] + 1);
+                    e.Handled = true;
+                }
+                else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft)
+                {
+                    SetCount(selectedCounts[idx] - 1);
+                    e.Handled = true;
+                }
+                else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Space)
+                {
+                    SetCount(selectedCounts[idx] == 0 ? 1 : 0);
                     e.Handled = true;
                 }
             };
@@ -1158,8 +1188,9 @@ public static class TuiDialogs
         var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
         confirmBtn.Accepting += (_, e) =>
         {
-            var chosen = selectedIndices.Count > 0
-                ? raiseActions[selectedIndices.Min()]
+            var firstSelected = Array.FindIndex(selectedCounts, c => c > 0);
+            var chosen = firstSelected >= 0
+                ? raiseActions[firstSelected]
                 : bankruptAction;
             onSelected(chosen);
             dialog.RequestStop();
