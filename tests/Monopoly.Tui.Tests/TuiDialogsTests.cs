@@ -144,4 +144,24 @@ public sealed class TuiDialogsTests
         Assert.Contains("Accept trade", screen);
         Assert.Contains("Reject trade", screen);
     }
+
+    [Theory]
+    [InlineData("buy")]
+    [InlineData("jail")]
+    [InlineData("tax")]
+    [InlineData("auction")]
+    [InlineData("raise-funds")]
+    [InlineData("incoming-trade")]
+    [InlineData("propose-trade")]
+    public void Scenario_CreatesValidViewAndRendersDialog(string name)
+    {
+        var scenario = TuiScenarios.TryCreate(name);
+        Assert.NotNull(scenario);
+
+        var (title, prompt) = TuiDialogs.GetPromptForActions(scenario.View, scenario.Actions);
+        var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, scenario.View, scenario.Actions, _ => { });
+        var screen = RenderDialogHeadless(dialog);
+
+        Assert.Contains(title, screen);
+    }
 }

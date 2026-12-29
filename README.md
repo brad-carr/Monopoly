@@ -60,6 +60,13 @@ dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --train-dea
 
 # Run a 100-game 4-player table benchmark
 dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --bench
+
+# Run the Terminal.Gui TUI
+dotnet run --project src/Monopoly.Tui
+
+# Jump straight to a specific TUI modal dialog for fast UI testing
+dotnet run --project src/Monopoly.Tui -- --scenario <name>
+# Available scenarios: buy, jail, tax, auction, raise-funds, incoming-trade, propose-trade
 ```
 
 ## Project Layout
@@ -73,14 +80,16 @@ Monopoly/
 │   │   ├── Engine/             # GameEngine (mediator), Custodian (state guardian), GameLedger (pure rulebook)
 │   │   ├── Model/              # Board, Card, PlayerState, GameView, GameRules
 │   │   └── Players/            # AlwaysBuyBot, CautiousBot, SmartBot (progressive negotiation & LTV)
-│   └── Monopoly.Console/
-│       ├── Ansi.cs
-│       ├── BoardConsoleRenderer.cs
-│       ├── ConsoleWorkflow.cs
-│       ├── GameConfig.cs
-│       ├── HumanConsolePersona.cs
-│       ├── Trainer.cs
-│       └── Program.cs
+│   ├── Monopoly.Console/
+│   │   ├── Ansi.cs
+│   │   ├── BoardConsoleRenderer.cs
+│   │   ├── ConsoleWorkflow.cs
+│   │   ├── GameConfig.cs
+│   │   ├── HumanConsolePersona.cs
+│   │   ├── Trainer.cs
+│   │   └── Program.cs
+│   └── Monopoly.Tui/           # Terminal.Gui frontend (borderless BoardView, modal dialogs, --scenario runner)
 └── tests/
-    └── Monopoly.Core.Tests/    # Engine, ledger, SmartBot, event-log replay, and golden render tests
+    ├── Monopoly.Core.Tests/    # Engine, ledger, SmartBot, event-log replay, and golden render tests
+    └── Monopoly.Tui.Tests/     # Headless Terminal.Gui tests for BoardView, dialogs, and scenarios
 ```
