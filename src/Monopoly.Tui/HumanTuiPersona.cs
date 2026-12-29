@@ -107,7 +107,41 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
 
             if (isNormalTurn)
             {
-                hostApp!.ShowTurnBar(validActions, action => tcs.TrySetResult(action));
+                hostApp!.ShowTurnBar(view, validActions, action =>
+                {
+                    if (action is GameAction.ProposeTrade seed &&
+                        !validActions.Any(a => a is GameAction.ProposeTrade))
+                    {
+                        var tradeActions = new List<GameAction> { seed };
+                        tradeActions.AddRange(validActions);
+                        var (dlg, _) = TuiDialogs.CreateActionDialog(
+                            "Propose Trade",
+                            "",
+                            view,
+                            tradeActions,
+                            chosen => tcs.TrySetResult(chosen),
+                            hostApp.GetScheme(),
+                            hostApp.StatsTableBottomY,
+                            onHighlightChanged: map => hostApp.SetDimmed(true, map));
+
+                        hostApp.SetDimmed(true);
+                        try
+                        {
+                            uiApp.Run(dlg);
+                        }
+                        finally
+                        {
+                            dlg.Dispose();
+                            hostApp.SetDimmed(false, null);
+                        }
+
+                        if (!tcs.Task.IsCompleted)
+                            tcs.TrySetResult(validActions.FirstOrDefault(a => a is GameAction.EndTurnManagement) ?? validActions[^1]);
+                        return;
+                    }
+
+                    tcs.TrySetResult(action);
+                });
                 return;
             }
 

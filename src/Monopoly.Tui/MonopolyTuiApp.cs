@@ -152,6 +152,7 @@ public sealed class MonopolyTuiApp : Window
     }
 
     public void ShowTurnBar(
+        GameView view,
         IReadOnlyList<Monopoly.Core.Abstractions.GameAction> actions,
         Action<Monopoly.Core.Abstractions.GameAction> onSelected)
     {
@@ -185,7 +186,10 @@ public sealed class MonopolyTuiApp : Window
         var hasSell = actions.Any(a => a is Monopoly.Core.Abstractions.GameAction.SellHouse);
         var hasMortgage = actions.Any(a => a is Monopoly.Core.Abstractions.GameAction.MortgageProperty);
         var hasUnmortgage = actions.Any(a => a is Monopoly.Core.Abstractions.GameAction.UnmortgageProperty);
-        var hasTrade = actions.Any(a => a is Monopoly.Core.Abstractions.GameAction.ProposeTrade);
+        var opponents = view.Players
+            .Where(p => p.Type == AccountType.Player && !p.IsBankrupt && p.Id != view.CurrentPlayerId)
+            .ToList();
+        var hasTrade = actions.Any(a => a is Monopoly.Core.Abstractions.GameAction.ProposeTrade) || opponents.Count > 0;
         var endAction = actions.OfType<Monopoly.Core.Abstractions.GameAction.EndTurnManagement>().FirstOrDefault();
 
         void AddKey(string key, string label)
@@ -232,7 +236,9 @@ public sealed class MonopolyTuiApp : Window
             else if (k == Terminal.Gui.Drivers.KeyCode.T && hasTrade)
             {
                 ClearTurnBar();
-                onSelected(actions.First(a => a is Monopoly.Core.Abstractions.GameAction.ProposeTrade));
+                var tradeSeed = actions.OfType<Monopoly.Core.Abstractions.GameAction.ProposeTrade>().FirstOrDefault()
+                    ?? new Monopoly.Core.Abstractions.GameAction.ProposeTrade(opponents[0].Id, 0, 0, [], []);
+                onSelected(tradeSeed);
             }
         };
 
