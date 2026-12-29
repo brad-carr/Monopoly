@@ -1031,9 +1031,27 @@ public static class TuiDialogs
         var maxAmtW = raiseActions.Count > 0 ? raiseActions.Max(a => ActionProceeds(a).ToString().Length) : 0;
 
         var selectedCounts = new int[raiseActions.Count];
-        var maxCounts = raiseActions.Select(a => a is GameAction.SellHouse s
+        var houseCounts = raiseActions.Select(a => a is GameAction.SellHouse s
             ? Math.Max(1, view.Properties.FirstOrDefault(p => p.Position == s.Position)?.Houses ?? 1)
+            : 0).ToArray();
+        // For SellHouse rows, allow stepping 0..houses AND one extra step (houses + 1) to sell all + mortgage
+        var maxCounts = raiseActions.Select((a, idx) => a is GameAction.SellHouse
+            ? houseCounts[idx] + 1
             : 1).ToArray();
+
+        int StepProceeds(int idx, int step)
+        {
+            var a = raiseActions[idx];
+            if (a is GameAction.SellHouse s)
+            {
+                var h = houseCounts[idx];
+                var unit = view.GetHouseSellProceeds(s.Position);
+                return step <= h
+                    ? step * unit
+                    : (h * unit) + view.Tiles[s.Position].MortgageValue;
+            }
+            return step > 0 ? ActionProceeds(a) : 0;
+        }
 
         var dialog = new Dialog
         {
@@ -1071,7 +1089,7 @@ public static class TuiDialogs
         {
             var proceeds = 0;
             for (var i = 0; i < raiseActions.Count; i++)
-                proceeds += selectedCounts[i] * ActionProceeds(raiseActions[i]);
+                proceeds += StepProceeds(i, selectedCounts[i]);
 
             var newBalance = currentCash + proceeds;
             var remaining = Math.Max(0, shortfall - proceeds);
@@ -1108,14 +1126,19 @@ public static class TuiDialogs
         {
             var a = raiseActions[idx];
             var count = selectedCounts[idx];
-            var max = maxCounts[idx];
+            var houses = houseCounts[idx];
             var mark = count > 0 ? "[x]" : "[ ]";
             var unitProceeds = ActionProceeds(a);
-            if (max > 1)
+            if (a is GameAction.SellHouse)
             {
+                if (count > houses)
+                {
+                    var total = StepProceeds(idx, count);
+                    return $"{mark} {ActionName(a).PadRight(maxNameW)} [M]   (+£{total.ToString().PadLeft(maxAmtW)})";
+                }
                 var shownAmt = count > 0 ? count * unitProceeds : unitProceeds;
                 var ea = count > 0 ? "" : " ea";
-                return $"{mark} {ActionName(a).PadRight(maxNameW)} [{count}/{max}] (+£{shownAmt.ToString().PadLeft(maxAmtW)}{ea})";
+                return $"{mark} {ActionName(a).PadRight(maxNameW)} [{count}/{houses}] (+£{shownAmt.ToString().PadLeft(maxAmtW)}{ea})";
             }
             return $"{mark} {ActionName(a).PadRight(maxNameW)}       (+£{unitProceeds.ToString().PadLeft(maxAmtW)})";
         }
