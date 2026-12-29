@@ -551,7 +551,9 @@ public static class TuiDialogs
             else
             {
                 var allConfirmProps = selectedOffer.Concat(selectedRequest).ToList();
-                var confirmNameW = allConfirmProps.Count > 0 ? allConfirmProps.Max(p => view.Tiles[p].Name.Length) : 0;
+                var confirmNameW = allConfirmProps.Count > 0
+                    ? Math.Max(4, allConfirmProps.Max(p => view.Tiles[p].Name.Length))
+                    : 4;
                 var allAmounts = new List<int>();
                 if (offeredCash > 0) allAmounts.Add(offeredCash);
                 if (requestedCash > 0) allAmounts.Add(requestedCash);
@@ -559,9 +561,7 @@ public static class TuiDialogs
                 var confirmPriceW = allAmounts.Count > 0 ? allAmounts.Max(a => a.ToString().Length) : 0;
 
                 string FormatCashFlow(int amount) =>
-                    confirmNameW > 0
-                        ? $"{"".PadRight(confirmNameW)}  £{amount.ToString().PadLeft(confirmPriceW)} "
-                        : $"£{amount.ToString().PadLeft(confirmPriceW)}";
+                    $"{"Cash".PadRight(confirmNameW)} (£{amount.ToString().PadLeft(confirmPriceW)})";
 
                 string FormatPropFlow(int pos)
                 {
