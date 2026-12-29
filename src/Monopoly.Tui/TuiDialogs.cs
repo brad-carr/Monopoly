@@ -345,6 +345,7 @@ public static class TuiDialogs
         var offeredCash = 0;
         var requestedCash = 0;
         var cashError = "";
+        var focusRequestField = false;
         var step = 0; // 0 = Offer, 1 = Request, 2 = Cash, 3 = Confirm
 
         var dialog = new Dialog
@@ -621,8 +622,14 @@ public static class TuiDialogs
             contentContainer.SetNeedsDraw();
             dialog.SetNeedsLayout();
             dialog.SetNeedsDraw();
-            if (step is 0 or 1 or 2 && contentContainer.SubViews.FirstOrDefault(v => v.CanFocus) is { } firstFocusable)
+            if (step is 0 or 1 && contentContainer.SubViews.FirstOrDefault(v => v.CanFocus) is { } firstFocusable)
                 firstFocusable.SetFocus();
+            else if (step == 2)
+            {
+                var fields = contentContainer.SubViews.OfType<TextField>().ToList();
+                var targetField = focusRequestField && fields.Count > 1 ? fields[1] : fields.FirstOrDefault();
+                targetField?.SetFocus();
+            }
         }
 
         backBtn.Accepting += (_, e) =>
@@ -644,16 +651,19 @@ public static class TuiDialogs
                 if (offeredCash > maxOffer)
                 {
                     cashError = $"⚠ You only have £{maxOffer} cash to offer.";
+                    focusRequestField = false;
                     RenderStep();
                     return;
                 }
                 if (requestedCash > maxRequest)
                 {
                     cashError = $"⚠ {targetName} only has £{maxRequest} cash available.";
+                    focusRequestField = true;
                     RenderStep();
                     return;
                 }
                 cashError = "";
+                focusRequestField = false;
             }
 
             if (step < 3)
