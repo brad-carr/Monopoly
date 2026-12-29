@@ -11,6 +11,16 @@ public sealed class MonopolyTuiApp : Window
     private readonly View _statusBar;
     private readonly Label _statusLabel;
     private Action<Terminal.Gui.Input.Key>? _turnKeyHandler;
+    private object? _walkerTimeout;
+
+    private void StopWalker()
+    {
+        if (_walkerTimeout is not null)
+        {
+            App?.RemoveTimeout(_walkerTimeout);
+            _walkerTimeout = null;
+        }
+    }
 
     public int StatsTableBottomY => _boardView.StatsTableBottomY;
 
@@ -258,10 +268,42 @@ public sealed class MonopolyTuiApp : Window
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
         AddQuitHint(barBg);
+
+        StopWalker();
+        var walkerStart = x + 1;
+        var walkerEnd = 111; // 1 cell clearance before [Q] Quit at column 114
+        if (walkerStart < walkerEnd)
+        {
+            var walkerX = walkerEnd;
+            var frame = 0;
+            var walkerLbl = new Label
+            {
+                X = walkerX,
+                Y = 0,
+                Width = 2,
+                Height = 1,
+                Text = "🚶",
+            };
+            walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
+            _statusBar.Add(walkerLbl);
+
+            _walkerTimeout = App?.AddTimeout(TimeSpan.FromMilliseconds(160), () =>
+            {
+                walkerX--;
+                if (walkerX < walkerStart)
+                    walkerX = walkerEnd;
+                frame = 1 - frame;
+                walkerLbl.Text = frame == 0 ? "🚶" : "🏃";
+                walkerLbl.X = walkerX;
+                _statusBar.SetNeedsDraw();
+                return true;
+            });
+        }
     }
 
     public void ClearTurnBar()
     {
+        StopWalker();
         _turnKeyHandler = null;
         _statusBar.RemoveAll();
         _statusBar.Add(_statusLabel);
