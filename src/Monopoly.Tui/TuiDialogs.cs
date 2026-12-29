@@ -1185,6 +1185,8 @@ public static class TuiDialogs
             return $"{mark} {ActionName(a).PadRight(maxNameW)}       (+£{unitProceeds.ToString().PadLeft(maxAmtW)})";
         }
 
+        var rowLabels = new Label[raiseActions.Count];
+
         for (var i = 0; i < raiseActions.Count; i++)
         {
             var idx = i;
@@ -1199,10 +1201,36 @@ public static class TuiDialogs
                 CanFocus = true,
                 Text = initialText,
             };
+            rowLabels[idx] = lbl;
 
             void SetCount(int next)
             {
-                selectedCounts[idx] = Math.Clamp(next, 0, max);
+                var clamped = Math.Clamp(next, 0, max);
+                selectedCounts[idx] = clamped;
+
+                // Enforce Monopoly's even-selling rule across same ColorGroup siblings
+                if (raiseActions[idx] is GameAction.SellHouse sh)
+                {
+                    var group = view.Tiles[sh.Position].ColorGroup;
+                    if (group != ColorGroup.None)
+                    {
+                        var myRem = Math.Max(0, houseCounts[idx] - selectedCounts[idx]);
+                        for (var j = 0; j < raiseActions.Count; j++)
+                        {
+                            if (j == idx || raiseActions[j] is not GameAction.SellHouse sibling) continue;
+                            if (view.Tiles[sibling.Position].ColorGroup != group) continue;
+
+                            var sibRem = Math.Max(0, houseCounts[j] - selectedCounts[j]);
+                            if (sibRem > myRem + 1)
+                                selectedCounts[j] = Math.Clamp(houseCounts[j] - (myRem + 1), 0, maxCounts[j]);
+                            else if (sibRem < myRem - 1)
+                                selectedCounts[j] = Math.Clamp(houseCounts[j] - (myRem - 1), 0, maxCounts[j]);
+
+                            rowLabels[j].Text = FormatRowText(j);
+                        }
+                    }
+                }
+
                 lbl.Text = FormatRowText(idx);
                 RefreshFooterAndHighlights();
             }
