@@ -82,6 +82,9 @@ public static class TuiDialogs
         if (actions.Any(a => a is GameAction.RollForJailDouble or GameAction.PayJailFine or GameAction.UseGetOutOfJailFreeCard))
             return CreateInJailDialog(view, actions, onSelected, scheme, minTop);
 
+        if (actions.Any(a => a is GameAction.PayIncomeTaxFlat or GameAction.PayIncomeTaxPercent))
+            return CreateIncomeTaxDialog(view, actions, onSelected, scheme, minTop);
+
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
         var dialog = new Dialog
@@ -1548,6 +1551,87 @@ public static class TuiDialogs
             };
             dialog.AddButton(rollBtn);
         }
+
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
+    }
+
+    private static (Dialog Dialog, ListView List) CreateIncomeTaxDialog(
+        GameView view,
+        IReadOnlyList<GameAction> actions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
+    {
+        var chosen = actions
+            .Where(a => a is GameAction.PayIncomeTaxFlat or GameAction.PayIncomeTaxPercent)
+            .OrderByDescending(a => a switch
+            {
+                GameAction.PayIncomeTaxFlat f => f.Amount,
+                GameAction.PayIncomeTaxPercent p => p.Amount,
+                _ => 0,
+            })
+            .First();
+
+        var amount = chosen switch
+        {
+            GameAction.PayIncomeTaxFlat f => f.Amount,
+            GameAction.PayIncomeTaxPercent p => p.Amount,
+            _ => 200,
+        };
+        var reason = chosen is GameAction.PayIncomeTaxPercent ? "10% of cash" : "flat £200";
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+
+        var dialog = new Dialog
+        {
+            Title = " Income Tax ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 68,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 9),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+
+        var lbl1 = new Label
+        {
+            X = 1,
+            Y = 1,
+            Width = Dim.Fill(1),
+            Height = 1,
+            Text = $"Income Tax due: £{amount} ({reason} — greater of £200 or 10%)",
+        };
+        lbl1.SetScheme(new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightRed, bg)));
+        dialog.Add(lbl1);
+
+        if (me is not null)
+        {
+            var lbl2 = new Label
+            {
+                X = 1,
+                Y = 2,
+                Width = Dim.Fill(1),
+                Height = 1,
+                Text = $"Your cash: £{me.Cash} (after tax: £{me.Cash - amount})",
+            };
+            lbl2.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
+            dialog.Add(lbl2);
+        }
+
+        var payBtn = new Button { Text = $"Pay £{amount}", IsDefault = true };
+        payBtn.Accepting += (_, e) =>
+        {
+            onSelected(chosen);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+        dialog.AddButton(payBtn);
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);

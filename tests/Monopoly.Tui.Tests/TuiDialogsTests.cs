@@ -86,14 +86,17 @@ public sealed class TuiDialogsTests
         Assert.Contains("Use Card", screen);
     }
 
-    [Fact]
-    public void IncomeTaxDialog_ShowsFlatAndPercentOptions()
+    [Theory]
+    [InlineData(200, 150, 200, "flat £200")]
+    [InlineData(200, 350, 350, "10% of cash")]
+    public void IncomeTaxDialog_EnforcesGreaterOfFlatOrPercentWithNoChoice(
+        int flatAmount, int percentAmount, int expectedDue, string expectedReason)
     {
         var view = CreateView();
         IReadOnlyList<GameAction> actions =
         [
-            new GameAction.PayIncomeTaxFlat(200),
-            new GameAction.PayIncomeTaxPercent(150),
+            new GameAction.PayIncomeTaxFlat(flatAmount),
+            new GameAction.PayIncomeTaxPercent(percentAmount),
         ];
 
         var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
@@ -101,8 +104,9 @@ public sealed class TuiDialogsTests
         var screen = RenderDialogHeadless(dialog);
 
         Assert.Contains("Income Tax", screen);
-        Assert.Contains("flat £200", screen);
-        Assert.Contains("10% (£150)", screen);
+        Assert.Contains($"Pay £{expectedDue}", screen);
+        Assert.Contains(expectedReason, screen);
+        Assert.Contains("greater of £200 or 10%", screen);
     }
 
     [Fact]
