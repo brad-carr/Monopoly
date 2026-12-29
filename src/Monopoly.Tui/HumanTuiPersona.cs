@@ -4,7 +4,7 @@ using Terminal.Gui.App;
 
 namespace Monopoly.Tui;
 
-public sealed class HumanTuiPersona(IApplication uiApp, string name, string token = "🎩") : IPlayerPersona
+public sealed class HumanTuiPersona(IApplication uiApp, string name, string token = "🎩", MonopolyTuiApp? hostApp = null) : IPlayerPersona
 {
     public string Name { get; } = name;
     public string Token { get; } = token;
@@ -26,13 +26,35 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
         uiApp.Invoke(() =>
         {
             var (title, prompt) = TuiDialogs.GetPromptForActions(view, validActions);
-            var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, view, validActions, action =>
-            {
-                tcs.TrySetResult(action);
-            });
+            var (dialog, _) = TuiDialogs.CreateActionDialog(
+                title,
+                prompt,
+                view,
+                validActions,
+                action => tcs.TrySetResult(action),
+                hostApp?.GetScheme(),
+                hostApp?.StatsTableBottomY ?? 0);
 
-            uiApp.Run(dialog);
-            dialog.Dispose();
+            HashSet<int>? highlighted = null;
+            if (validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault() is { } trade)
+            {
+                highlighted = [];
+                if (trade.OfferedPositions is not null)
+                    highlighted.UnionWith(trade.OfferedPositions);
+                if (trade.RequestedPositions is not null)
+                    highlighted.UnionWith(trade.RequestedPositions);
+            }
+
+            hostApp?.SetDimmed(true, highlighted);
+            try
+            {
+                uiApp.Run(dialog);
+            }
+            finally
+            {
+                hostApp?.SetDimmed(false, null);
+                dialog.Dispose();
+            }
 
             if (!tcs.Task.IsCompleted)
             {

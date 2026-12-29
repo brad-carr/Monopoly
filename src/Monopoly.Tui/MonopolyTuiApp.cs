@@ -10,6 +10,14 @@ public sealed class MonopolyTuiApp : Window
     private readonly BoardView _boardView;
     private readonly Label _statusLabel;
 
+    public int StatsTableBottomY => _boardView.StatsTableBottomY;
+
+    public void SetDimmed(bool dimmed, IReadOnlySet<int>? highlightedPositions = null)
+    {
+        _boardView.HighlightedPositions = highlightedPositions;
+        _boardView.IsDimmed = dimmed;
+    }
+
     public MonopolyTuiApp()
     {
         Title = string.Empty;

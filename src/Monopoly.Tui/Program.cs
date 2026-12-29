@@ -25,7 +25,7 @@ if (scenarioIdx >= 0)
 
     using var scenarioUiApp = Application.Create().Init();
     var scenarioApp = new MonopolyTuiApp();
-    var persona = new HumanTuiPersona(scenarioUiApp, "Brad", "🎩");
+    var persona = new HumanTuiPersona(scenarioUiApp, "Brad", "🎩", scenarioApp);
     scenarioApp.UpdateState(scenario.View, scenario.EventLine, scenario.Dice);
 
     _ = Task.Run(async () =>
@@ -46,7 +46,7 @@ var renderer = new TuiGameRenderer(uiApp, app, TimeSpan.FromMilliseconds(150));
 
 IPlayerPersona[] personas =
 [
-    new HumanTuiPersona(uiApp, "Brad", "🎩"),
+    new HumanTuiPersona(uiApp, "Brad", "🎩", app),
     new AlwaysBuyBot("Alice", "🚗"),
     new CautiousBot("Charlie", "🐕"),
     new AlwaysBuyBot("Diana", "🚢"),

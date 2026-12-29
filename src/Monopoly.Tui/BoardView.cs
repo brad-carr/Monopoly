@@ -77,6 +77,36 @@ public sealed class BoardView : View
         [39] = "Mayfair",
     };
 
+    internal static (Color Bg, Color Fg) GetGroupColors(ColorGroup group) =>
+        GroupColors.TryGetValue(group, out var c) ? c : (Color.Gray, Color.White);
+
+    private bool _isDimmed;
+    public bool IsDimmed
+    {
+        get => _isDimmed;
+        set
+        {
+            if (_isDimmed == value) return;
+            _isDimmed = value;
+            SetScheme(value ? new Scheme(new Attribute(Color.DarkGray, new Color(18, 18, 28))) : null);
+            SetNeedsDraw();
+        }
+    }
+
+    private IReadOnlySet<int>? _highlightedPositions;
+    public IReadOnlySet<int>? HighlightedPositions
+    {
+        get => _highlightedPositions;
+        set
+        {
+            _highlightedPositions = value;
+            SetNeedsDraw();
+        }
+    }
+
+    public int StatsTableBottomY { get; private set; }
+
+    private Color _baseBackground = Color.Black;
     private GameView? _view;
     private readonly List<string> _events = [];
     private (int D1, int D2, bool IsDouble, string Roller)? _lastDice;
@@ -100,7 +130,17 @@ public sealed class BoardView : View
     {
         var defaultAttr = GetAttributeForRole(VisualRole.Normal);
         var borderAttr = new Attribute(Color.Gray, defaultAttr.Background);
+        if (_isDimmed)
+        {
+            defaultAttr = new Attribute(Color.DarkGray, new Color(18, 18, 28));
+            borderAttr = new Attribute(Color.DarkGray, new Color(18, 18, 28));
+        }
+        else
+        {
+            _baseBackground = defaultAttr.Background;
+        }
 
+        SetAttribute(defaultAttr);
         ClearViewport();
 
         if (_view is null)
@@ -159,9 +199,15 @@ public sealed class BoardView : View
 
             if (rowIdx < 8)
             {
-                SetAttribute(borderAttr);
+                var highlightBorderAttr = new Attribute(Color.White, _baseBackground);
+                var leftDivLit = _isDimmed && (_highlightedPositions?.Contains(leftPos) == true || _highlightedPositions?.Contains(leftPos - 1) == true);
+                var rightDivLit = _isDimmed && (_highlightedPositions?.Contains(rightPos) == true || _highlightedPositions?.Contains(rightPos + 1) == true);
+
+                SetAttribute(leftDivLit ? highlightBorderAttr : borderAttr);
                 Move(0, y);
                 AddStr("├" + new string('─', CellWidth) + "┤");
+
+                SetAttribute(rightDivLit ? highlightBorderAttr : borderAttr);
                 Move((CellWidth + 1) * 10, y);
                 AddStr("├" + new string('─', CellWidth) + "┤");
                 y++;
@@ -227,33 +273,37 @@ public sealed class BoardView : View
         var visitors = playersByPos.GetValueOrDefault(pos) ?? [];
         var name = CenterText(ShortNames.GetValueOrDefault(pos, tile.Name), CellWidth);
 
+        var isHighlighted = _isDimmed && _highlightedPositions?.Contains(pos) == true;
+        var tileBorderAttr = isHighlighted ? new Attribute(Color.White, _baseBackground) : borderAttr;
+        var tileTextAttr = isHighlighted ? new Attribute(Color.White, _baseBackground) : defaultAttr;
+
         // Line 0: Header / color band
-        SetAttribute(borderAttr);
+        SetAttribute(tileBorderAttr);
         Move(x, y);
         AddStr("│");
-        if (GroupColors.TryGetValue(tile.ColorGroup, out var gc))
+        if ((!_isDimmed || isHighlighted) && GroupColors.TryGetValue(tile.ColorGroup, out var gc))
             SetAttribute(new Attribute(gc.Fg, gc.Bg));
         else
-            SetAttribute(defaultAttr);
+            SetAttribute(tileTextAttr);
         AddStr(name);
         if (drawRightBorder)
         {
-            SetAttribute(borderAttr);
+            SetAttribute(tileBorderAttr);
             AddStr("│");
         }
 
         // Line 1: Icon + owner/house summary (or visitor pills in compact mode)
-        SetAttribute(borderAttr);
+        SetAttribute(tileBorderAttr);
         Move(x, y + 1);
         AddStr("│");
-        SetAttribute(defaultAttr);
+        SetAttribute(tileTextAttr);
 
         var icon = GetTileIcon(tile, pos);
-        DrawCellContent(x + 1, y + 1, icon, visitors, prop, playerIndex, defaultAttr, showVisitors: cardHeight == 2, showOwner: cardHeight == 2);
+        DrawCellContent(x + 1, y + 1, icon, visitors, prop, playerIndex, tileTextAttr, showVisitors: cardHeight == 2, showOwner: cardHeight == 2);
 
         if (drawRightBorder)
         {
-            SetAttribute(borderAttr);
+            SetAttribute(tileBorderAttr);
             Move(x + 1 + CellWidth, y + 1);
             AddStr("│");
         }
@@ -261,14 +311,14 @@ public sealed class BoardView : View
         // Optional Line 2: Visitors + Owner/Houses
         if (cardHeight > 2)
         {
-            SetAttribute(borderAttr);
+            SetAttribute(tileBorderAttr);
             Move(x, y + 2);
             AddStr("│");
-            SetAttribute(defaultAttr);
-            DrawCellContent(x + 1, y + 2, "", visitors, prop, playerIndex, defaultAttr, showVisitors: true, showOwner: true);
+            SetAttribute(tileTextAttr);
+            DrawCellContent(x + 1, y + 2, "", visitors, prop, playerIndex, tileTextAttr, showVisitors: true, showOwner: true);
             if (drawRightBorder)
             {
-                SetAttribute(borderAttr);
+                SetAttribute(tileBorderAttr);
                 Move(x + 1 + CellWidth, y + 2);
                 AddStr("│");
             }
@@ -457,6 +507,7 @@ public sealed class BoardView : View
         }
         AddStr($"{view.AvailableHouses,2} {view.AvailableHotels,2}");
         y++;
+        StatsTableBottomY = y;
 
         y++;
 

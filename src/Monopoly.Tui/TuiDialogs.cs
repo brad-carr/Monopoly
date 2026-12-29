@@ -58,10 +58,12 @@ public static class TuiDialogs
         string prompt,
         GameView view,
         IReadOnlyList<GameAction> actions,
-        Action<GameAction> onSelected)
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
     {
         if (actions.OfType<GameAction.AcceptTrade>().FirstOrDefault() is { } accept)
-            return CreateIncomingTradeDialog(view, accept, actions, onSelected);
+            return CreateIncomingTradeDialog(view, accept, actions, onSelected, scheme, minTop);
 
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
@@ -137,7 +139,7 @@ public static class TuiDialogs
         }
 
         if (actions.Any(a => a is GameAction.AcceptTrade or GameAction.RejectTrade))
-            return ("Incoming Trade", "Review the trade offer:");
+            return ("Trade Proposal from", "Review the trade offer:");
 
         return ("Your Turn", "Choose an action:");
     }
@@ -146,7 +148,9 @@ public static class TuiDialogs
         GameView view,
         GameAction.AcceptTrade trade,
         IReadOnlyList<GameAction> actions,
-        Action<GameAction> onSelected)
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
     {
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var from = view.Players.FirstOrDefault(p => p.Id == trade.FromPlayerId);
@@ -185,57 +189,120 @@ public static class TuiDialogs
                 warningLines.Add($"⚠ Gives {fromName} the {group} monopoly!");
         }
 
-        var bodyLines = new List<string>(flowLines);
-        bodyLines.Add("");
-        bodyLines.Add(totalLine);
-        bodyLines.AddRange(warningLines);
-
-        var labels = actions.Select(a => DescribeAction(a, view)).ToList();
-        var contentHeight = bodyLines.Count + 1 + labels.Count;
-
+        var rowY = 1;
         var dialog = new Dialog
         {
-            Title = $"Incoming Trade — {fromName}",
+            Title = $" Trade Proposal from {fromName} ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
-            Height = Math.Min(24, Math.Max(13, contentHeight + 7)),
         };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
 
-        var summaryLabel = new Label
-        {
-            X = 1,
-            Y = 0,
-            Width = Dim.Fill(1),
-            Height = bodyLines.Count,
-            Text = string.Join('\n', bodyLines),
-        };
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
 
-        var list = new ListView
+        void AddRow(string text, Terminal.Gui.Drawing.Color fg, Terminal.Gui.Drawing.Color? rowBg = null, int x = 1)
         {
-            X = 1,
-            Y = bodyLines.Count + 1,
-            Width = Dim.Fill(1),
-            Height = labels.Count,
-            Source = new ListWrapper<string>(new System.Collections.ObjectModel.ObservableCollection<string>(labels)),
-        };
+            var lbl = new Label
+            {
+                X = x,
+                Y = rowY,
+                Width = text.Length,
+                Height = 1,
+                Text = text,
+            };
+            lbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(fg, rowBg ?? bg)));
+            dialog.Add(lbl);
+        }
 
-        var okBtn = new Button
+        var structuredFlows = new List<(string Arrow, string Item, Terminal.Gui.Drawing.Color Color)>();
+        if (trade.OfferedCash > 0)
+            structuredFlows.Add(("◄──", $"£{trade.OfferedCash}", Terminal.Gui.Drawing.Color.BrightGreen));
+        foreach (var pos in receivedProps)
+            structuredFlows.Add(("◄──", $"{view.Tiles[pos].Name} (£{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightGreen));
+        if (trade.RequestedCash > 0)
+            structuredFlows.Add(("──►", $"£{trade.RequestedCash}", Terminal.Gui.Drawing.Color.BrightRed));
+        foreach (var pos in givenProps)
+            structuredFlows.Add(("──►", $"{view.Tiles[pos].Name} (£{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightRed));
+
+        var maxItemWidth = structuredFlows.Count > 0 ? structuredFlows.Max(f => f.Item.Length) : 0;
+        foreach (var (arrow, item, color) in structuredFlows)
         {
-            Text = "Confirm",
+            var leftPad = (maxItemWidth - item.Length) / 2;
+            var centered = new string(' ', leftPad) + item + new string(' ', maxItemWidth - item.Length - leftPad);
+            AddRow($"{myName}  {arrow}  {centered}  {arrow}  {fromName}", color);
+            rowY++;
+        }
+
+        rowY++;
+        var totalPrefix = $"Total: £{totalPaid} paid vs £{totalReceived} received ";
+        var deltaText = $"({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pctText} to you)";
+        AddRow(totalPrefix, normalAttr.Foreground, bg, x: 1);
+        AddRow(deltaText, net >= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, x: 1 + totalPrefix.Length);
+        rowY++;
+
+        if (me is not null && receivedProps.Count > 0)
+        {
+            foreach (var group in view.GetNewlyCompletedMonopolies(me, receivedProps))
+            {
+                var (gBg, gFg) = BoardView.GetGroupColors(group);
+                var prefix = "★ Completes your ";
+                var pill = $" {group} ";
+                AddRow(prefix, Terminal.Gui.Drawing.Color.BrightGreen, bg, x: 1);
+                AddRow(pill, gFg, gBg, x: 1 + prefix.Length);
+                AddRow(" monopoly!", Terminal.Gui.Drawing.Color.BrightGreen, bg, x: 1 + prefix.Length + pill.Length);
+                rowY++;
+            }
+        }
+        if (from is not null && givenProps.Count > 0)
+        {
+            foreach (var group in view.GetNewlyCompletedMonopolies(from, givenProps))
+            {
+                var (gBg, gFg) = BoardView.GetGroupColors(group);
+                var prefix = $"⚠ Gives {fromName} the ";
+                var pill = $" {group} ";
+                AddRow(prefix, Terminal.Gui.Drawing.Color.BrightYellow, bg, x: 1);
+                AddRow(pill, gFg, gBg, x: 1 + prefix.Length);
+                AddRow(" monopoly!", Terminal.Gui.Drawing.Color.BrightYellow, bg, x: 1 + prefix.Length + pill.Length);
+                rowY++;
+            }
+        }
+
+        var labels = actions.Select(a => DescribeAction(a, view)).ToList();
+        dialog.Height = Math.Min(24, Math.Max(11, rowY + 6));
+
+        var acceptBtn = new Button
+        {
+            Text = "Accept",
             IsDefault = true,
         };
-        okBtn.Accepting += (_, e) =>
+        acceptBtn.Accepting += (_, e) =>
         {
-            var idx = list.SelectedItem ?? 0;
-            if (idx >= 0 && idx < actions.Count)
-            {
-                onSelected(actions[idx]);
-                dialog.RequestStop();
-            }
+            onSelected(trade);
+            dialog.RequestStop();
             e.Handled = true;
         };
 
-        dialog.Add(summaryLabel, list);
-        dialog.AddButton(okBtn);
-        return (dialog, list);
+        var rejectAction = actions.FirstOrDefault(a => a is GameAction.RejectTrade) ?? actions[^1];
+        var rejectBtn = new Button
+        {
+            Text = "Reject",
+        };
+        rejectBtn.Accepting += (_, e) =>
+        {
+            onSelected(rejectAction);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        dialog.AddButton(acceptBtn);
+        dialog.AddButton(rejectBtn);
+
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
     }
 }

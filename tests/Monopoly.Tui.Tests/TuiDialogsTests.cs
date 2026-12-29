@@ -140,9 +140,9 @@ public sealed class TuiDialogsTests
         var (dialog, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, _ => { });
         var screen = RenderDialogHeadless(dialog);
 
-        Assert.Contains("Incoming Trade", screen);
-        Assert.Contains("Accept trade", screen);
-        Assert.Contains("Reject trade", screen);
+        Assert.Contains(" Trade Proposal from ", screen);
+        Assert.Contains("Accept", screen);
+        Assert.Contains("Reject", screen);
     }
 
     [Theory]
