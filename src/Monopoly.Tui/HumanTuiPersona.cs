@@ -11,6 +11,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
 
     private Terminal.Gui.Views.Dialog? _activeAuctionDialog;
     private int _activeAuctionPos = -1;
+    private int _lastDeclinedPos = -1;
     private Action<GameView, GameAction.PlaceBid, IReadOnlyList<GameAction>, Action<GameAction>>? _activeAuctionUpdate;
 
     public void CloseActiveAuction()
@@ -50,13 +51,17 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
 
                 CloseActiveAuction();
 
+                var defaultToWithdraw = _lastDeclinedPos == incomingBid.Position;
+                _lastDeclinedPos = -1;
+
                 var (auctionDialog, update) = TuiDialogs.CreatePersistentAuctionDialog(
                     view,
                     incomingBid,
                     validActions,
                     action => tcs.TrySetResult(action),
                     hostApp?.GetScheme(),
-                    hostApp?.StatsTableBottomY ?? 0);
+                    hostApp?.StatsTableBottomY ?? 0,
+                    defaultToWithdraw: defaultToWithdraw);
 
                 _activeAuctionDialog = auctionDialog;
                 _activeAuctionPos = incomingBid.Position;
@@ -112,7 +117,12 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                 prompt,
                 view,
                 validActions,
-                action => tcs.TrySetResult(action),
+                action =>
+                {
+                    if (action is GameAction.DeclineProperty dp)
+                        _lastDeclinedPos = dp.Position;
+                    tcs.TrySetResult(action);
+                },
                 hostApp?.GetScheme(),
                 hostApp?.StatsTableBottomY ?? 0,
                 onHighlightChanged: map => hostApp?.SetDimmed(true, map));

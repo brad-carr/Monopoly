@@ -828,7 +828,8 @@ public static class TuiDialogs
         Action<GameAction> initialOnSelected,
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
-        bool closeOnBid = false)
+        bool closeOnBid = false,
+        bool defaultToWithdraw = false)
     {
         var initialTile = view.Tiles[initialBid.Position];
         var dialog = new Dialog
@@ -997,8 +998,18 @@ public static class TuiDialogs
             dialog.SetNeedsDraw();
         }
 
+        var hasPlacedBid = false;
+
         Render(view, initialBid, initialActions, initialOnSelected);
-        return (dialog, Render);
+        if (defaultToWithdraw)
+            passBtn.SetFocus();
+        return (dialog, (v, bid, actions, onSelected) =>
+        {
+            hasPlacedBid = true;
+            Render(v, bid, actions, onSelected);
+            if (hasPlacedBid)
+                bidBtn.SetFocus();
+        });
     }
 
     private static (Dialog Dialog, ListView List) CreateRaiseFundsDialog(
