@@ -500,6 +500,11 @@ public static class TuiDialogs
                     CanFocus = true,
                     SelectedItem = initialIdx,
                 };
+                partnerList.Accepting += (_, e) =>
+                {
+                    Advance();
+                    e.Handled = true;
+                };
                 contentContainer.Add(partnerList);
                 rowY += Math.Max(1, opponents.Count) + 1;
                 partnerList.SetFocus();

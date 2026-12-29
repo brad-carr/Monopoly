@@ -80,14 +80,14 @@ public sealed class MonopolyTuiApp : Window
         AddQuitHint();
     }
 
-    private void AddQuitHint(Color? bgOverride = null)
+    private void AddQuitHint(Color? bgOverride = null, int y = 0)
     {
         var baseAttr = GetAttributeForRole(VisualRole.Normal);
         var bg = bgOverride ?? baseAttr.Background;
         var qLbl = new Label
         {
             X = 114,
-            Y = 0,
+            Y = y,
             Width = 3,
             Height = 1,
             Text = "[Q]",
@@ -96,7 +96,7 @@ public sealed class MonopolyTuiApp : Window
         var quitLbl = new Label
         {
             X = 117,
-            Y = 0,
+            Y = y,
             Width = 5,
             Height = 1,
             Text = " Quit",
@@ -176,7 +176,7 @@ public sealed class MonopolyTuiApp : Window
             var lbl = new Label
             {
                 X = x,
-                Y = 0,
+                Y = 1,
                 Width = text.Length,
                 Height = 1,
                 Text = text,
@@ -191,7 +191,7 @@ public sealed class MonopolyTuiApp : Window
         var barFill = new Label
         {
             X = 0,
-            Y = 0,
+            Y = 1,
             Width = 122,
             Height = 1,
             Text = new string(' ', 122),
@@ -264,22 +264,42 @@ public sealed class MonopolyTuiApp : Window
             }
         };
 
-        _statusBar.Y = _boardView.BoardBottomY > 0 ? _boardView.BoardBottomY + 2 : Pos.AnchorEnd(1);
+        _statusBar.Height = 2;
+        _statusBar.Y = _boardView.BoardBottomY > 0 ? _boardView.BoardBottomY + 1 : Pos.AnchorEnd(2);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
-        AddQuitHint(barBg);
+        AddQuitHint(barBg, y: 1);
 
         StopWalker();
-        var walkerStart = x + 1;
+        var walkerStart = x - 2; // flush against the 'n' in "End Turn" (skipping the 2 trailing spaces)
         var walkerEnd = 111; // 1 cell clearance before [Q] Quit at column 114
-        if (walkerStart < walkerEnd)
+        if (walkerStart + 4 < walkerEnd)
         {
+            string[] ballFrames = ["◴", "◵", "◶", "◷"]; // quarter-circle roll counter-clockwise to the left
             var walkerX = walkerEnd;
-            var frame = 0;
+            var walkerY = 1;
+            var ballPos = (double)(walkerEnd - 2);
+            var ballY = 1;
+            var ballVel = 0.0;
+            var ballFrame = 0;
+            var runFrame = 0;
+            var phase = 0; // 0 = main line (y=1), 1 = jumped onto top of bar (y=0), 2 = rolling over [Q] Quit (y=0, x=121..111)
+
+            var ballLbl = new Label
+            {
+                X = (int)Math.Round(ballPos),
+                Y = 1,
+                Width = 1,
+                Height = 1,
+                Text = ballFrames[0],
+            };
+            ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, barBg)));
+            _statusBar.Add(ballLbl);
+
             var walkerLbl = new Label
             {
                 X = walkerX,
-                Y = 0,
+                Y = 1,
                 Width = 2,
                 Height = 1,
                 Text = "🚶",
@@ -287,14 +307,104 @@ public sealed class MonopolyTuiApp : Window
             walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
             _statusBar.Add(walkerLbl);
 
-            _walkerTimeout = App?.AddTimeout(TimeSpan.FromMilliseconds(160), () =>
+            void UpdateSchemes(Color ballBg, Color runnerBg)
+            {
+                ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, ballBg)));
+                walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, runnerBg)));
+            }
+
+            _walkerTimeout = App?.AddTimeout(TimeSpan.FromMilliseconds(150), () =>
             {
                 walkerX--;
-                if (walkerX < walkerStart)
-                    walkerX = walkerEnd;
-                frame = 1 - frame;
-                walkerLbl.Text = frame == 0 ? "🚶" : "🏃";
-                walkerLbl.X = walkerX;
+                runFrame = 1 - runFrame;
+
+                if (ballVel > 0)
+                {
+                    ballPos -= ballVel;
+                    ballVel *= 0.76;
+                    if (ballVel < 0.22)
+                        ballVel = 0;
+                    ballFrame = (ballFrame + 1) % ballFrames.Length;
+                }
+
+                var ballX = (int)Math.Round(ballPos);
+
+                if (phase == 0)
+                {
+                    if (walkerX - ballX <= 1 && ballY == 1)
+                    {
+                        runFrame = 1;
+                        if (ballX - 3 < walkerStart)
+                        {
+                            // Chip the ball immediately onto the top of the action bar
+                            ballY = 0;
+                            ballPos = walkerX - 1;
+                            ballVel = 2.6;
+                            ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
+                        }
+                        else
+                        {
+                            ballVel = 3.2;
+                        }
+                    }
+                    if (ballY == 1 && ballX < walkerStart)
+                    {
+                        // Guard: ball can never roll through "End Turn" text
+                        ballY = 0;
+                        ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
+                    }
+                    if (walkerX <= walkerStart)
+                    {
+                        // Runner jumps independently once reaching "n" of End Turn
+                        phase = 1;
+                        walkerY = 0;
+                        walkerX = walkerStart - 1;
+                        walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
+                    }
+                }
+                else if (phase == 1)
+                {
+                    if (walkerX - ballX <= 1 && ballX >= 0)
+                    {
+                        ballVel = 3.2;
+                        runFrame = 1;
+                    }
+                    if (ballX < 0)
+                    {
+                        // Wrap ball around to roll over [Q] Quit on row 0
+                        phase = 2;
+                        ballPos = 121;
+                        ballVel = 1.8;
+                        walkerX = 120;
+                    }
+                }
+                else
+                {
+                    // Constant roll over [Q] Quit so the ball never stalls
+                    ballPos -= 1.0;
+                    ballX = (int)Math.Round(ballPos);
+                    ballFrame = (ballFrame + 1) % ballFrames.Length;
+                    walkerX = Math.Clamp(ballX + 2, walkerEnd, 120);
+                    if (ballX <= walkerEnd)
+                    {
+                        // Drop back onto the main line
+                        phase = 0;
+                        ballY = 1;
+                        walkerY = 1;
+                        ballPos = walkerEnd - 2;
+                        walkerX = walkerEnd;
+                        ballVel = 0;
+                        UpdateSchemes(barBg, barBg);
+                    }
+                }
+
+                ballX = Math.Clamp((int)Math.Round(ballPos), 0, 121);
+                walkerLbl.Text = runFrame == 0 ? "🚶" : "🏃";
+                walkerLbl.X = Math.Clamp(walkerX, 0, 120);
+                walkerLbl.Y = walkerY;
+                ballLbl.Text = ballFrames[ballFrame];
+                ballLbl.X = ballX;
+                ballLbl.Y = ballY;
                 _statusBar.SetNeedsDraw();
                 return true;
             });
@@ -305,6 +415,8 @@ public sealed class MonopolyTuiApp : Window
     {
         StopWalker();
         _turnKeyHandler = null;
+        _statusBar.Height = 1;
+        _statusBar.Y = Pos.AnchorEnd(1);
         _statusBar.RemoveAll();
         _statusBar.Add(_statusLabel);
         AddQuitHint();

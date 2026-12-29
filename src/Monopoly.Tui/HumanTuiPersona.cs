@@ -103,14 +103,14 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     or GameAction.PayIncomeTaxFlat
                     or GameAction.PayIncomeTaxPercent
                     or GameAction.AcceptTrade
+                    or GameAction.ProposeTrade
                     or GameAction.DeclareBankruptcy { Shortfall: > 0 });
 
             if (isNormalTurn)
             {
                 hostApp!.ShowTurnBar(view, validActions, action =>
                 {
-                    if (action is GameAction.ProposeTrade seed &&
-                        !validActions.Any(a => a is GameAction.ProposeTrade))
+                    if (action is GameAction.ProposeTrade seed)
                     {
                         var tradeActions = new List<GameAction> { seed };
                         tradeActions.AddRange(validActions);
