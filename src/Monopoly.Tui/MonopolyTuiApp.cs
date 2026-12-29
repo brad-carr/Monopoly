@@ -117,6 +117,7 @@ public sealed class MonopolyTuiApp : Window
         };
         dialog.Add(lbl);
 
+        var shouldQuit = false;
         var cancelBtn = new Button { Text = "Cancel" };
         cancelBtn.Accepting += (_, e) =>
         {
@@ -127,8 +128,8 @@ public sealed class MonopolyTuiApp : Window
         var quitBtn = new Button { Text = "Quit", IsDefault = true };
         quitBtn.Accepting += (_, e) =>
         {
+            shouldQuit = true;
             dialog.RequestStop();
-            App?.RequestStop();
             e.Handled = true;
         };
 
@@ -145,6 +146,9 @@ public sealed class MonopolyTuiApp : Window
             dialog.Dispose();
             SetDimmed(false);
         }
+
+        if (shouldQuit)
+            App?.RequestStop(this);
     }
 
     public void ShowTurnBar(
