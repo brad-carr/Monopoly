@@ -53,6 +53,11 @@ public sealed class MonopolyTuiApp : Window
 
         KeyDown += (_, e) =>
         {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
+            {
+                e.Handled = true;
+                return;
+            }
             if (_turnKeyHandler is { } handler)
             {
                 handler(e);
