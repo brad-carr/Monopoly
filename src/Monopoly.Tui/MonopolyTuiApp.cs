@@ -53,8 +53,9 @@ public sealed class MonopolyTuiApp : Window
 
         KeyDown += (_, e) =>
         {
-            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
+            if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Esc or Terminal.Gui.Drivers.KeyCode.Q)
             {
+                ConfirmQuit();
                 e.Handled = true;
                 return;
             }
@@ -66,6 +67,84 @@ public sealed class MonopolyTuiApp : Window
         };
 
         Add(_boardView, _statusBar);
+        AddQuitHint();
+    }
+
+    private void AddQuitHint()
+    {
+        var baseAttr = GetAttributeForRole(VisualRole.Normal);
+        var bg = baseAttr.Background;
+        var qLbl = new Label
+        {
+            X = 114,
+            Y = 0,
+            Width = 3,
+            Height = 1,
+            Text = "[Q]",
+        };
+        qLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.BrightCyan, bg)));
+        var quitLbl = new Label
+        {
+            X = 117,
+            Y = 0,
+            Width = 5,
+            Height = 1,
+            Text = " Quit",
+        };
+        quitLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
+        _statusBar.Add(qLbl, quitLbl);
+    }
+
+    private void ConfirmQuit()
+    {
+        var dialog = new Dialog
+        {
+            Title = " Quit Game? ",
+            X = 27,
+            Y = StatsTableBottomY > 0 ? StatsTableBottomY + 1 : Pos.Center(),
+            Width = 44,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
+        };
+        dialog.SetScheme(GetScheme());
+
+        var lbl = new Label
+        {
+            X = 1,
+            Y = 1,
+            Width = Dim.Fill(1),
+            Height = 1,
+            Text = "Are you sure you want to quit?",
+        };
+        dialog.Add(lbl);
+
+        var cancelBtn = new Button { Text = "Cancel" };
+        cancelBtn.Accepting += (_, e) =>
+        {
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        var quitBtn = new Button { Text = "Quit", IsDefault = true };
+        quitBtn.Accepting += (_, e) =>
+        {
+            dialog.RequestStop();
+            App?.RequestStop();
+            e.Handled = true;
+        };
+
+        dialog.AddButton(cancelBtn);
+        dialog.AddButton(quitBtn);
+
+        SetDimmed(true);
+        try
+        {
+            App?.Run(dialog);
+        }
+        finally
+        {
+            dialog.Dispose();
+            SetDimmed(false);
+        }
     }
 
     public void ShowTurnBar(
@@ -155,6 +234,7 @@ public sealed class MonopolyTuiApp : Window
 
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
+        AddQuitHint();
     }
 
     public void ClearTurnBar()
@@ -162,6 +242,7 @@ public sealed class MonopolyTuiApp : Window
         _turnKeyHandler = null;
         _statusBar.RemoveAll();
         _statusBar.Add(_statusLabel);
+        AddQuitHint();
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
     }
