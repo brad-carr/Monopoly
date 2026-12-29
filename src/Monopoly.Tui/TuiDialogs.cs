@@ -79,6 +79,9 @@ public static class TuiDialogs
         if (actions.OfType<GameAction.BuyProperty>().FirstOrDefault() is { } buy)
             return CreateBuyPropertyDialog(view, buy, actions, onSelected, scheme, minTop);
 
+        if (actions.Any(a => a is GameAction.RollForJailDouble or GameAction.PayJailFine or GameAction.UseGetOutOfJailFreeCard))
+            return CreateInJailDialog(view, actions, onSelected, scheme, minTop);
+
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
         var dialog = new Dialog
@@ -1455,6 +1458,96 @@ public static class TuiDialogs
         // Decline first, Buy last so Enter buys by default in Terminal.Gui 2.6
         dialog.AddButton(declineBtn);
         dialog.AddButton(buyBtn);
+
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
+    }
+
+    private static (Dialog Dialog, ListView List) CreateInJailDialog(
+        GameView view,
+        IReadOnlyList<GameAction> actions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
+    {
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var attempt = (me?.JailTurns ?? 0) + 1;
+
+        var dialog = new Dialog
+        {
+            Title = $" In Jail — Attempt {attempt} of 3 ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 68,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+        var rowY = 1;
+
+        void AddSeg(string text, Terminal.Gui.Drawing.Color fg, int x = 1)
+        {
+            var lbl = new Label
+            {
+                X = x,
+                Y = rowY,
+                Width = text.Length,
+                Height = 1,
+                Text = text,
+            };
+            lbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(fg, bg)));
+            dialog.Add(lbl);
+        }
+
+        AddSeg("Choose how to leave Jail this turn:", normalAttr.Foreground);
+        rowY++;
+
+        if (me is not null)
+        {
+            AddSeg($"Your cash: £{me.Cash} (after £50 fine: £{me.Cash - 50})", Terminal.Gui.Drawing.Color.Gray);
+            rowY++;
+        }
+
+        if (actions.OfType<GameAction.UseGetOutOfJailFreeCard>().FirstOrDefault() is { } cardAction)
+        {
+            var cardBtn = new Button { Text = "Use Card" };
+            cardBtn.Accepting += (_, e) =>
+            {
+                onSelected(cardAction);
+                dialog.RequestStop();
+                e.Handled = true;
+            };
+            dialog.AddButton(cardBtn);
+        }
+
+        if (actions.OfType<GameAction.PayJailFine>().FirstOrDefault() is { } payAction)
+        {
+            var payBtn = new Button { Text = "Pay £50" };
+            payBtn.Accepting += (_, e) =>
+            {
+                onSelected(payAction);
+                dialog.RequestStop();
+                e.Handled = true;
+            };
+            dialog.AddButton(payBtn);
+        }
+
+        if (actions.OfType<GameAction.RollForJailDouble>().FirstOrDefault() is { } rollAction)
+        {
+            var rollBtn = new Button { Text = "Roll Doubles", IsDefault = true };
+            rollBtn.Accepting += (_, e) =>
+            {
+                onSelected(rollAction);
+                dialog.RequestStop();
+                e.Handled = true;
+            };
+            dialog.AddButton(rollBtn);
+        }
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);

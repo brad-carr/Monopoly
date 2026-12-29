@@ -81,9 +81,9 @@ public sealed class TuiDialogsTests
         var screen = RenderDialogHeadless(dialog);
 
         Assert.Contains("In Jail", screen);
-        Assert.Contains("Roll for doubles", screen);
-        Assert.Contains("Pay £50 fine", screen);
-        Assert.Contains("Get Out of Jail Free", screen);
+        Assert.Contains("Roll Doubles", screen);
+        Assert.Contains("Pay £50", screen);
+        Assert.Contains("Use Card", screen);
     }
 
     [Fact]

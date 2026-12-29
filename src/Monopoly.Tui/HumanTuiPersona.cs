@@ -126,6 +126,14 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                 };
             }
 
+            else if (validActions.Any(a => a is GameAction.RollForJailDouble or GameAction.PayJailFine or GameAction.UseGetOutOfJailFreeCard))
+            {
+                highlighted = new Dictionary<int, Terminal.Gui.Drawing.Color>
+                {
+                    [10] = Terminal.Gui.Drawing.Color.BrightYellow,
+                };
+            }
+
             hostApp?.SetDimmed(true, highlighted);
             try
             {
