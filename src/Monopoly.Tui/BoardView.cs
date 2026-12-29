@@ -195,12 +195,22 @@ public sealed class BoardView : View
             {
                 Color? leftDivColor = null;
                 Color? rightDivColor = null;
+                Color? Merge(Color? a, Color? b) =>
+                    a is not null && b is not null && a != b ? Color.BrightYellow : a ?? b;
+
                 if (_isDimmed && _highlightedPositions is not null)
                 {
-                    if (_highlightedPositions.TryGetValue(leftPos, out var lc1)) leftDivColor = lc1;
-                    else if (_highlightedPositions.TryGetValue(leftPos - 1, out var lc2)) leftDivColor = lc2;
-                    if (_highlightedPositions.TryGetValue(rightPos, out var rc1)) rightDivColor = rc1;
-                    else if (_highlightedPositions.TryGetValue(rightPos + 1, out var rc2)) rightDivColor = rc2;
+                    _highlightedPositions.TryGetValue(leftPos, out var lc1);
+                    _highlightedPositions.TryGetValue(leftPos - 1, out var lc2);
+                    leftDivColor = Merge(
+                        _highlightedPositions.ContainsKey(leftPos) ? lc1 : null,
+                        _highlightedPositions.ContainsKey(leftPos - 1) ? lc2 : null);
+
+                    _highlightedPositions.TryGetValue(rightPos, out var rc1);
+                    _highlightedPositions.TryGetValue(rightPos + 1, out var rc2);
+                    rightDivColor = Merge(
+                        _highlightedPositions.ContainsKey(rightPos) ? rc1 : null,
+                        _highlightedPositions.ContainsKey(rightPos + 1) ? rc2 : null);
                 }
 
                 SetAttribute(leftDivColor is { } lc ? new Attribute(lc, _baseBackground) : borderAttr);
