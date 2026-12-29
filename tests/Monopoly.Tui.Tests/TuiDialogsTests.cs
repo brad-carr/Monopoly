@@ -308,6 +308,47 @@ public sealed class TuiDialogsTests
     }
 
     [Fact]
+    public void RaiseFundsDialog_ElasticLeftArrowDecreasesEvenlyAcrossSiblings()
+    {
+        var scenario = TuiScenarios.TryCreate("raise-funds")!;
+        var (dialog, _) = TuiDialogs.CreateActionDialog(
+            "Raise Funds",
+            "Raise funds:",
+            scenario.View,
+            scenario.Actions,
+            _ => { });
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Ramp Old Kent Road + Whitechapel Road up to [2/2] each
+        for (var i = 0; i < 4; i++)
+            app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorRight);
+
+        // Press left arrow 1 time -> Old Kent drops to [1/2], Whitechapel stays [2/2]
+        // Press left arrow 2nd time -> Whitechapel drops to [1/2] too (elastic!)
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorLeft);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorLeft);
+        app.LayoutAndDraw(true);
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        var screen = sb.ToString();
+
+        Assert.Contains("[1/2]", screen);
+        Assert.DoesNotContain("[2/2]", screen);
+        Assert.Contains("Selected: +£50", screen);
+    }
+
+    [Fact]
     public void ProposeTradeWizard_EnterAdvancesToRequestStepInsteadOfClosing()
     {
         var scenario = TuiScenarios.TryCreate("propose-trade")!;
