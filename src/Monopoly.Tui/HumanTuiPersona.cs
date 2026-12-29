@@ -9,6 +9,21 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
     public string Name { get; } = name;
     public string Token { get; } = token;
 
+    private Terminal.Gui.Views.Dialog? _activeAuctionDialog;
+    private int _activeAuctionPos = -1;
+    private Action<GameView, GameAction.PlaceBid, IReadOnlyList<GameAction>, Action<GameAction>>? _activeAuctionUpdate;
+
+    public void CloseActiveAuction()
+    {
+        if (_activeAuctionDialog is { } d)
+        {
+            _activeAuctionDialog = null;
+            _activeAuctionPos = -1;
+            _activeAuctionUpdate = null;
+            d.RequestStop();
+        }
+    }
+
     public Task<GameAction> ChooseActionAsync(
         GameView view,
         IReadOnlyList<GameAction> validActions,
@@ -25,6 +40,54 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
 
         uiApp.Invoke(() =>
         {
+            if (validActions.OfType<GameAction.PlaceBid>().FirstOrDefault() is { } incomingBid)
+            {
+                if (_activeAuctionDialog is not null && _activeAuctionPos == incomingBid.Position && _activeAuctionUpdate is not null)
+                {
+                    _activeAuctionUpdate(view, incomingBid, validActions, action => tcs.TrySetResult(action));
+                    return;
+                }
+
+                CloseActiveAuction();
+
+                var (auctionDialog, update) = TuiDialogs.CreatePersistentAuctionDialog(
+                    view,
+                    incomingBid,
+                    validActions,
+                    action => tcs.TrySetResult(action),
+                    hostApp?.GetScheme(),
+                    hostApp?.StatsTableBottomY ?? 0);
+
+                _activeAuctionDialog = auctionDialog;
+                _activeAuctionPos = incomingBid.Position;
+                _activeAuctionUpdate = update;
+
+                hostApp?.SetDimmed(true, new Dictionary<int, Terminal.Gui.Drawing.Color>
+                {
+                    [incomingBid.Position] = Terminal.Gui.Drawing.Color.BrightCyan,
+                });
+                try
+                {
+                    uiApp.Run(auctionDialog);
+                }
+                finally
+                {
+                    _activeAuctionDialog = null;
+                    _activeAuctionPos = -1;
+                    _activeAuctionUpdate = null;
+                    auctionDialog.Dispose();
+                    hostApp?.SetDimmed(false, null);
+                }
+
+                if (!tcs.Task.IsCompleted)
+                {
+                    tcs.TrySetResult(validActions.FirstOrDefault(a => a is GameAction.PassAuction) ?? validActions[^1]);
+                }
+                return;
+            }
+
+            CloseActiveAuction();
+
             var (title, prompt) = TuiDialogs.GetPromptForActions(view, validActions);
             var (dialog, _) = TuiDialogs.CreateActionDialog(
                 title,

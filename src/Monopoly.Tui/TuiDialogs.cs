@@ -795,15 +795,25 @@ public static class TuiDialogs
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0)
     {
-        var tile = view.Tiles[bid.Position];
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
-        var highBidder = bid.HighBidderId is { } hid
-            ? view.Players.FirstOrDefault(p => p.Id == hid)?.Name ?? "Unknown"
-            : null;
+        var (dialog, _) = CreatePersistentAuctionDialog(view, bid, actions, onSelected, scheme, minTop, closeOnBid: true);
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
+    }
 
+    public static (Dialog Dialog, Action<GameView, GameAction.PlaceBid, IReadOnlyList<GameAction>, Action<GameAction>> Update) CreatePersistentAuctionDialog(
+        GameView view,
+        GameAction.PlaceBid initialBid,
+        IReadOnlyList<GameAction> initialActions,
+        Action<GameAction> initialOnSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0,
+        bool closeOnBid = false)
+    {
+        var initialTile = view.Tiles[initialBid.Position];
         var dialog = new Dialog
         {
-            Title = $" Auction — {tile.Name} ",
+            Title = $" Auction — {initialTile.Name} ",
             X = minTop > 0 ? 27 : Pos.Center(),
             Y = minTop > 0 ? minTop + 1 : Pos.Center(),
             Width = 68,
@@ -814,99 +824,40 @@ public static class TuiDialogs
 
         var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
         var bg = normalAttr.Background;
-        var rowY = 1;
 
-        void AddSeg(string text, Terminal.Gui.Drawing.Color fg, Terminal.Gui.Drawing.Color? rowBg = null, int x = 1)
+        var content = new View
         {
-            var lbl = new Label
-            {
-                X = x,
-                Y = rowY,
-                Width = text.Length,
-                Height = 1,
-                Text = text,
-            };
-            lbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
-                new Terminal.Gui.Drawing.Attribute(fg, rowBg ?? bg)));
-            dialog.Add(lbl);
-        }
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = Dim.Auto(DimAutoStyle.Content),
+        };
+        dialog.Add(content);
 
-        AddSeg($"Face value: £{tile.Price}", normalAttr.Foreground);
-        rowY++;
+        Action<GameAction> currentOnSelected = initialOnSelected;
+        IReadOnlyList<GameAction> currentActions = initialActions;
+        GameAction.PlaceBid currentBid = initialBid;
 
-        if (bid.HighBid > 0)
-        {
-            var bidderSuffix = highBidder is not null ? $" ({highBidder})" : "";
-            AddSeg($"Current bid: £{bid.HighBid}{bidderSuffix}", Terminal.Gui.Drawing.Color.BrightYellow);
-        }
-        else
-        {
-            AddSeg("Current bid: (no bids yet)", Terminal.Gui.Drawing.Color.Gray);
-        }
-        rowY++;
-
-        if (me is not null)
-        {
-            AddSeg($"Your cash: £{me.Cash} (after bid: £{me.Cash - bid.Amount})", Terminal.Gui.Drawing.Color.Gray);
-            rowY++;
-        }
-
-        rowY++;
-        var diff = bid.Amount - tile.Price;
-        var pct = tile.Price > 0 ? (int)Math.Round(diff * 100.0 / tile.Price) : 0;
-        var bidPrefix = $"Suggested bid: £{bid.Amount} ";
-        var deltaText = diff <= 0
-            ? $"(-£{Math.Abs(diff)} / {pct}% vs face)"
-            : $"(+£{diff} / +{pct}% vs face)";
-        AddSeg(bidPrefix, normalAttr.Foreground, bg, 1);
-        AddSeg(deltaText, diff <= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, 1 + bidPrefix.Length);
-        rowY++;
-
-        if (me is not null)
-        {
-            foreach (var group in view.GetNewlyCompletedMonopolies(me, [bid.Position]))
-            {
-                var (gBg, gFg) = BoardView.GetGroupColors(group);
-                var p = "★ Winning completes your ";
-                var pill = $" {group} ";
-                AddSeg(p, Terminal.Gui.Drawing.Color.BrightGreen, bg, 1);
-                AddSeg(pill, gFg, gBg, 1 + p.Length);
-                AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightGreen, bg, 1 + p.Length + pill.Length);
-                rowY++;
-            }
-        }
-        if (bid.HighBidderId is { } hbId && hbId != view.CurrentPlayerId)
-        {
-            var bidderPlayer = view.Players.FirstOrDefault(p => p.Id == hbId);
-            if (bidderPlayer is not null)
-            {
-                foreach (var group in view.GetNewlyCompletedMonopolies(bidderPlayer, [bid.Position]))
-                {
-                    var (gBg, gFg) = BoardView.GetGroupColors(group);
-                    var p = $"⚠ Gives {bidderPlayer.Name} the ";
-                    var pill = $" {group} ";
-                    AddSeg(p, Terminal.Gui.Drawing.Color.BrightYellow, bg, 1);
-                    AddSeg(pill, gFg, gBg, 1 + p.Length);
-                    AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightYellow, bg, 1 + p.Length + pill.Length);
-                    rowY++;
-                }
-            }
-        }
-
-        var passAction = actions.FirstOrDefault(a => a is GameAction.PassAuction) ?? actions[^1];
         var passBtn = new Button { Text = "Pass" };
+        var bidBtn = new Button { Text = $"Bid £{initialBid.Amount}", IsDefault = true };
+
         passBtn.Accepting += (_, e) =>
         {
-            onSelected(passAction);
+            var passAction = currentActions.FirstOrDefault(a => a is GameAction.PassAuction) ?? currentActions[^1];
+            currentOnSelected(passAction);
             dialog.RequestStop();
             e.Handled = true;
         };
 
-        var bidBtn = new Button { Text = $"Bid £{bid.Amount}", IsDefault = true };
         bidBtn.Accepting += (_, e) =>
         {
-            onSelected(bid);
-            dialog.RequestStop();
+            var cb = currentOnSelected;
+            var chosen = currentBid;
+            if (closeOnBid)
+                dialog.RequestStop();
+            else
+                bidBtn.Enabled = false;
+            cb(chosen);
             e.Handled = true;
         };
 
@@ -914,8 +865,108 @@ public static class TuiDialogs
         dialog.AddButton(passBtn);
         dialog.AddButton(bidBtn);
 
-        var dummyList = new ListView { Visible = false };
-        dialog.Add(dummyList);
-        return (dialog, dummyList);
+        void Render(GameView v, GameAction.PlaceBid bid, IReadOnlyList<GameAction> actions, Action<GameAction> onSelected)
+        {
+            currentBid = bid;
+            currentActions = actions;
+            currentOnSelected = onSelected;
+
+            content.RemoveAll();
+            var tile = v.Tiles[bid.Position];
+            var me = v.Players.FirstOrDefault(p => p.Id == v.CurrentPlayerId);
+            var highBidder = bid.HighBidderId is { } hid
+                ? v.Players.FirstOrDefault(p => p.Id == hid)?.Name ?? "Unknown"
+                : null;
+
+            dialog.Title = $" Auction — {tile.Name} ";
+            var rowY = 1;
+
+            void AddSeg(string text, Terminal.Gui.Drawing.Color fg, Terminal.Gui.Drawing.Color? rowBg = null, int x = 1)
+            {
+                var lbl = new Label
+                {
+                    X = x,
+                    Y = rowY,
+                    Width = text.Length,
+                    Height = 1,
+                    Text = text,
+                };
+                lbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(fg, rowBg ?? bg)));
+                content.Add(lbl);
+            }
+
+            AddSeg($"Face value: £{tile.Price}", normalAttr.Foreground);
+            rowY++;
+
+            if (bid.HighBid > 0)
+            {
+                var bidderSuffix = highBidder is not null ? $" ({highBidder})" : "";
+                AddSeg($"Current bid: £{bid.HighBid}{bidderSuffix}", Terminal.Gui.Drawing.Color.BrightYellow);
+            }
+            else
+            {
+                AddSeg("Current bid: (no bids yet)", Terminal.Gui.Drawing.Color.Gray);
+            }
+            rowY++;
+
+            if (me is not null)
+            {
+                AddSeg($"Your cash: £{me.Cash} (after bid: £{me.Cash - bid.Amount})", Terminal.Gui.Drawing.Color.Gray);
+                rowY++;
+            }
+
+            rowY++;
+            var diff = bid.Amount - tile.Price;
+            var pct = tile.Price > 0 ? (int)Math.Round(diff * 100.0 / tile.Price) : 0;
+            var bidPrefix = $"Suggested bid: £{bid.Amount} ";
+            var deltaText = diff <= 0
+                ? $"(-£{Math.Abs(diff)} / {pct}% vs face)"
+                : $"(+£{diff} / +{pct}% vs face)";
+            AddSeg(bidPrefix, normalAttr.Foreground, bg, 1);
+            AddSeg(deltaText, diff <= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, 1 + bidPrefix.Length);
+            rowY++;
+
+            if (me is not null)
+            {
+                foreach (var group in v.GetNewlyCompletedMonopolies(me, [bid.Position]))
+                {
+                    var (gBg, gFg) = BoardView.GetGroupColors(group);
+                    var p = "★ Winning completes your ";
+                    var pill = $" {group} ";
+                    AddSeg(p, Terminal.Gui.Drawing.Color.BrightGreen, bg, 1);
+                    AddSeg(pill, gFg, gBg, 1 + p.Length);
+                    AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightGreen, bg, 1 + p.Length + pill.Length);
+                    rowY++;
+                }
+            }
+            if (bid.HighBidderId is { } hbId && hbId != v.CurrentPlayerId)
+            {
+                var bidderPlayer = v.Players.FirstOrDefault(p => p.Id == hbId);
+                if (bidderPlayer is not null)
+                {
+                    foreach (var group in v.GetNewlyCompletedMonopolies(bidderPlayer, [bid.Position]))
+                    {
+                        var (gBg, gFg) = BoardView.GetGroupColors(group);
+                        var p = $"⚠ Gives {bidderPlayer.Name} the ";
+                        var pill = $" {group} ";
+                        AddSeg(p, Terminal.Gui.Drawing.Color.BrightYellow, bg, 1);
+                        AddSeg(pill, gFg, gBg, 1 + p.Length);
+                        AddSeg(" monopoly!", Terminal.Gui.Drawing.Color.BrightYellow, bg, 1 + p.Length + pill.Length);
+                        rowY++;
+                    }
+                }
+            }
+
+            bidBtn.Text = $"Bid £{bid.Amount}";
+            bidBtn.Enabled = true;
+            content.SetNeedsLayout();
+            content.SetNeedsDraw();
+            dialog.SetNeedsLayout();
+            dialog.SetNeedsDraw();
+        }
+
+        Render(view, initialBid, initialActions, initialOnSelected);
+        return (dialog, Render);
     }
 }
