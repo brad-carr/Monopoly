@@ -1,4 +1,5 @@
 using Monopoly.Core.Model;
+using Terminal.Gui.Drawing;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
@@ -11,7 +12,8 @@ public sealed class MonopolyTuiApp : Window
 
     public MonopolyTuiApp()
     {
-        Title = "MONOPOLY (UK Edition) — TUI (Q to quit)";
+        Title = string.Empty;
+        BorderStyle = LineStyle.None;
 
         _boardView = new BoardView
         {
