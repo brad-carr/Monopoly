@@ -178,7 +178,7 @@ public sealed class BoardView : View
         y += cardHeight;
 
         // Divider below top row
-        DrawHorizontalRowBorder(y++, topRow, '├', '┴', '┤', borderAttr, outerLeftMid: '┼', outerRightMid: '┼');
+        DrawHorizontalRowBorder(y++, topRow, '├', '┴', '┤', borderAttr, outerLeftMid: '┼', outerRightMid: '┼', belowLeftPos: 19, belowRightPos: 31);
 
         // Side rows (left: 19..11, right: 31..39)
         var innerStartY = y;
@@ -218,7 +218,7 @@ public sealed class BoardView : View
 
         // Divider above bottom row
         var bottomRow = Enumerable.Range(0, 11).Reverse().ToArray();
-        DrawHorizontalRowBorder(y++, bottomRow, '├', '┬', '┤', borderAttr, outerLeftMid: '┼', outerRightMid: '┼');
+        DrawHorizontalRowBorder(y++, bottomRow, '├', '┬', '┤', borderAttr, outerLeftMid: '┼', outerRightMid: '┼', belowLeftPos: 11, belowRightPos: 39);
 
         // Bottom row (positions 10..0)
         DrawTileRow(bottomRow, y, cardHeight, view, playersByPos, playerIndex, borderAttr, defaultAttr);
@@ -241,26 +241,31 @@ public sealed class BoardView : View
         char right,
         Attribute borderAttr,
         char? outerLeftMid = null,
-        char? outerRightMid = null)
+        char? outerRightMid = null,
+        int? belowLeftPos = null,
+        int? belowRightPos = null)
     {
         Color? TileHighlight(int pos) =>
             _isDimmed && _highlightedPositions is not null && _highlightedPositions.TryGetValue(pos, out var c) ? c : null;
 
         Attribute AttrFor(Color? c) => c is { } col ? new Attribute(col, _baseBackground) : borderAttr;
 
+        Color? LeftEdgeColor() => TileHighlight(positions[0]) ?? (belowLeftPos is { } p ? TileHighlight(p) : null);
+        Color? RightEdgeColor() => TileHighlight(positions[^1]) ?? (belowRightPos is { } p ? TileHighlight(p) : null);
+
         Move(0, y);
-        SetAttribute(AttrFor(TileHighlight(positions[0])));
+        SetAttribute(AttrFor(LeftEdgeColor()));
         AddStr(left.ToString());
 
         for (var i = 0; i < positions.Length; i++)
         {
-            var cur = TileHighlight(positions[i]);
+            var cur = i == 0 ? LeftEdgeColor() : i == positions.Length - 1 ? RightEdgeColor() : TileHighlight(positions[i]);
             SetAttribute(AttrFor(cur));
             AddStr(new string('─', CellWidth));
 
             if (i < positions.Length - 1)
             {
-                var next = TileHighlight(positions[i + 1]);
+                var next = i + 1 == positions.Length - 1 ? RightEdgeColor() : TileHighlight(positions[i + 1]);
                 var sep = i == 0 && outerLeftMid.HasValue ? outerLeftMid.Value
                     : i == positions.Length - 2 && outerRightMid.HasValue ? outerRightMid.Value
                     : mid;
@@ -269,7 +274,7 @@ public sealed class BoardView : View
             }
         }
 
-        SetAttribute(AttrFor(TileHighlight(positions[^1])));
+        SetAttribute(AttrFor(RightEdgeColor()));
         AddStr(right.ToString());
     }
 

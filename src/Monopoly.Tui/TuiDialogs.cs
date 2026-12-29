@@ -60,10 +60,14 @@ public static class TuiDialogs
         IReadOnlyList<GameAction> actions,
         Action<GameAction> onSelected,
         Terminal.Gui.Drawing.Scheme? scheme = null,
-        int minTop = 0)
+        int minTop = 0,
+        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
     {
         if (actions.OfType<GameAction.AcceptTrade>().FirstOrDefault() is { } accept)
             return CreateIncomingTradeDialog(view, accept, actions, onSelected, scheme, minTop);
+
+        if (actions.OfType<GameAction.ProposeTrade>().FirstOrDefault() is { } propose)
+            return CreateProposeTradeDialog(view, propose, actions, onSelected, scheme, minTop, onHighlightChanged);
 
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
@@ -140,6 +144,9 @@ public static class TuiDialogs
 
         if (actions.Any(a => a is GameAction.AcceptTrade or GameAction.RejectTrade))
             return ("Trade Proposal from", "Review the trade offer:");
+
+        if (actions.Any(a => a is GameAction.ProposeTrade))
+            return ("Propose Trade with", "Build your trade offer:");
 
         return ("Your Turn", "Choose an action:");
     }
@@ -300,6 +307,143 @@ public static class TuiDialogs
 
         dialog.AddButton(acceptBtn);
         dialog.AddButton(rejectBtn);
+
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
+    }
+
+    private static (Dialog Dialog, ListView List) CreateProposeTradeDialog(
+        GameView view,
+        GameAction.ProposeTrade seed,
+        IReadOnlyList<GameAction> actions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0,
+        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
+    {
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var target = view.Players.FirstOrDefault(p => p.Id == seed.TargetPlayerId);
+        var targetName = target?.Name ?? "Opponent";
+
+        var myProps = me?.OwnedPositions.Where(view.IsTradeable).ToList() ?? [];
+        var theirProps = target?.OwnedPositions.Where(view.IsTradeable).ToList() ?? [];
+
+        var selectedOffer = new HashSet<int>();
+        var selectedRequest = new HashSet<int>();
+
+        var dialog = new Dialog
+        {
+            Title = $" Propose Trade with {targetName} ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 68,
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var rowY = 1;
+        var summaryLbl = new Label
+        {
+            X = 1,
+            Width = Dim.Fill(1),
+            Height = 1,
+            Text = "Total: £0 paid vs £0 received (+£0 to you)",
+        };
+
+        void RefreshHighlightsAndSummary()
+        {
+            var map = new Dictionary<int, Terminal.Gui.Drawing.Color>();
+            foreach (var p in selectedOffer)
+                map[p] = Terminal.Gui.Drawing.Color.BrightRed;
+            foreach (var p in selectedRequest)
+                map[p] = Terminal.Gui.Drawing.Color.BrightGreen;
+            onHighlightChanged?.Invoke(map);
+
+            var paid = selectedOffer.Sum(p => view.Tiles[p].Price);
+            var received = selectedRequest.Sum(p => view.Tiles[p].Price);
+            var net = received - paid;
+            var pct = paid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / paid)}%" : "";
+            summaryLbl.Text = $"Total: £{paid} paid vs £{received} received ({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pct} to you)";
+        }
+
+        var allTradePos = myProps.Concat(theirProps).ToList();
+        var maxNameWidth = allTradePos.Count > 0 ? allTradePos.Max(p => view.Tiles[p].Name.Length) : 0;
+        var maxPriceWidth = allTradePos.Count > 0 ? allTradePos.Max(p => view.Tiles[p].Price.ToString().Length) : 0;
+
+        string FormatPropLabel(int pos)
+        {
+            var tile = view.Tiles[pos];
+            return $" {tile.Name.PadRight(maxNameWidth)} (£{tile.Price.ToString().PadLeft(maxPriceWidth)})";
+        }
+
+        dialog.Add(new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, Text = "You offer:" });
+        foreach (var pos in myProps)
+        {
+            var cb = new CheckBox
+            {
+                X = 2,
+                Y = rowY++,
+                Text = FormatPropLabel(pos),
+            };
+            cb.ValueChanged += (_, e) =>
+            {
+                if (e.NewValue == CheckState.Checked) selectedOffer.Add(pos);
+                else selectedOffer.Remove(pos);
+                RefreshHighlightsAndSummary();
+            };
+            dialog.Add(cb);
+        }
+
+        rowY++;
+        dialog.Add(new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, Text = $"You request from {targetName}:" });
+        foreach (var pos in theirProps)
+        {
+            var cb = new CheckBox
+            {
+                X = 2,
+                Y = rowY++,
+                Text = FormatPropLabel(pos),
+            };
+            cb.ValueChanged += (_, e) =>
+            {
+                if (e.NewValue == CheckState.Checked) selectedRequest.Add(pos);
+                else selectedRequest.Remove(pos);
+                RefreshHighlightsAndSummary();
+            };
+            dialog.Add(cb);
+        }
+
+        rowY++;
+        summaryLbl.Y = rowY++;
+        dialog.Add(summaryLbl);
+
+        dialog.Height = Math.Min(26, Math.Max(12, rowY + 5));
+
+        var sendBtn = new Button { Text = "Send Trade", IsDefault = true };
+        sendBtn.Accepting += (_, e) =>
+        {
+            onSelected(new GameAction.ProposeTrade(
+                seed.TargetPlayerId,
+                OfferedCash: 0,
+                RequestedCash: 0,
+                OfferedPositions: selectedOffer.ToList(),
+                RequestedPositions: selectedRequest.ToList()));
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        var cancelAction = actions.FirstOrDefault(a => a is GameAction.EndTurnManagement) ?? actions[^1];
+        var cancelBtn = new Button { Text = "Cancel" };
+        cancelBtn.Accepting += (_, e) =>
+        {
+            onSelected(cancelAction);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
+        dialog.AddButton(sendBtn);
+        dialog.AddButton(cancelBtn);
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);

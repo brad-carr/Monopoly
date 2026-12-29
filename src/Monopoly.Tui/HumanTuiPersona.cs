@@ -33,7 +33,8 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                 validActions,
                 action => tcs.TrySetResult(action),
                 hostApp?.GetScheme(),
-                hostApp?.StatsTableBottomY ?? 0);
+                hostApp?.StatsTableBottomY ?? 0,
+                onHighlightChanged: map => hostApp?.SetDimmed(true, map));
 
             Dictionary<int, Terminal.Gui.Drawing.Color>? highlighted = null;
             if (validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault() is { } trade)
