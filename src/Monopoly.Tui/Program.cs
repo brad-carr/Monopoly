@@ -7,33 +7,40 @@ using Monopoly.Tui;
 using Terminal.Gui.App;
 
 var scenarioIdx = Array.IndexOf(args, "--scenario");
-var scenarioName = scenarioIdx >= 0 && scenarioIdx + 1 < args.Length ? args[scenarioIdx + 1] : null;
-
-using var uiApp = Application.Create().Init();
-var app = new MonopolyTuiApp();
-
-if (scenarioName is not null)
+if (scenarioIdx >= 0)
 {
+    var scenarioName = scenarioIdx + 1 < args.Length ? args[scenarioIdx + 1] : null;
+    if (string.IsNullOrWhiteSpace(scenarioName) || scenarioName.StartsWith('-'))
+    {
+        Console.Error.WriteLine($"Error: --scenario requires a scenario name. Available: {string.Join(", ", TuiScenarios.AllNames)}");
+        return 1;
+    }
+
     var scenario = TuiScenarios.TryCreate(scenarioName);
     if (scenario is null)
     {
-        Console.Error.WriteLine($"Unknown scenario '{scenarioName}'. Available: {string.Join(", ", TuiScenarios.AllNames)}");
-        return;
+        Console.Error.WriteLine($"Error: Unknown scenario '{scenarioName}'. Available: {string.Join(", ", TuiScenarios.AllNames)}");
+        return 1;
     }
 
-    var persona = new HumanTuiPersona(uiApp, "Brad", "🎩");
-    app.UpdateState(scenario.View, scenario.EventLine, scenario.Dice);
+    using var scenarioUiApp = Application.Create().Init();
+    var scenarioApp = new MonopolyTuiApp();
+    var persona = new HumanTuiPersona(scenarioUiApp, "Brad", "🎩");
+    scenarioApp.UpdateState(scenario.View, scenario.EventLine, scenario.Dice);
 
     _ = Task.Run(async () =>
     {
         await Task.Delay(50);
         await persona.ChooseActionAsync(scenario.View, scenario.Actions);
-        uiApp.Invoke(() => uiApp.RequestStop());
+        scenarioUiApp.Invoke(() => scenarioUiApp.RequestStop());
     });
 
-    uiApp.Run(app);
-    return;
+    scenarioUiApp.Run(scenarioApp);
+    return 0;
 }
+
+using var uiApp = Application.Create().Init();
+var app = new MonopolyTuiApp();
 
 var renderer = new TuiGameRenderer(uiApp, app, TimeSpan.FromMilliseconds(150));
 
@@ -64,3 +71,4 @@ _ = Task.Run(async () =>
 
 uiApp.Run(app);
 cts.Cancel();
+return 0;

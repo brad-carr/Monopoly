@@ -164,4 +164,28 @@ public sealed class TuiDialogsTests
 
         Assert.Contains(title, screen);
     }
+
+    [Fact]
+    public void IncomingTradeDialog_ShowsFlowDiagramSummaryAndMonopolyWarning()
+    {
+        var scenario = TuiScenarios.TryCreate("incoming-trade")!;
+        var (dialog, _) = TuiDialogs.CreateActionDialog(
+            "Incoming Trade",
+            "Review the trade offer:",
+            scenario.View,
+            scenario.Actions,
+            _ => { });
+
+        var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
+
+        Assert.Contains("Brad", screen);
+        Assert.Contains("Diana", screen);
+        Assert.Contains("£357", screen);
+        Assert.Contains("Park Lane", screen);
+        Assert.Contains("£350", screen);
+        Assert.Contains("paid vs", screen);
+        Assert.Contains("received", screen);
+        Assert.Contains("DarkBlue", screen);
+        Assert.Contains("monopoly", screen);
+    }
 }

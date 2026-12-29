@@ -60,6 +60,9 @@ public static class TuiDialogs
         IReadOnlyList<GameAction> actions,
         Action<GameAction> onSelected)
     {
+        if (actions.OfType<GameAction.AcceptTrade>().FirstOrDefault() is { } accept)
+            return CreateIncomingTradeDialog(view, accept, actions, onSelected);
+
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
         var dialog = new Dialog
@@ -137,5 +140,102 @@ public static class TuiDialogs
             return ("Incoming Trade", "Review the trade offer:");
 
         return ("Your Turn", "Choose an action:");
+    }
+
+    private static (Dialog Dialog, ListView List) CreateIncomingTradeDialog(
+        GameView view,
+        GameAction.AcceptTrade trade,
+        IReadOnlyList<GameAction> actions,
+        Action<GameAction> onSelected)
+    {
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var from = view.Players.FirstOrDefault(p => p.Id == trade.FromPlayerId);
+        var myName = me?.Name ?? "You";
+        var fromName = from?.Name ?? "Opponent";
+
+        var receivedProps = trade.OfferedPositions ?? [];
+        var givenProps = trade.RequestedPositions ?? [];
+
+        var flowLines = new List<string>();
+        if (trade.OfferedCash > 0)
+            flowLines.Add($"{myName}  ◄──  £{trade.OfferedCash}  ◄──  {fromName}");
+        foreach (var pos in receivedProps)
+            flowLines.Add($"{myName}  ◄──  {view.Tiles[pos].Name} (£{view.Tiles[pos].Price})  ◄──  {fromName}");
+
+        if (trade.RequestedCash > 0)
+            flowLines.Add($"{myName}  ──►  £{trade.RequestedCash}  ──►  {fromName}");
+        foreach (var pos in givenProps)
+            flowLines.Add($"{myName}  ──►  {view.Tiles[pos].Name} (£{view.Tiles[pos].Price})  ──►  {fromName}");
+
+        var totalPaid = trade.RequestedCash + givenProps.Sum(p => view.Tiles[p].Price);
+        var totalReceived = trade.OfferedCash + receivedProps.Sum(p => view.Tiles[p].Price);
+        var net = totalReceived - totalPaid;
+        var pctText = totalPaid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / totalPaid)}%" : "";
+        var totalLine = $"Total: £{totalPaid} paid vs £{totalReceived} received ({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pctText} to you)";
+
+        var warningLines = new List<string>();
+        if (me is not null && receivedProps.Count > 0)
+        {
+            foreach (var group in view.GetNewlyCompletedMonopolies(me, receivedProps))
+                warningLines.Add($"★ Completes your {group} monopoly!");
+        }
+        if (from is not null && givenProps.Count > 0)
+        {
+            foreach (var group in view.GetNewlyCompletedMonopolies(from, givenProps))
+                warningLines.Add($"⚠ Gives {fromName} the {group} monopoly!");
+        }
+
+        var bodyLines = new List<string>(flowLines);
+        bodyLines.Add("");
+        bodyLines.Add(totalLine);
+        bodyLines.AddRange(warningLines);
+
+        var labels = actions.Select(a => DescribeAction(a, view)).ToList();
+        var contentHeight = bodyLines.Count + 1 + labels.Count;
+
+        var dialog = new Dialog
+        {
+            Title = $"Incoming Trade — {fromName}",
+            Width = 68,
+            Height = Math.Min(24, Math.Max(13, contentHeight + 7)),
+        };
+
+        var summaryLabel = new Label
+        {
+            X = 1,
+            Y = 0,
+            Width = Dim.Fill(1),
+            Height = bodyLines.Count,
+            Text = string.Join('\n', bodyLines),
+        };
+
+        var list = new ListView
+        {
+            X = 1,
+            Y = bodyLines.Count + 1,
+            Width = Dim.Fill(1),
+            Height = labels.Count,
+            Source = new ListWrapper<string>(new System.Collections.ObjectModel.ObservableCollection<string>(labels)),
+        };
+
+        var okBtn = new Button
+        {
+            Text = "Confirm",
+            IsDefault = true,
+        };
+        okBtn.Accepting += (_, e) =>
+        {
+            var idx = list.SelectedItem ?? 0;
+            if (idx >= 0 && idx < actions.Count)
+            {
+                onSelected(actions[idx]);
+                dialog.RequestStop();
+            }
+            e.Handled = true;
+        };
+
+        dialog.Add(summaryLabel, list);
+        dialog.AddButton(okBtn);
+        return (dialog, list);
     }
 }
