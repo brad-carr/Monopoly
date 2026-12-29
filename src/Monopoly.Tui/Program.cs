@@ -31,7 +31,29 @@ if (scenarioIdx >= 0)
     _ = Task.Run(async () =>
     {
         await Task.Delay(50);
-        await persona.ChooseActionAsync(scenario.View, scenario.Actions);
+        if (scenarioName.Equals("auction", StringComparison.OrdinalIgnoreCase))
+        {
+            var aliceId = scenario.View.Players.First(p => p.Name == "Alice").Id;
+            int[] aliceBids = [280, 340, 410];
+            foreach (var highBid in aliceBids)
+            {
+                var suggested = highBid + 30;
+                IReadOnlyList<GameAction> roundActions =
+                [
+                    new GameAction.PlaceBid(39, suggested, HighBid: highBid, HighBidderId: aliceId),
+                    new GameAction.PassAuction(39),
+                ];
+                var chosen = await persona.ChooseActionAsync(scenario.View, roundActions);
+                if (chosen is GameAction.PassAuction)
+                    break;
+                await Task.Delay(600);
+            }
+            scenarioUiApp.Invoke(() => persona.CloseActiveAuction());
+        }
+        else
+        {
+            await persona.ChooseActionAsync(scenario.View, scenario.Actions);
+        }
         scenarioUiApp.Invoke(() => scenarioUiApp.RequestStop());
     });
 
