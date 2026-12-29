@@ -268,6 +268,46 @@ public sealed class TuiDialogsTests
     }
 
     [Fact]
+    public void RaiseFundsDialog_DeselectingAfterMortgageDropsSiblingsBackToOne()
+    {
+        var scenario = TuiScenarios.TryCreate("raise-funds")!;
+        var (dialog, _) = TuiDialogs.CreateActionDialog(
+            "Raise Funds",
+            "Raise funds:",
+            scenario.View,
+            scenario.Actions,
+            _ => { });
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Press right arrow 6 times on Old Kent Road (index 0, sibling is Whitechapel Road index 1)
+        // Reaches [M] on both Old Kent Road and Whitechapel Road
+        for (var i = 0; i < 6; i++)
+            app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorRight);
+
+        // Now deselect Old Kent Road with Space -> invariant pulls Whitechapel Road back to [1/2]
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Space);
+        app.LayoutAndDraw(true);
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        var screen = sb.ToString();
+
+        Assert.Contains("[0/2]", screen);
+        Assert.Contains("[1/2]", screen);
+        Assert.Contains("Selected: +£25", screen);
+    }
+
+    [Fact]
     public void ProposeTradeWizard_EnterAdvancesToRequestStepInsteadOfClosing()
     {
         var scenario = TuiScenarios.TryCreate("propose-trade")!;
