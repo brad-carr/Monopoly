@@ -72,7 +72,7 @@ public static class TuiDialogs
         if (actions.OfType<GameAction.PlaceBid>().FirstOrDefault() is { } bid)
             return CreateAuctionDialog(view, bid, actions, onSelected, scheme, minTop);
 
-        if (actions.Any(a => a is GameAction.DeclareBankruptcy) &&
+        if (actions.Any(a => a is GameAction.DeclareBankruptcy { Shortfall: > 0 }) &&
             actions.Any(a => a is GameAction.SellHouse or GameAction.MortgageProperty))
             return CreateRaiseFundsDialog(view, actions, onSelected, scheme, minTop, onHighlightChanged);
 
@@ -167,7 +167,7 @@ public static class TuiDialogs
         if (actions.Any(a => a is GameAction.ProposeTrade))
             return ("Propose Trade with", "Build your trade offer:");
 
-        if (actions.Any(a => a is GameAction.DeclareBankruptcy) &&
+        if (actions.Any(a => a is GameAction.DeclareBankruptcy { Shortfall: > 0 }) &&
             actions.Any(a => a is GameAction.SellHouse or GameAction.MortgageProperty))
             return ("Raise Funds", "Select assets to liquidate:");
 
