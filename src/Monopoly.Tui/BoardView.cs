@@ -257,6 +257,9 @@ public sealed class BoardView : View
         SetAttribute(AttrFor(LeftEdgeColor()));
         AddStr(left.ToString());
 
+        static Color? MergeBorderColor(Color? a, Color? b) =>
+            a is not null && b is not null && a != b ? Color.BrightYellow : a ?? b;
+
         for (var i = 0; i < positions.Length; i++)
         {
             var cur = i == 0 ? LeftEdgeColor() : i == positions.Length - 1 ? RightEdgeColor() : TileHighlight(positions[i]);
@@ -269,7 +272,7 @@ public sealed class BoardView : View
                 var sep = i == 0 && outerLeftMid.HasValue ? outerLeftMid.Value
                     : i == positions.Length - 2 && outerRightMid.HasValue ? outerRightMid.Value
                     : mid;
-                SetAttribute(AttrFor(cur ?? next));
+                SetAttribute(AttrFor(MergeBorderColor(cur, next)));
                 AddStr(sep.ToString());
             }
         }
@@ -316,15 +319,17 @@ public sealed class BoardView : View
 
         Color? highlightColor = null;
         var isHighlighted = _isDimmed && _highlightedPositions is not null && _highlightedPositions.TryGetValue(pos, out var hc) && (highlightColor = hc) is not null;
-        Color? leftHighlight = highlightColor;
-        if (leftHighlight is null && _isDimmed && leftNeighborPos is { } lnp && _highlightedPositions is not null && _highlightedPositions.TryGetValue(lnp, out var lhc))
-            leftHighlight = lhc;
-        var leftBorderAttr = leftHighlight is { } lbc ? new Attribute(lbc, _baseBackground) : borderAttr;
+        Color? leftNeighborColor = _isDimmed && leftNeighborPos is { } lnp && _highlightedPositions is not null && _highlightedPositions.TryGetValue(lnp, out var lhc) ? lhc : null;
+        var isSplitEdge = highlightColor is not null && leftNeighborColor is not null && highlightColor != leftNeighborColor;
+        var topLeftBorderAttr = isSplitEdge
+            ? new Attribute(Color.BrightYellow, _baseBackground)
+            : (highlightColor ?? leftNeighborColor) is { } lbc ? new Attribute(lbc, _baseBackground) : borderAttr;
+        var bottomLeftBorderAttr = topLeftBorderAttr;
         var tileBorderAttr = isHighlighted ? new Attribute(highlightColor!.Value, _baseBackground) : borderAttr;
         var tileTextAttr = isHighlighted ? new Attribute(Color.White, _baseBackground) : defaultAttr;
 
         // Line 0: Header / color band
-        SetAttribute(leftBorderAttr);
+        SetAttribute(topLeftBorderAttr);
         Move(x, y);
         AddStr("│");
         if ((!_isDimmed || isHighlighted) && GroupColors.TryGetValue(tile.ColorGroup, out var gc))
@@ -339,7 +344,7 @@ public sealed class BoardView : View
         }
 
         // Line 1: Icon + owner/house summary (or visitor pills in compact mode)
-        SetAttribute(leftBorderAttr);
+        SetAttribute(cardHeight == 2 ? bottomLeftBorderAttr : topLeftBorderAttr);
         Move(x, y + 1);
         AddStr("│");
         SetAttribute(tileTextAttr);
@@ -357,7 +362,7 @@ public sealed class BoardView : View
         // Optional Line 2: Visitors + Owner/Houses
         if (cardHeight > 2)
         {
-            SetAttribute(leftBorderAttr);
+            SetAttribute(bottomLeftBorderAttr);
             Move(x, y + 2);
             AddStr("│");
             SetAttribute(tileTextAttr);
