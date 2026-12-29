@@ -1084,6 +1084,48 @@ public static class TuiDialogs
             Width = Dim.Fill(1),
             Height = 1,
         };
+        var hintContainer = new View
+        {
+            X = 1,
+            Width = Dim.Fill(1),
+            Height = 1,
+        };
+
+        void UpdateKeyHint(int focusedIdx)
+        {
+            hintContainer.RemoveAll();
+            var hx = 0;
+            void AddHint(string text, Terminal.Gui.Drawing.Color fg)
+            {
+                var h = new Label
+                {
+                    X = hx,
+                    Y = 0,
+                    Width = text.Length,
+                    Height = 1,
+                    Text = text,
+                };
+                h.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(fg, bg)));
+                hintContainer.Add(h);
+                hx += text.Length;
+            }
+
+            if (focusedIdx >= 0 && focusedIdx < raiseActions.Count && raiseActions[focusedIdx] is GameAction.SellHouse)
+            {
+                AddHint("←/→", Terminal.Gui.Drawing.Color.BrightCyan);
+                AddHint(" adjust houses / mortgage   ", Terminal.Gui.Drawing.Color.Gray);
+                AddHint("Space", Terminal.Gui.Drawing.Color.BrightCyan);
+                AddHint(" toggle", Terminal.Gui.Drawing.Color.Gray);
+            }
+            else
+            {
+                AddHint("Space", Terminal.Gui.Drawing.Color.BrightCyan);
+                AddHint(" toggle mortgage", Terminal.Gui.Drawing.Color.Gray);
+            }
+            hintContainer.SetNeedsLayout();
+            hintContainer.SetNeedsDraw();
+        }
 
         void RefreshFooterAndHighlights()
         {
@@ -1191,13 +1233,21 @@ public static class TuiDialogs
                     e.Handled = true;
                 }
             };
-            lbl.HasFocusChanged += (_, _) => RefreshFooterAndHighlights();
+            lbl.HasFocusChanged += (_, e) =>
+            {
+                if (e.NewValue)
+                    UpdateKeyHint(idx);
+                RefreshFooterAndHighlights();
+            };
             content.Add(lbl);
         }
 
         rowY++;
         footerLbl.Y = rowY++;
         content.Add(footerLbl);
+        hintContainer.Y = rowY++;
+        content.Add(hintContainer);
+        UpdateKeyHint(0);
         RefreshFooterAndHighlights();
 
         var bankruptBtn = new Button { Text = "Bankrupt" };
