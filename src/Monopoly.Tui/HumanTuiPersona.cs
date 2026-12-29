@@ -35,14 +35,16 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                 hostApp?.GetScheme(),
                 hostApp?.StatsTableBottomY ?? 0);
 
-            HashSet<int>? highlighted = null;
+            Dictionary<int, Terminal.Gui.Drawing.Color>? highlighted = null;
             if (validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault() is { } trade)
             {
                 highlighted = [];
                 if (trade.OfferedPositions is not null)
-                    highlighted.UnionWith(trade.OfferedPositions);
+                    foreach (var p in trade.OfferedPositions)
+                        highlighted[p] = Terminal.Gui.Drawing.Color.BrightGreen;
                 if (trade.RequestedPositions is not null)
-                    highlighted.UnionWith(trade.RequestedPositions);
+                    foreach (var p in trade.RequestedPositions)
+                        highlighted[p] = Terminal.Gui.Drawing.Color.BrightRed;
             }
 
             hostApp?.SetDimmed(true, highlighted);

@@ -12,7 +12,7 @@ public sealed class MonopolyTuiApp : Window
 
     public int StatsTableBottomY => _boardView.StatsTableBottomY;
 
-    public void SetDimmed(bool dimmed, IReadOnlySet<int>? highlightedPositions = null)
+    public void SetDimmed(bool dimmed, IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>? highlightedPositions = null)
     {
         _boardView.HighlightedPositions = highlightedPositions;
         _boardView.IsDimmed = dimmed;

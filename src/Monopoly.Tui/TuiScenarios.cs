@@ -140,12 +140,12 @@ public static class TuiScenarios
         new("incoming-trade",
             new GameView(22, brad, tiles,
                 BasePlayers(brad, alice, charlie, diana, bradCash: 640, bradPos: 16,
-                    bradOwned: [37], aliceOwned: [39], dianaOwned: [39]),
-                Props(tiles, (37, brad, 0, false), (39, diana, 0, false)),
+                    bradOwned: [37], aliceOwned: [], dianaOwned: [8, 9, 39]),
+                Props(tiles, (8, diana, 0, false), (9, diana, 0, false), (37, brad, 0, false), (39, diana, 0, false)),
                 32, 12),
             [
-                new GameAction.AcceptTrade(diana, OfferedCash: 357, RequestedCash: 0, RequestedPositions: [37]),
-                new GameAction.RejectTrade(diana, OfferedCash: 357, RequestedCash: 0, RequestedPositions: [37]),
+                new GameAction.AcceptTrade(diana, OfferedCash: 357, RequestedCash: 0, OfferedPositions: [8, 9], RequestedPositions: [37]),
+                new GameAction.RejectTrade(diana, OfferedCash: 357, RequestedCash: 0, OfferedPositions: [8, 9], RequestedPositions: [37]),
             ],
             (2, 5, false, "Diana"),
             "Diana proposed a trade for Park Lane");
