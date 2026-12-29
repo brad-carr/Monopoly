@@ -107,7 +107,16 @@ public sealed class BoardView : View
     public int StatsTableBottomY { get; private set; }
 
     private Color _baseBackground = Color.Black;
+    private int _currentPlayerPos = -1;
+    private Color? _currentPlayerColor;
     private GameView? _view;
+
+    private Color? GetTileBorderHighlight(int pos)
+    {
+        if (_isDimmed)
+            return _highlightedPositions is not null && _highlightedPositions.TryGetValue(pos, out var c) ? c : null;
+        return pos == _currentPlayerPos ? _currentPlayerColor : null;
+    }
     private readonly List<string> _events = [];
     private (int D1, int D2, bool IsDouble, string Roller)? _lastDice;
 
@@ -157,6 +166,18 @@ public sealed class BoardView : View
         for (var i = 0; i < playerList.Count; i++)
             playerIndex[playerList[i].Id] = i;
 
+        var activePlayer = playerList.FirstOrDefault(p => p.Id == view.CurrentPlayerId && !p.IsBankrupt);
+        if (activePlayer is not null && playerIndex.TryGetValue(activePlayer.Id, out var api))
+        {
+            _currentPlayerPos = activePlayer.Position;
+            _currentPlayerColor = PlayerColors[api % PlayerColors.Length];
+        }
+        else
+        {
+            _currentPlayerPos = -1;
+            _currentPlayerColor = null;
+        }
+
         var playersByPos = playerList
             .Where(p => !p.IsBankrupt)
             .GroupBy(p => p.Position)
@@ -198,20 +219,8 @@ public sealed class BoardView : View
                 Color? Merge(Color? a, Color? b) =>
                     a is not null && b is not null && a != b ? Color.BrightYellow : a ?? b;
 
-                if (_isDimmed && _highlightedPositions is not null)
-                {
-                    _highlightedPositions.TryGetValue(leftPos, out var lc1);
-                    _highlightedPositions.TryGetValue(leftPos - 1, out var lc2);
-                    leftDivColor = Merge(
-                        _highlightedPositions.ContainsKey(leftPos) ? lc1 : null,
-                        _highlightedPositions.ContainsKey(leftPos - 1) ? lc2 : null);
-
-                    _highlightedPositions.TryGetValue(rightPos, out var rc1);
-                    _highlightedPositions.TryGetValue(rightPos + 1, out var rc2);
-                    rightDivColor = Merge(
-                        _highlightedPositions.ContainsKey(rightPos) ? rc1 : null,
-                        _highlightedPositions.ContainsKey(rightPos + 1) ? rc2 : null);
-                }
+                leftDivColor = Merge(GetTileBorderHighlight(leftPos), GetTileBorderHighlight(leftPos - 1));
+                rightDivColor = Merge(GetTileBorderHighlight(rightPos), GetTileBorderHighlight(rightPos + 1));
 
                 SetAttribute(leftDivColor is { } lc ? new Attribute(lc, _baseBackground) : borderAttr);
                 Move(0, y);
@@ -255,8 +264,7 @@ public sealed class BoardView : View
         int? belowLeftPos = null,
         int? belowRightPos = null)
     {
-        Color? TileHighlight(int pos) =>
-            _isDimmed && _highlightedPositions is not null && _highlightedPositions.TryGetValue(pos, out var c) ? c : null;
+        Color? TileHighlight(int pos) => GetTileBorderHighlight(pos);
 
         Attribute AttrFor(Color? c) => c is { } col ? new Attribute(col, _baseBackground) : borderAttr;
 
@@ -327,9 +335,9 @@ public sealed class BoardView : View
         var visitors = playersByPos.GetValueOrDefault(pos) ?? [];
         var name = CenterText(ShortNames.GetValueOrDefault(pos, tile.Name), CellWidth);
 
-        Color? highlightColor = null;
-        var isHighlighted = _isDimmed && _highlightedPositions is not null && _highlightedPositions.TryGetValue(pos, out var hc) && (highlightColor = hc) is not null;
-        Color? leftNeighborColor = _isDimmed && leftNeighborPos is { } lnp && _highlightedPositions is not null && _highlightedPositions.TryGetValue(lnp, out var lhc) ? lhc : null;
+        var highlightColor = GetTileBorderHighlight(pos);
+        var isHighlighted = highlightColor is not null;
+        var leftNeighborColor = leftNeighborPos is { } lnp ? GetTileBorderHighlight(lnp) : null;
         var isSplitEdge = highlightColor is not null && leftNeighborColor is not null && highlightColor != leftNeighborColor;
         var topLeftBorderAttr = isSplitEdge
             ? new Attribute(Color.BrightYellow, _baseBackground)
