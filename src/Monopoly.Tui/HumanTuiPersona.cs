@@ -88,6 +88,24 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
 
             CloseActiveAuction();
 
+            // Use docked Powerline bottom action bar for normal Your Turn management (no board dimming!)
+            var isNormalTurn = hostApp is not null
+                && validActions.Any(a => a is GameAction.EndTurnManagement)
+                && !validActions.Any(a => a is GameAction.BuyProperty
+                    or GameAction.PlaceBid
+                    or GameAction.RollForJailDouble
+                    or GameAction.PayJailFine
+                    or GameAction.PayIncomeTaxFlat
+                    or GameAction.PayIncomeTaxPercent
+                    or GameAction.AcceptTrade
+                    or GameAction.DeclareBankruptcy { Shortfall: > 0 });
+
+            if (isNormalTurn)
+            {
+                hostApp!.ShowTurnBar(validActions, action => tcs.TrySetResult(action));
+                return;
+            }
+
             var (title, prompt) = TuiDialogs.GetPromptForActions(view, validActions);
             var (dialog, _) = TuiDialogs.CreateActionDialog(
                 title,
