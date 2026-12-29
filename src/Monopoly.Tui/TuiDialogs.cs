@@ -85,6 +85,9 @@ public static class TuiDialogs
         if (actions.Any(a => a is GameAction.PayIncomeTaxFlat or GameAction.PayIncomeTaxPercent))
             return CreateIncomeTaxDialog(view, actions, onSelected, scheme, minTop);
 
+        if (actions.Any(a => a is GameAction.EndTurnManagement))
+            return CreateTurnDialog(view, actions, onSelected, scheme, minTop, onHighlightChanged);
+
         var labels = actions.Select(a => DescribeAction(a, view)).ToList();
 
         var dialog = new Dialog
@@ -1634,6 +1637,164 @@ public static class TuiDialogs
             e.Handled = true;
         };
         dialog.AddButton(payBtn);
+
+        var dummyList = new ListView { Visible = false };
+        dialog.Add(dummyList);
+        return (dialog, dummyList);
+    }
+
+    private static (Dialog Dialog, ListView List) CreateTurnDialog(
+        GameView view,
+        IReadOnlyList<GameAction> actions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0,
+        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
+    {
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var myName = me?.Name ?? "Player";
+
+        var menuActions = actions
+            .Where(a => a is not GameAction.EndTurnManagement and not GameAction.DeclareBankruptcy)
+            .ToList();
+
+        var dialog = new Dialog
+        {
+            Title = $" Your Turn — {myName} ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 68,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 10),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+
+        var content = new View
+        {
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = Dim.Auto(DimAutoStyle.Content),
+            CanFocus = true,
+        };
+        dialog.Add(content);
+
+        var rowY = 1;
+        if (me is not null)
+        {
+            var cashLbl = new Label
+            {
+                X = 1,
+                Y = rowY++,
+                Width = Dim.Fill(1),
+                Height = 1,
+                Text = $"Cash: £{me.Cash}  |  Worth: £{view.GetNetWorth(me)}",
+            };
+            cashLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
+            content.Add(cashLbl);
+            rowY++;
+        }
+
+        if (menuActions.Count == 0)
+        {
+            var noneLbl = new Label
+            {
+                X = 1,
+                Y = rowY++,
+                Width = Dim.Fill(1),
+                Height = 1,
+                Text = "No management actions available.",
+            };
+            noneLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
+            content.Add(noneLbl);
+        }
+        else
+        {
+            foreach (var action in menuActions)
+            {
+                var labelText = DescribeAction(action, view);
+                var lbl = new Label
+                {
+                    X = 2,
+                    Y = rowY++,
+                    Width = Dim.Fill(2),
+                    Height = 1,
+                    CanFocus = true,
+                    Text = $"▸ {labelText}",
+                };
+
+                void HighlightAction()
+                {
+                    int? pos = action switch
+                    {
+                        GameAction.BuildHouse b => b.Position,
+                        GameAction.SellHouse s => s.Position,
+                        GameAction.MortgageProperty m => m.Position,
+                        GameAction.UnmortgageProperty u => u.Position,
+                        _ => null,
+                    };
+                    var map = new Dictionary<int, Terminal.Gui.Drawing.Color>();
+                    if (pos is { } p)
+                        map[p] = Terminal.Gui.Drawing.Color.BrightCyan;
+                    onHighlightChanged?.Invoke(map);
+                }
+
+                lbl.HasFocusChanged += (_, e) =>
+                {
+                    if (e.NewValue)
+                        HighlightAction();
+                };
+                lbl.MouseEvent += (_, e) =>
+                {
+                    if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                    {
+                        onSelected(action);
+                        dialog.RequestStop();
+                        e.Handled = true;
+                    }
+                };
+                lbl.KeyDown += (_, e) =>
+                {
+                    if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Enter or Terminal.Gui.Drivers.KeyCode.Space)
+                    {
+                        onSelected(action);
+                        dialog.RequestStop();
+                        e.Handled = true;
+                    }
+                };
+                content.Add(lbl);
+            }
+        }
+
+        if (actions.OfType<GameAction.DeclareBankruptcy>().FirstOrDefault() is { } bankrupt)
+        {
+            var bankruptBtn = new Button { Text = "Bankrupt" };
+            bankruptBtn.Accepting += (_, e) =>
+            {
+                onSelected(bankrupt);
+                dialog.RequestStop();
+                e.Handled = true;
+            };
+            dialog.AddButton(bankruptBtn);
+        }
+
+        var endAction = actions.OfType<GameAction.EndTurnManagement>().First();
+        var endBtn = new Button { Text = "End Turn", IsDefault = true };
+        endBtn.Accepting += (_, e) =>
+        {
+            onSelected(endAction);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+        dialog.AddButton(endBtn);
+
+        if (content.SubViews.FirstOrDefault(v => v.CanFocus) is { } first)
+            first.SetFocus();
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);

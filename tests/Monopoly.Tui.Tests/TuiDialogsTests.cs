@@ -539,4 +539,26 @@ public sealed class TuiDialogsTests
         Assert.Contains("Brown", screen);
         Assert.Contains("monopoly", screen);
     }
+
+    [Fact]
+    public void TurnDialog_ShowsCashWorthActionsAndEndTurn()
+    {
+        var view = CreateView(cash: 900);
+        IReadOnlyList<GameAction> actions =
+        [
+            new GameAction.BuildHouse(1),
+            new GameAction.MortgageProperty(3),
+            new GameAction.EndTurnManagement(),
+        ];
+
+        var (dialog, _) = TuiDialogs.CreateActionDialog("Your Turn", "", view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
+
+        Assert.Contains("Your Turn — Alice", screen);
+        Assert.Contains("Cash: £900", screen);
+        Assert.Contains("Worth:", screen);
+        Assert.Contains("Build on Old Kent Road", screen);
+        Assert.Contains("Mortgage Whitechapel Road", screen);
+        Assert.Contains("End Turn", screen);
+    }
 }
