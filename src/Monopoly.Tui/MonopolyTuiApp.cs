@@ -501,6 +501,25 @@ public sealed class MonopolyTuiApp : Window
             _statusBar.Add(walkerLbl);
             _walkerLbl = walkerLbl;
 
+            string[] portalFrames = ["·", "o", "O"];
+            var leftPortalLbl = new Label { X = 0, Y = 0, Width = 1, Height = 1, Text = "·", Visible = false };
+            leftPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.BrightCyan, bg)));
+            var rightPortalLbl = new Label { X = 120, Y = 0, Width = 1, Height = 1, Text = "·", Visible = false };
+            rightPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, bg)));
+            _statusBar.Add(leftPortalLbl, rightPortalLbl);
+
+            void SetPortals(int frame)
+            {
+                var visible = frame is >= 0 and <= 2;
+                leftPortalLbl.Visible = visible;
+                rightPortalLbl.Visible = visible;
+                if (visible)
+                {
+                    leftPortalLbl.Text = portalFrames[frame];
+                    rightPortalLbl.Text = portalFrames[frame];
+                }
+            }
+
             void UpdateSchemes(Color ballBg, Color runnerBg)
             {
                 ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
@@ -547,13 +566,13 @@ public sealed class MonopolyTuiApp : Window
                             ballVel = 3.2;
                         }
                     }
-                    if (ballY == 1 && ballX <= walkerStart + BarSidePadding + 2)
+                    if (ballY == 1 && ballX <= walkerStart + BarSidePadding + 1)
                     {
                         // Guard: ball can never roll through "End Turn" text
                         ballY = 0;
                         ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
                     }
-                    if (walkerX <= walkerStart + BarSidePadding + 2)
+                    if (walkerX <= walkerStart + BarSidePadding + 1)
                     {
                         // Runner jumps up right before the left half-pipe ramp
                         phase = 1;
@@ -597,6 +616,14 @@ public sealed class MonopolyTuiApp : Window
                         UpdateSchemes(barBg, barBg);
                     }
                 }
+
+                // Drive Portal open/close animation around the wraparound
+                if (phase == 1 && ballX <= 12)
+                    SetPortals(ballX <= 4 ? 2 : ballX <= 8 ? 1 : 0);
+                else if (phase == 2 && ballX >= 109)
+                    SetPortals(ballX >= 115 ? 2 : ballX >= 112 ? 1 : 0);
+                else
+                    SetPortals(-1);
 
                 ballX = Math.Clamp((int)Math.Round(ballPos), 0, 121);
                 walkerLbl.Text = runFrame == 0 ? "🚶" : "🏃";
@@ -716,6 +743,25 @@ public sealed class MonopolyTuiApp : Window
             _statusBar.Add(walkerLbl);
             _walkerLbl = walkerLbl;
 
+            string[] portalFrames = ["·", "o", "O"];
+            var leftPortalLbl = new Label { X = 0, Y = 0, Width = 1, Height = 1, Text = "·", Visible = false };
+            leftPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.BrightCyan, bg)));
+            var rightPortalLbl = new Label { X = 120, Y = 0, Width = 1, Height = 1, Text = "·", Visible = false };
+            rightPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, bg)));
+            _statusBar.Add(leftPortalLbl, rightPortalLbl);
+
+            void SetPortals(int frame)
+            {
+                var visible = frame is >= 0 and <= 2;
+                leftPortalLbl.Visible = visible;
+                rightPortalLbl.Visible = visible;
+                if (visible)
+                {
+                    leftPortalLbl.Text = portalFrames[frame];
+                    rightPortalLbl.Text = portalFrames[frame];
+                }
+            }
+
             void UpdateSchemes(Color bBg, Color rBg)
             {
                 ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
@@ -754,7 +800,7 @@ public sealed class MonopolyTuiApp : Window
                             }
                             else ballVel = 3.2;
                         }
-                        if (ballY == 1 && ballX <= walkerStart + BarSidePadding + 2)
+                        if (ballY == 1 && ballX <= walkerStart + BarSidePadding + 1)
                         {
                             ballY = 0;
                             ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
@@ -789,7 +835,15 @@ public sealed class MonopolyTuiApp : Window
                             UpdateSchemes(barBg, barBg);
                         }
                     }
-                    ballX = Math.Clamp((int)Math.Round(ballPos), 0, 121);
+                    // Drive Portal open/close animation around the wraparound
+                if (phase == 1 && ballX <= 12)
+                    SetPortals(ballX <= 4 ? 2 : ballX <= 8 ? 1 : 0);
+                else if (phase == 2 && ballX >= 109)
+                    SetPortals(ballX >= 115 ? 2 : ballX >= 112 ? 1 : 0);
+                else
+                    SetPortals(-1);
+
+                ballX = Math.Clamp((int)Math.Round(ballPos), 0, 121);
                     walkerLbl.Text = runFrame == 0 ? "🚶" : "🏃";
                     walkerLbl.X = Math.Clamp(walkerX, 0, 120);
                     walkerLbl.Y = walkerY;
