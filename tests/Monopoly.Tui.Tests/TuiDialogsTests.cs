@@ -1189,4 +1189,32 @@ public sealed class TuiDialogsTests
         Assert.DoesNotContain("Bankrupt", screen);
         Assert.Contains("Confirm", screen);
     }
+
+    [Fact]
+    public void NewGameDialog_PreservesRegisteredNamesWithoutPaddingPlaceholders()
+    {
+        TuiDialogs.GameSettings? saved = null;
+        var initial = new TuiDialogs.GameSettings(
+            HumanPlayers: 1,
+            BotPlayers: 4,
+            FreeParkingPot: true,
+            AuctionOnDecline: true,
+            DoubleGoOnLanding: true,
+            RenderDelayMs: 150,
+            HumanNames: ["Brad", "Jacob", "Oscar"]);
+
+        var dialog = TuiDialogs.CreateNewGameDialog(initial, _ => { }, onSave: s => saved = s);
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var saveBtn = dialog.Buttons.First(b => b.Text.Contains("Save"));
+        saveBtn.NewKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
+
+        Assert.NotNull(saved);
+        Assert.NotNull(saved.HumanNames);
+        Assert.Equal(["Brad", "Jacob", "Oscar"], saved.HumanNames);
+    }
 }

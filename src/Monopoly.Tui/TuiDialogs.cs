@@ -3069,7 +3069,7 @@ public static class TuiDialogs
         for (var i = 0; i < 5; i++)
             humanNames[i] = initial.HumanNames is not null && i < initial.HumanNames.Length && !string.IsNullOrWhiteSpace(initial.HumanNames[i])
                 ? initial.HumanNames[i]
-                : i == 0 ? "Brad" : $"Player {i + 1}";
+                : i == 0 && (initial.HumanNames is null || initial.HumanNames.Length == 0) ? "Brad" : "";
 
         var rowY = 1;
         var humansLbl = new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, CanFocus = true };
