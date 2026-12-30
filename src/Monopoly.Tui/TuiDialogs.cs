@@ -61,7 +61,8 @@ public static class TuiDialogs
         Action<GameAction> onSelected,
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
-        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
+        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null,
+        Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
         if (actions.OfType<GameAction.AcceptTrade>().FirstOrDefault() is { } accept)
             return CreateIncomingTradeDialog(view, accept, actions, onSelected, scheme, minTop);
@@ -74,7 +75,7 @@ public static class TuiDialogs
 
         if (actions.Any(a => a is GameAction.DeclareBankruptcy { Shortfall: > 0 }) &&
             actions.Any(a => a is GameAction.SellHouse or GameAction.MortgageProperty))
-            return CreateRaiseFundsDialog(view, actions, onSelected, scheme, minTop, onHighlightChanged);
+            return CreateRaiseFundsDialog(view, actions, onSelected, scheme, minTop, onHighlightChanged, onBatchSelected);
 
         if (actions.OfType<GameAction.BuyProperty>().FirstOrDefault() is { } buy)
             return CreateBuyPropertyDialog(view, buy, actions, onSelected, scheme, minTop);
@@ -1257,7 +1258,8 @@ public static class TuiDialogs
         Action<GameAction> onSelected,
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
-        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
+        Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null,
+        Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var currentCash = me?.Cash ?? 0;
@@ -1602,11 +1604,55 @@ public static class TuiDialogs
         var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
         confirmBtn.Accepting += (_, e) =>
         {
-            var firstSelected = Array.FindIndex(selectedCounts, c => c > 0);
-            var chosen = firstSelected >= 0
-                ? raiseActions[firstSelected]
-                : bankruptAction;
-            onSelected(chosen);
+            var batch = new List<GameAction>();
+            var maxHousesToSell = 0;
+            for (var i = 0; i < raiseActions.Count; i++)
+            {
+                if (raiseActions[i] is GameAction.SellHouse sh)
+                {
+                    var housesHere = view.Properties.FirstOrDefault(p => p.Position == sh.Position)?.Houses ?? 0;
+                    var sellCount = Math.Min(selectedCounts[i], housesHere);
+                    if (sellCount > maxHousesToSell)
+                        maxHousesToSell = sellCount;
+                }
+            }
+            for (var r = 0; r < maxHousesToSell; r++)
+            {
+                for (var i = 0; i < raiseActions.Count; i++)
+                {
+                    if (raiseActions[i] is GameAction.SellHouse sh)
+                    {
+                        var housesHere = view.Properties.FirstOrDefault(p => p.Position == sh.Position)?.Houses ?? 0;
+                        if (Math.Min(selectedCounts[i], housesHere) > r)
+                            batch.Add(sh);
+                    }
+                }
+            }
+            for (var i = 0; i < raiseActions.Count; i++)
+            {
+                if (selectedCounts[i] <= 0) continue;
+                if (raiseActions[i] is GameAction.MortgageProperty mp)
+                    batch.Add(mp);
+                else if (raiseActions[i] is GameAction.SellHouse sh)
+                {
+                    var housesHere = view.Properties.FirstOrDefault(p => p.Position == sh.Position)?.Houses ?? 0;
+                    if (selectedCounts[i] > housesHere)
+                        batch.Add(new GameAction.MortgageProperty(sh.Position));
+                }
+            }
+
+            if (batch.Count == 0)
+            {
+                onSelected(bankruptAction);
+            }
+            else if (onBatchSelected is not null)
+            {
+                onBatchSelected(batch);
+            }
+            else
+            {
+                onSelected(batch[0]);
+            }
             dialog.RequestStop();
             e.Handled = true;
         };

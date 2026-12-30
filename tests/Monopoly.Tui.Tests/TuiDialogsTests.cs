@@ -970,4 +970,41 @@ public sealed class TuiDialogsTests
 
         Assert.Equal(expected, line);
     }
+
+    [Fact]
+    public void UnmortgageDialog_ConfirmReturnsAllSelectedPropertiesInBatch()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 900, 0, false, 0, 0, false, [1, 5, 37], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position is 1 or 5 or 37 ? meId : null, 0, t.Position is 1 or 5 or 37)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+        var actions = new List<GameAction.UnmortgageProperty> { new(1), new(5), new(37) };
+        IReadOnlyList<GameAction>? batch = null;
+
+        var dialog = TuiDialogs.CreateUnmortgageDialog(view, actions, _ => { }, onBatchSelected: b => batch = b);
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Select Old Kent Rd (1) and King's Cross (5)
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Space);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Tab);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Space);
+        app.LayoutAndDraw(true);
+
+        // Tab to Confirm and press Enter
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Tab);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Tab);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Tab);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
+
+        Assert.NotNull(batch);
+        Assert.Equal([new GameAction.UnmortgageProperty(1), new GameAction.UnmortgageProperty(5)], batch);
+    }
 }
