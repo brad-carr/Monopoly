@@ -2198,7 +2198,8 @@ public static class TuiDialogs
                 }
             }
             var cost = TotalCost();
-            footerLbl.Text = $"Selected: -£{cost} (new balance: £{cash - cost})";
+            var sign = cost > 0 ? "-" : "";
+            footerLbl.Text = $"Selected: {sign}£{cost} (new balance: £{cash - cost})";
             footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(cost > 0 ? Terminal.Gui.Drawing.Color.BrightCyan : Terminal.Gui.Drawing.Color.Gray, bg)));
             footerLbl.SetNeedsDraw();
@@ -2443,6 +2444,182 @@ public static class TuiDialogs
         dialog.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
+            {
+                dialog.RequestStop();
+                e.Handled = true;
+            }
+        };
+
+        if (positions.Count > 0 && rowLabels.TryGetValue(positions[0], out var first))
+            first.SetFocus();
+
+        return dialog;
+    }
+
+    public static Dialog CreateUnmortgageDialog(
+        GameView view,
+        IReadOnlyList<GameAction.UnmortgageProperty> unmortgageActions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
+    {
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var cash = me?.Cash ?? 0;
+        var positions = unmortgageActions.Select(a => a.Position).Distinct().OrderBy(p => p).ToList();
+        var maxNameW = positions.Count > 0 ? positions.Max(p => view.Tiles[p].Name.Length) : 10;
+        var selected = new HashSet<int>();
+
+        int UnmortgageCost(int pos) => (int)Math.Ceiling(view.Tiles[pos].MortgageValue * 1.1);
+        int TotalCost() => selected.Sum(UnmortgageCost);
+
+        var dialog = new Dialog
+        {
+            Title = " Unmortgage Properties ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 60,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+
+        var rowLabels = new Dictionary<int, Label>();
+        var rowY = 1;
+
+        string FormatRow(int pos)
+        {
+            var tile = view.Tiles[pos];
+            var mark = selected.Contains(pos) ? "[x]" : "[ ]";
+            return $" {mark} Unmortgage {tile.Name.PadRight(maxNameW)} (-£{UnmortgageCost(pos),3})";
+        }
+
+        var footerLbl = new Label
+        {
+            X = 1,
+            Y = rowY + positions.Count + 1,
+            Width = Dim.Fill(1),
+            Height = 1,
+        };
+
+        var hintLbl = new Label
+        {
+            X = 1,
+            Y = rowY + positions.Count + 2,
+            Width = Dim.Fill(1),
+            Height = 1,
+            Text = "Space toggle   Enter confirm",
+        };
+        hintLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
+
+        var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
+
+        void Refresh()
+        {
+            foreach (var p in positions)
+            {
+                if (rowLabels.TryGetValue(p, out var l))
+                {
+                    l.Text = FormatRow(p);
+                    l.SetNeedsDraw();
+                }
+            }
+            var cost = TotalCost();
+            var remaining = cash - cost;
+            var color = cost == 0
+                ? Terminal.Gui.Drawing.Color.Gray
+                : remaining < 0
+                    ? Terminal.Gui.Drawing.Color.BrightRed
+                    : Terminal.Gui.Drawing.Color.BrightGreen;
+            var sign = cost > 0 ? "-" : "";
+            var remSign = remaining < 0 ? "-" : "";
+            footerLbl.Text = $"Selected: {sign}£{cost} (new balance: {remSign}£{Math.Abs(remaining)})";
+            footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(color, bg)));
+            footerLbl.SetNeedsDraw();
+            confirmBtn.Text = remaining < 0 ? "Can't afford" : "Confirm";
+            confirmBtn.Enabled = remaining >= 0;
+        }
+
+        foreach (var pos in positions)
+        {
+            var captured = pos;
+            var lbl = new Label
+            {
+                X = 1,
+                Y = rowY++,
+                Width = Dim.Fill(1),
+                Height = 1,
+                CanFocus = true,
+                Text = FormatRow(pos),
+            };
+            lbl.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Space)
+                {
+                    if (!selected.Add(captured))
+                        selected.Remove(captured);
+                    Refresh();
+                    e.Handled = true;
+                }
+                else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter && cash - TotalCost() < 0)
+                {
+                    e.Handled = true;
+                }
+            };
+            rowLabels[pos] = lbl;
+            dialog.Add(lbl);
+        }
+
+        dialog.Add(footerLbl, hintLbl);
+        Refresh();
+
+        var cancelBtn = new Button { Text = "Cancel" };
+        cancelBtn.Accepting += (_, e) =>
+        {
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+        dialog.AddButton(cancelBtn);
+
+        confirmBtn.Accepting += (_, e) =>
+        {
+            if (cash - TotalCost() < 0)
+            {
+                e.Handled = true;
+                return;
+            }
+            if (selected.Count > 0)
+            {
+                var firstPos = positions.First(p => selected.Contains(p));
+                var action = unmortgageActions.FirstOrDefault(a => a.Position == firstPos) ?? unmortgageActions[0];
+                dialog.RequestStop();
+                onSelected(action);
+            }
+            else
+            {
+                dialog.RequestStop();
+            }
+            e.Handled = true;
+        };
+        dialog.AddButton(confirmBtn);
+
+        dialog.Accepting += (_, e) =>
+        {
+            if (cash - TotalCost() < 0)
+                e.Handled = true;
+        };
+
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter && cash - TotalCost() < 0)
+            {
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
             {
                 dialog.RequestStop();
                 e.Handled = true;

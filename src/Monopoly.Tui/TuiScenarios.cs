@@ -192,7 +192,7 @@ public static class TuiScenarios
                 18,
                 brad,
                 tiles,
-                BasePlayers(brad, alice, charlie, diana, bradCash: 650, bradPos: 12, bradOwned: [1, 5, 11, 37]),
+                BasePlayers(brad, alice, charlie, diana, bradCash: 200, bradPos: 12, bradOwned: [1, 5, 11, 37]),
                 Props(tiles, (1, brad, 0, true), (5, brad, 0, true), (11, brad, 0, false), (37, brad, 0, true)),
                 32, 12),
             [

@@ -12,6 +12,8 @@ public sealed class MonopolyTuiApp : Window
     private readonly Label _statusLabel;
     private Action<Terminal.Gui.Input.Key>? _turnKeyHandler;
     private object? _walkerTimeout;
+    private Label? _walkerLbl;
+    private Label? _ballLbl;
 
     private void StopWalker()
     {
@@ -20,6 +22,11 @@ public sealed class MonopolyTuiApp : Window
             App?.RemoveTimeout(_walkerTimeout);
             _walkerTimeout = null;
         }
+        if (_walkerLbl is not null)
+            _walkerLbl.Visible = false;
+        if (_ballLbl is not null)
+            _ballLbl.Visible = false;
+        _statusBar.SetNeedsDraw();
     }
 
     public int StatsTableBottomY => _boardView.StatsTableBottomY;
@@ -231,7 +238,7 @@ public sealed class MonopolyTuiApp : Window
 
         void ShowPicker(string title, IReadOnlyList<Monopoly.Core.Abstractions.GameAction> choices)
         {
-            StopWalker();
+            SetDimmed(true);
             var picker = TuiDialogs.CreateActionPickerDialog(
                 title,
                 view,
@@ -243,8 +250,15 @@ public sealed class MonopolyTuiApp : Window
                 },
                 GetScheme(),
                 _boardView.StatsTableBottomY);
-            App?.Run(picker);
-            picker.Dispose();
+            try
+            {
+                App?.Run(picker);
+            }
+            finally
+            {
+                picker.Dispose();
+                SetDimmed(false);
+            }
         }
 
         _turnKeyHandler = key =>
@@ -257,7 +271,7 @@ public sealed class MonopolyTuiApp : Window
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.B && hasBuild)
             {
-                StopWalker();
+                SetDimmed(true);
                 var buildChoices = actions.OfType<Monopoly.Core.Abstractions.GameAction.BuildHouse>().ToList();
                 var dlg = TuiDialogs.CreateBuildHousesDialog(
                     view,
@@ -269,8 +283,15 @@ public sealed class MonopolyTuiApp : Window
                     },
                     GetScheme(),
                     _boardView.StatsTableBottomY);
-                App?.Run(dlg);
-                dlg.Dispose();
+                try
+                {
+                    App?.Run(dlg);
+                }
+                finally
+                {
+                    dlg.Dispose();
+                    SetDimmed(false);
+                }
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.S && hasSell)
             {
@@ -278,7 +299,7 @@ public sealed class MonopolyTuiApp : Window
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.M && hasMortgage)
             {
-                StopWalker();
+                SetDimmed(true);
                 var mortgageChoices = actions.OfType<Monopoly.Core.Abstractions.GameAction.MortgageProperty>().ToList();
                 var dlg = TuiDialogs.CreateMortgageDialog(
                     view,
@@ -290,12 +311,39 @@ public sealed class MonopolyTuiApp : Window
                     },
                     GetScheme(),
                     _boardView.StatsTableBottomY);
-                App?.Run(dlg);
-                dlg.Dispose();
+                try
+                {
+                    App?.Run(dlg);
+                }
+                finally
+                {
+                    dlg.Dispose();
+                    SetDimmed(false);
+                }
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.U && hasUnmortgage)
             {
-                ShowPicker("Unmortgage Property", actions.Where(a => a is Monopoly.Core.Abstractions.GameAction.UnmortgageProperty).ToList());
+                SetDimmed(true);
+                var unmortgageChoices = actions.OfType<Monopoly.Core.Abstractions.GameAction.UnmortgageProperty>().ToList();
+                var dlg = TuiDialogs.CreateUnmortgageDialog(
+                    view,
+                    unmortgageChoices,
+                    chosen =>
+                    {
+                        ClearTurnBar();
+                        onSelected(chosen);
+                    },
+                    GetScheme(),
+                    _boardView.StatsTableBottomY);
+                try
+                {
+                    App?.Run(dlg);
+                }
+                finally
+                {
+                    dlg.Dispose();
+                    SetDimmed(false);
+                }
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.T && hasTrade)
             {
@@ -338,6 +386,7 @@ public sealed class MonopolyTuiApp : Window
             };
             ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, barBg)));
             _statusBar.Add(ballLbl);
+            _ballLbl = ballLbl;
 
             var walkerLbl = new Label
             {
@@ -350,6 +399,7 @@ public sealed class MonopolyTuiApp : Window
             };
             walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
             _statusBar.Add(walkerLbl);
+            _walkerLbl = walkerLbl;
 
             void UpdateSchemes(Color ballBg, Color runnerBg)
             {
