@@ -39,10 +39,30 @@ public sealed class MonopolyTuiApp : Window
         _boardView.IsDimmed = dimmed;
     }
 
+    public void ApplyTheme(string? name)
+    {
+        MonopolyTheme.SetCurrent(name);
+        MonopolyTheme.Current.ApplyToTerminal();
+        var scheme = MonopolyTheme.CreateDialogScheme();
+        if (scheme is not null)
+            SetScheme(scheme);
+        SetNeedsDraw();
+    }
+
+    public void ApplyAlignment(string? alignment)
+    {
+        var centered = string.Equals(alignment, "Center", StringComparison.OrdinalIgnoreCase);
+        _boardView.X = centered ? Pos.Center() : 0;
+        _boardView.Y = centered ? Pos.Center() : 0;
+        _boardView.SetNeedsLayout();
+        SetNeedsDraw();
+    }
+
     public MonopolyTuiApp()
     {
         Title = string.Empty;
         BorderStyle = LineStyle.None;
+        ApplyTheme(MonopolyTheme.Current.Name);
 
         _boardView = new BoardView
         {
@@ -197,7 +217,7 @@ public sealed class MonopolyTuiApp : Window
         }
 
         // Powerline-style subtle slate bar matching the inactive breadcrumb pill (#313244)
-        var barBg = new Color(49, 50, 68);
+        var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.TurnBarBg;
         var barFill = new Label
         {
             X = 0,
@@ -547,7 +567,7 @@ public sealed class MonopolyTuiApp : Window
         StopWalker();
         _statusBar.RemoveAll();
         var x = 0;
-        var barBg = new Color(49, 50, 68);
+        var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.TurnBarBg;
         var badgeBg = new Color(0, 120, 180);
 
         var barFill = new Label

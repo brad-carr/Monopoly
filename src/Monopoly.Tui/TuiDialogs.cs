@@ -1405,12 +1405,12 @@ public static class TuiDialogs
             {
                 AddHint("←/→", Terminal.Gui.Drawing.Color.BrightCyan);
                 AddHint(" adjust houses / mortgage   ", Terminal.Gui.Drawing.Color.Gray);
-                AddHint("Space", Terminal.Gui.Drawing.Color.BrightCyan);
+                AddHint("Space", MonopolyTheme.Gold);
                 AddHint(" toggle", Terminal.Gui.Drawing.Color.Gray);
             }
             else
             {
-                AddHint("Space", Terminal.Gui.Drawing.Color.BrightCyan);
+                AddHint("Space", MonopolyTheme.Gold);
                 AddHint(" toggle mortgage", Terminal.Gui.Drawing.Color.Gray);
             }
             hintContainer.SetNeedsLayout();
@@ -3036,14 +3036,18 @@ public static class TuiDialogs
         bool DoubleGoOnLanding = false,
         bool FreeParkingPot = true,
         int RenderDelayMs = 150,
-        string[]? HumanNames = null);
+        string[]? HumanNames = null,
+        string? Theme = null,
+        string? Alignment = null);
 
     public static Dialog CreateNewGameDialog(
         GameSettings initial,
         Action<GameSettings> onStart,
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
-        Action<GameSettings>? onSave = null)
+        Action<GameSettings>? onSave = null,
+        Action<string>? onThemeChanged = null,
+        Action<string>? onAlignmentChanged = null)
     {
         var humans = Math.Clamp(initial.HumanPlayers, 0, 5);
         var bots = Math.Clamp(initial.BotPlayers, Math.Max(0, 2 - humans), 5 - humans);
@@ -3102,8 +3106,9 @@ public static class TuiDialogs
                     Height = 1,
                     Text = text,
                 };
+                var curBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
                 l.SetScheme(new Terminal.Gui.Drawing.Scheme(
-                    new Terminal.Gui.Drawing.Attribute(col, bg)));
+                    new Terminal.Gui.Drawing.Attribute(col, curBg)));
                 hintContainer.Add(l);
                 hx += text.Length;
             }
@@ -3111,21 +3116,21 @@ public static class TuiDialogs
         }
 
         void ShowPlayerHint() => SetHint(
-            ("←/→", Terminal.Gui.Drawing.Color.BrightCyan),
+            ("←/→", MonopolyTheme.Gold),
             (" adjust players   ", Terminal.Gui.Drawing.Color.Gray),
-            ("Enter", Terminal.Gui.Drawing.Color.BrightCyan),
+            ("Enter", MonopolyTheme.Gold),
             (" start", Terminal.Gui.Drawing.Color.Gray));
 
         void ShowToggleHint() => SetHint(
-            ("Space", Terminal.Gui.Drawing.Color.BrightCyan),
+            ("Space", MonopolyTheme.Gold),
             (" toggle   ", Terminal.Gui.Drawing.Color.Gray),
-            ("Enter", Terminal.Gui.Drawing.Color.BrightCyan),
+            ("Enter", MonopolyTheme.Gold),
             (" start", Terminal.Gui.Drawing.Color.Gray));
 
         void ShowNameHint() => SetHint(
-            ("Type", Terminal.Gui.Drawing.Color.BrightCyan),
+            ("Type", MonopolyTheme.Gold),
             (" player name   ", Terminal.Gui.Drawing.Color.Gray),
-            ("Enter", Terminal.Gui.Drawing.Color.BrightCyan),
+            ("Enter", MonopolyTheme.Gold),
             (" start", Terminal.Gui.Drawing.Color.Gray));
 
         var startBtn = new Button { Text = "Start Game", IsDefault = true };
@@ -3171,7 +3176,7 @@ public static class TuiDialogs
             auctionLbl.Y = offset + 2;
             doubleGoLbl.Y = offset + 3;
             freeParkingLbl.Y = offset + 4;
-            hintContainer.Y = offset + 6;
+            hintContainer.Y = offset + 9;
             nameContainer.SetNeedsLayout();
             dialog.SetNeedsLayout();
             UpdateStartEnabled();
@@ -3270,6 +3275,80 @@ public static class TuiDialogs
         dialog.AddButton(cancelBtn);
 
 
+        var themeNames = MonopolyTheme.All.Select(t => t.Name).ToList();
+        var themeIdx = Math.Max(0, themeNames.FindIndex(n => string.Equals(n, initial.Theme ?? MonopolyTheme.Current.Name, StringComparison.OrdinalIgnoreCase)));
+        var themeLbl = new Label
+        {
+            X = 2,
+            Y = Pos.Bottom(freeParkingLbl) + 1,
+            Width = Dim.Fill(2),
+            Height = 1,
+            CanFocus = true,
+            Text = $"Theme:                [{themeNames[themeIdx]}]",
+        };
+        void RotateTheme(int delta)
+        {
+            themeIdx = (themeIdx + delta + themeNames.Count) % themeNames.Count;
+            var name = themeNames[themeIdx];
+            themeLbl.Text = $"Theme:                [{name}]";
+            themeLbl.SetNeedsDraw();
+            MonopolyTheme.SetCurrent(name);
+            var nextScheme = MonopolyTheme.CreateDialogScheme();
+            if (nextScheme is not null)
+                dialog.SetScheme(nextScheme);
+            SetHint(("←/→", MonopolyTheme.Gold), (" rotate theme", MonopolyTheme.Muted));
+            onThemeChanged?.Invoke(name);
+            dialog.SetNeedsDraw();
+        }
+        themeLbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
+            {
+                RotateTheme(+1);
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft)
+            {
+                RotateTheme(-1);
+                e.Handled = true;
+            }
+        };
+        dialog.Add(themeLbl);
+
+        string[] alignNames = ["Top Left", "Center"];
+        var alignIdx = string.Equals(initial.Alignment, "Center", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        var alignLbl = new Label
+        {
+            X = 2,
+            Y = Pos.Bottom(themeLbl),
+            Width = Dim.Fill(2),
+            Height = 1,
+            CanFocus = true,
+            Text = $"Alignment:            [{alignNames[alignIdx]}]",
+        };
+        void RotateAlignment(int delta)
+        {
+            alignIdx = (alignIdx + delta + alignNames.Length) % alignNames.Length;
+            var name = alignNames[alignIdx];
+            alignLbl.Text = $"Alignment:            [{name}]";
+            alignLbl.SetNeedsDraw();
+            onAlignmentChanged?.Invoke(name);
+        }
+        alignLbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
+            {
+                RotateAlignment(+1);
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft)
+            {
+                RotateAlignment(-1);
+                e.Handled = true;
+            }
+        };
+        dialog.Add(alignLbl);
+
         if (onSave is not null)
         {
             var saveBtn = new Button { Text = "Save" };
@@ -3283,6 +3362,8 @@ public static class TuiDialogs
                     DoubleGoOnLanding = doubleGo,
                     FreeParkingPot = freeParking,
                     HumanNames = humanNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray(),
+                    Theme = themeNames[themeIdx],
+                    Alignment = alignNames[alignIdx],
                 });
                 SetHint(("✓ Saved to config.toml", Terminal.Gui.Drawing.Color.BrightGreen));
                 e.Handled = true;
@@ -3305,6 +3386,8 @@ public static class TuiDialogs
                 DoubleGoOnLanding = doubleGo,
                 FreeParkingPot = freeParking,
                 HumanNames = humanNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray(),
+                Theme = themeNames[themeIdx],
+                Alignment = alignNames[alignIdx],
             };
             dialog.RequestStop();
             onStart(next);

@@ -113,6 +113,12 @@ if (File.Exists(configPath))
             case "human_player_names" when !string.IsNullOrWhiteSpace(val):
                 configuredNames = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 break;
+            case "theme" when !string.IsNullOrWhiteSpace(val):
+                app.ApplyTheme(val);
+                break;
+            case "alignment" when !string.IsNullOrWhiteSpace(val):
+                app.ApplyAlignment(val);
+                break;
         }
     }
 }
@@ -208,8 +214,12 @@ _ = Task.Run(async () =>
                             $"auction_on_decline = {saved.AuctionOnDecline.ToString().ToLowerInvariant()}",
                             $"double_go_on_landing = {saved.DoubleGoOnLanding.ToString().ToLowerInvariant()}",
                             $"render_delay_ms = {saved.RenderDelayMs}",
+                            $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",
+                            $"alignment = \"{saved.Alignment ?? "Top Left"}\"",
                         ]);
-                    });
+                    },
+                    onThemeChanged: name => app.ApplyTheme(name),
+                    onAlignmentChanged: name => app.ApplyAlignment(name));
                 try
                 {
                     uiApp.Run(dlg);
@@ -284,6 +294,13 @@ _ = Task.Run(async () =>
     }
 });
 
-uiApp.Run(app);
+try
+{
+    uiApp.Run(app);
+}
+finally
+{
+    MonopolyTheme.ResetTerminal();
+}
 cts.Cancel();
 return 0;
