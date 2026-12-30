@@ -959,9 +959,21 @@ public sealed class BoardView : View
         // Vertical axis: left side is lighter, seam is border, right side is darker.
         var leftW = frame.Reverse ? frame.Split : 6 - frame.Split;
         var seamCol = 1 + leftW;
-        SetAttribute(smoothLight);
-        Move(x, y);
-        AddStr(row[..seamCol]);
+        var glint = t is >= 0.25 and <= 0.75 && rowIdx == 0;
+        if (glint && seamCol > 0)
+        {
+            SetAttribute(new Attribute(MonopolyTheme.Text, LerpColor(MonopolyTheme.DiceHighlightBg, MonopolyTheme.DiceSeamFg, 0.35)));
+            Move(x, y);
+            AddStr(row[..1]);
+            SetAttribute(smoothLight);
+            AddStr(row[1..seamCol]);
+        }
+        else
+        {
+            SetAttribute(smoothLight);
+            Move(x, y);
+            AddStr(row[..seamCol]);
+        }
         SetAttribute(smoothSeam);
         AddStr(row[seamCol..(seamCol + 1)]);
         SetAttribute(smoothDark);
@@ -1061,7 +1073,7 @@ public sealed class BoardView : View
         for (var c = 0; c < 5; c++)
         {
             var hasPip = face[0][c] != ' ' || face[1][c] != ' ' || face[2][c] != ' ';
-            chars[c] = hasPip ? '▬' : ' ';
+            chars[c] = hasPip ? '⬬' : ' ';
         }
         return new string(chars);
     }
@@ -1071,7 +1083,7 @@ public sealed class BoardView : View
         if (width <= 0) return "";
         if (width >= 5) return CenterText(row, width);
 
-        var pip = width <= 2 ? '╵' : '•';
+        var pip = width <= 2 ? '⬮' : '•';
         var chars = new char[width];
         for (var col = 0; col < width; col++)
         {
