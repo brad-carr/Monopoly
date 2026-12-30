@@ -316,13 +316,14 @@ public sealed class BoardView : View
                 var rightDownHeavy = rightPos + 1 == _currentPlayerPos;
                 var rightHorizHeavy = rightUpHeavy || rightDownHeavy;
 
-                SetAttribute(leftDivColor is { } lc ? new Attribute(lc, _baseBackground) : borderAttr);
+                var highlightBg = MonopolyTheme.Current.UseTerminalDefault ? _baseBackground : MonopolyTheme.CardBg;
+                SetAttribute(leftDivColor is { } lc ? new Attribute(lc, highlightBg) : borderAttr);
                 Move(0, y);
                 AddStr(MixedJunction('├', leftUpHeavy, leftDownHeavy, false, leftHorizHeavy)
                     + new string(leftHorizHeavy ? '━' : '─', CellWidth)
                     + MixedJunction('┤', right: false, left: leftHorizHeavy, up: leftUpHeavy, down: leftDownHeavy));
 
-                SetAttribute(rightDivColor is { } rc ? new Attribute(rc, _baseBackground) : borderAttr);
+                SetAttribute(rightDivColor is { } rc ? new Attribute(rc, highlightBg) : borderAttr);
                 Move((CellWidth + 1) * 10, y);
                 AddStr(MixedJunction('├', rightUpHeavy, rightDownHeavy, false, rightHorizHeavy)
                     + new string(rightHorizHeavy ? '━' : '─', CellWidth)

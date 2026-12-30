@@ -56,7 +56,7 @@ public static class MonopolyTheme
         DialogBg: new(0x13, 0x23, 0x19),     // Darker Pine
         DimBg: new(0x0F, 0x1A, 0x13),        // Muted Forest
         TurnBarBg: new(0x24, 0x3B, 0x2E),    // Slate Pine
-        Border: new(0x4E, 0x6E, 0x5B),       // Sage Rule
+        Border: new(0x6D, 0x94, 0x7D),       // Lighter Sage Rule
         BorderHeavy: new(0xCD, 0xE6, 0xD0),  // Official Mint
         Text: new(0xF2, 0xF5, 0xF0),         // Soft Cream
         Muted: new(0x9F, 0xB3, 0xA6),        // Dusty Sage
