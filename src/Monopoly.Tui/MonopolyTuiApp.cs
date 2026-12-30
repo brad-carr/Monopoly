@@ -130,6 +130,40 @@ public sealed class MonopolyTuiApp : Window
         ShowActionBar("Welcome!", [], () => ConfirmQuit());
     }
 
+    private const int BarSidePadding = 2;
+
+    public static (int PitStart, int PitEnd) GetPitBounds(int startX) =>
+        (startX + BarSidePadding, 114 - BarSidePadding - 1);
+
+    private void AddHalfPipeAndShim(int startX, Color badgeBg, Color barBg, int badgeLen)
+    {
+        var termBg = MonopolyTheme.Current.UseTerminalDefault ? Color.Black : MonopolyTheme.TerminalBg;
+        var (pitStart, pitEnd) = GetPitBounds(startX);
+        if (pitStart < pitEnd)
+        {
+            var leftRamp = new Label { X = pitStart, Y = 1, Width = 1, Height = 1, Text = "◣" };
+            leftRamp.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(barBg, termBg)));
+            _statusBar.Add(leftRamp);
+
+            if (pitEnd - pitStart - 1 > 0)
+            {
+                var pitFill = new Label { X = pitStart + 1, Y = 1, Width = pitEnd - pitStart - 1, Height = 1, Text = new string(' ', pitEnd - pitStart - 1) };
+                pitFill.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(termBg, termBg)));
+                _statusBar.Add(pitFill);
+            }
+
+            var rightRamp = new Label { X = pitEnd, Y = 1, Width = 1, Height = 1, Text = "◢" };
+            rightRamp.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(barBg, termBg)));
+            _statusBar.Add(rightRamp);
+        }
+
+        var pillShim = new Label { X = 0, Y = 2, Width = badgeLen, Height = 1, Text = new string('▔', badgeLen) };
+        pillShim.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(badgeBg, termBg)));
+        var barShim = new Label { X = badgeLen, Y = 2, Width = 122 - badgeLen, Height = 1, Text = new string('▔', 122 - badgeLen) };
+        barShim.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(barBg, termBg)));
+        _statusBar.Add(pillShim, barShim);
+    }
+
     private void AddQuitHint(Color? bgOverride = null, int y = 0)
     {
         var baseAttr = GetAttributeForRole(VisualRole.Normal);
@@ -278,6 +312,7 @@ public sealed class MonopolyTuiApp : Window
         if (hasUnmortgage) AddKey("U", "Unmortgage");
         if (hasTrade) AddKey("T", "Trade");
         AddKey("Enter", "End Turn");
+        AddHalfPipeAndShim(x, badgeBg, barBg, " Your Turn ".Length);
 
         void ShowPicker(string title, IReadOnlyList<Monopoly.Core.Abstractions.GameAction> choices)
         {
@@ -419,7 +454,7 @@ public sealed class MonopolyTuiApp : Window
             }
         };
 
-        _statusBar.Height = 2;
+        _statusBar.Height = 3;
         _statusBar.Y = Pos.Bottom(_boardView);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
@@ -449,7 +484,7 @@ public sealed class MonopolyTuiApp : Window
                 Text = ballFrames[0],
                 Visible = false,
             };
-            ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, barBg)));
+            ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
             _statusBar.Add(ballLbl);
             _ballLbl = ballLbl;
 
@@ -462,14 +497,14 @@ public sealed class MonopolyTuiApp : Window
                 Text = "🚶",
                 Visible = false,
             };
-            walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
+            walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
             _statusBar.Add(walkerLbl);
             _walkerLbl = walkerLbl;
 
             void UpdateSchemes(Color ballBg, Color runnerBg)
             {
-                ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, ballBg)));
-                walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, runnerBg)));
+                ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
+                walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
             }
 
             _walkerTimeout = App?.AddTimeout(TimeSpan.FromSeconds(10), () =>
@@ -512,18 +547,18 @@ public sealed class MonopolyTuiApp : Window
                             ballVel = 3.2;
                         }
                     }
-                    if (ballY == 1 && ballX < walkerStart)
+                    if (ballY == 1 && ballX <= walkerStart + BarSidePadding + 2)
                     {
                         // Guard: ball can never roll through "End Turn" text
                         ballY = 0;
                         ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
                     }
-                    if (walkerX <= walkerStart)
+                    if (walkerX <= walkerStart + BarSidePadding + 2)
                     {
-                        // Runner jumps independently once reaching "n" of End Turn
+                        // Runner jumps up right before the left half-pipe ramp
                         phase = 1;
                         walkerY = 0;
-                        walkerX = walkerStart - 1;
+                        walkerX = walkerStart + BarSidePadding - 1;
                         walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
                     }
                 }
@@ -629,6 +664,8 @@ public sealed class MonopolyTuiApp : Window
             AddSeg($" {label}  ", MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text, barBg);
         }
 
+        AddHalfPipeAndShim(x, badgeBg, barBg, badgeText.Length);
+
         _turnKeyHandler = key =>
         {
             var k = key.KeyCode;
@@ -648,7 +685,7 @@ public sealed class MonopolyTuiApp : Window
             }
         };
 
-        _statusBar.Height = 2;
+        _statusBar.Height = 3;
         _statusBar.Y = Pos.Bottom(_boardView);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
@@ -670,19 +707,19 @@ public sealed class MonopolyTuiApp : Window
             var phase = 0;
 
             var ballLbl = new Label { X = (int)Math.Round(ballPos), Y = 1, Width = 1, Height = 1, Text = ballFrames[0], Visible = false };
-            ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, barBg)));
+            ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
             _statusBar.Add(ballLbl);
             _ballLbl = ballLbl;
 
             var walkerLbl = new Label { X = walkerX, Y = 1, Width = 2, Height = 1, Text = "🚶", Visible = false };
-            walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
+            walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
             _statusBar.Add(walkerLbl);
             _walkerLbl = walkerLbl;
 
             void UpdateSchemes(Color bBg, Color rBg)
             {
-                ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bBg)));
-                walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, rBg)));
+                ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
+                walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
             }
 
             _walkerTimeout = App?.AddTimeout(TimeSpan.FromSeconds(10), () =>
@@ -717,7 +754,7 @@ public sealed class MonopolyTuiApp : Window
                             }
                             else ballVel = 3.2;
                         }
-                        if (ballY == 1 && ballX < walkerStart)
+                        if (ballY == 1 && ballX <= walkerStart + BarSidePadding + 2)
                         {
                             ballY = 0;
                             ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
@@ -771,7 +808,7 @@ public sealed class MonopolyTuiApp : Window
     {
         StopWalker();
         _turnKeyHandler = null;
-        _statusBar.Height = 1;
+        _statusBar.Height = 3;
         _statusBar.Y = Pos.Bottom(_boardView);
         _statusBar.RemoveAll();
         var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.BoardBg;

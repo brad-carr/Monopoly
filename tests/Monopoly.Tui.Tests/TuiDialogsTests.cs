@@ -1217,4 +1217,12 @@ public sealed class TuiDialogsTests
         Assert.NotNull(saved.HumanNames);
         Assert.Equal(["Brad", "Jacob", "Oscar"], saved.HumanNames);
     }
+
+    [Fact]
+    public void GetPitBounds_MatchesSymmetricPadding()
+    {
+        var (pitStart, pitEnd) = MonopolyTuiApp.GetPitBounds(40);
+        Assert.Equal(42, pitStart);
+        Assert.Equal(111, pitEnd);
+    }
 }
