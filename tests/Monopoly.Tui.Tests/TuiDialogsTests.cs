@@ -1225,4 +1225,25 @@ public sealed class TuiDialogsTests
         Assert.Equal(40, pitStart);
         Assert.Equal(111, pitEnd);
     }
+
+    [Theory]
+    [InlineData(false, 2, 3, "Brad rolled 2+3")]
+    [InlineData(false, 4, 4, "Brad rolled 4+4 (double)")]
+    [InlineData(true, 2, 3, "Brad rolled 2+3 (still in Jail)")]
+    [InlineData(true, 4, 4, "Brad rolled 4+4 (double, jailbreak!)")]
+    public void DiceRolled_FormatsJailAndDoubleMessages(bool inJail, int d1, int d2, string expected)
+    {
+        var tiles = CreateView(cash: 1500).Tiles;
+        var id = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(id, "Brad", "🎩", 1500, inJail ? 10 : 0, inJail, inJail ? 1 : 0, 0, false, [], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, id, tiles, players, props, 32, 12);
+
+        var (line, _) = TuiGameRenderer.FormatEvent(new GameEvent.DiceRolled(id, d1, d2, d1 == d2), view);
+
+        Assert.Equal(expected, line);
+    }
 }

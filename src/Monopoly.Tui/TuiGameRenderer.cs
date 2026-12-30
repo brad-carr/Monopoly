@@ -37,7 +37,7 @@ public sealed class TuiGameRenderer(
         return e switch
         {
             GameEvent.DiceRolled d => (
-                $"{Name(d.AccountId)} rolled {d.Die1}+{d.Die2}{(d.IsDouble ? " (double)" : "")}",
+                $"{Name(d.AccountId)} rolled {d.Die1}+{d.Die2}{(view.Players.FirstOrDefault(p => p.Id == d.AccountId)?.InJail == true ? (d.IsDouble ? " (double, jailbreak!)" : " (still in Jail)") : (d.IsDouble ? " (double)" : ""))}",
                 (d.Die1, d.Die2, d.IsDouble, Name(d.AccountId))),
             GameEvent.PlayerMoved m => (
                 $"{Name(m.AccountId)} -> {Tile(m.ToPosition)}{(m.PassedGo ? (m.ToPosition == 0 ? $" (+£{(doubleGoOnLanding ? goSalary * 2 : goSalary)})" : $" (+£{goSalary} passed GO)") : "")}",
