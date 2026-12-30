@@ -107,6 +107,56 @@ public sealed class BoardView : View
     public int StatsTableBottomY { get; private set; }
     public int BoardBottomY { get; private set; }
 
+    private int _eventScrollTop = -1; // -1 = follow tail (last maxEvents lines)
+    private int _lastMaxEvents;
+    private int _scrollToEndY = -1;
+    private int _scrollToEndX1 = -1;
+    private int _scrollToEndX2 = -1;
+
+    public void ScrollEvents(int delta)
+    {
+        var maxTop = Math.Max(0, _events.Count - _lastMaxEvents);
+        if (maxTop == 0)
+        {
+            _eventScrollTop = -1;
+            return;
+        }
+        var current = _eventScrollTop < 0 ? maxTop : _eventScrollTop;
+        var next = Math.Clamp(current - delta, 0, maxTop);
+        var nextTop = next >= maxTop ? -1 : next;
+        if (nextTop != _eventScrollTop)
+        {
+            _eventScrollTop = nextTop;
+            SetNeedsDraw();
+        }
+    }
+
+    protected override bool OnMouseEvent(Terminal.Gui.Input.Mouse eventArgs)
+    {
+        if (eventArgs.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.WheeledUp))
+        {
+            ScrollEvents(+1);
+            return true;
+        }
+        if (eventArgs.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.WheeledDown))
+        {
+            ScrollEvents(-1);
+            return true;
+        }
+        if (eventArgs.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked)
+            && _eventScrollTop >= 0
+            && eventArgs.Position is { } p
+            && p.Y == _scrollToEndY
+            && p.X >= _scrollToEndX1
+            && p.X <= _scrollToEndX2)
+        {
+            _eventScrollTop = -1;
+            SetNeedsDraw();
+            return true;
+        }
+        return base.OnMouseEvent(eventArgs);
+    }
+
     private Color _baseBackground = Color.Black;
     private int _currentPlayerPos = -1;
     private Color? _currentPlayerColor;
@@ -128,7 +178,11 @@ public sealed class BoardView : View
         {
             _events.Add(eventLine);
             if (_events.Count > 100)
+            {
                 _events.RemoveAt(0);
+                if (_eventScrollTop > 0)
+                    _eventScrollTop--;
+            }
         }
         if (dice is not null)
             _lastDice = dice;
@@ -673,10 +727,15 @@ public sealed class BoardView : View
 
         // Recent events
         var maxEvents = Math.Max(0, (startY + height - 2) - y - 1);
+        _lastMaxEvents = maxEvents;
+        var maxTop = Math.Max(0, _events.Count - maxEvents);
+        if (_eventScrollTop >= maxTop)
+            _eventScrollTop = -1;
         SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
         Move(startX + 2, y++);
-        AddStr("Recent events:");
-        var recent = _events.TakeLast(maxEvents).ToList();
+        AddStr(_eventScrollTop >= 0 ? "Recent events (scrolled):" : "Recent events:");
+        var startIdx = _eventScrollTop < 0 ? maxTop : _eventScrollTop;
+        var recent = _events.Skip(startIdx).Take(maxEvents).ToList();
         var evWidth = Math.Max(10, width - 28);
         foreach (var line in recent)
         {
@@ -687,6 +746,23 @@ public sealed class BoardView : View
         }
 
         // Legend pinned near bottom of center panel
+        if (_eventScrollTop >= 0)
+        {
+            var hint = "[scroll to end]";
+            var hx = startX + 4;
+            var hy = startY + height - 2;
+            SetAttribute(new Attribute(Color.BrightCyan, defaultAttr.Background));
+            Move(hx, hy);
+            AddStr(hint);
+            _scrollToEndY = hy;
+            _scrollToEndX1 = hx;
+            _scrollToEndX2 = hx + hint.Length - 1;
+        }
+        else
+        {
+            _scrollToEndY = -1;
+        }
+
         var legend = "❶ Visitor   ① Owner   ⌂1-4 Houses   ⌂1 Hotel   M Mortgaged";
         SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
         Move(startX + Math.Max(0, (width - legend.Length) / 2), startY + height - 1);

@@ -113,8 +113,12 @@ IPlayerPersona[] personas =
 ];
 
 var board = UkEditionLoader.LoadBoard();
-var chance = new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards());
-var communityChest = new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards());
+var chanceCards = UkEditionLoader.LoadChanceCards().ToArray();
+var chestCards = UkEditionLoader.LoadCommunityChestCards().ToArray();
+Random.Shared.Shuffle(chanceCards);
+Random.Shared.Shuffle(chestCards);
+var chance = new Deck(DeckType.Chance, chanceCards);
+var communityChest = new Deck(DeckType.CommunityChest, chestCards);
 var engine = new GameEngine(board, chance, communityChest, personas, renderer: renderer);
 using var cts = new CancellationTokenSource();
 
