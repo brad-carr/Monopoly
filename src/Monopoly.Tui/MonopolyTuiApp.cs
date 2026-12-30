@@ -231,8 +231,7 @@ public sealed class MonopolyTuiApp : Window
         }
 
         if (hasBuild) AddKey("B", "Build");
-        if (hasSell) AddKey("S", "Sell");
-        if (hasMortgage) AddKey("M", "Mortgage");
+        if (hasSell || hasMortgage) AddKey("F", "Raise Funds");
         if (hasUnmortgage) AddKey("U", "Unmortgage");
         if (hasTrade) AddKey("T", "Trade");
         AddKey("Enter", "End Turn");
@@ -302,17 +301,15 @@ public sealed class MonopolyTuiApp : Window
                     SetDimmed(false);
                 }
             }
-            else if (k == Terminal.Gui.Drivers.KeyCode.S && hasSell)
-            {
-                ShowPicker("Sell House", actions.Where(a => a is Monopoly.Core.Abstractions.GameAction.SellHouse).ToList());
-            }
-            else if (k == Terminal.Gui.Drivers.KeyCode.M && hasMortgage)
+            else if (k == Terminal.Gui.Drivers.KeyCode.F && (hasSell || hasMortgage))
             {
                 SetDimmed(true);
-                var mortgageChoices = actions.OfType<Monopoly.Core.Abstractions.GameAction.MortgageProperty>().ToList();
-                var dlg = TuiDialogs.CreateMortgageDialog(
+                var raiseChoices = actions
+                    .Where(a => a is Monopoly.Core.Abstractions.GameAction.SellHouse or Monopoly.Core.Abstractions.GameAction.MortgageProperty)
+                    .ToList();
+                var (dlg, _) = TuiDialogs.CreateRaiseFundsDialog(
                     view,
-                    mortgageChoices,
+                    raiseChoices,
                     chosen =>
                     {
                         ClearTurnBar();

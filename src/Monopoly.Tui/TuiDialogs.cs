@@ -1259,7 +1259,7 @@ public static class TuiDialogs
         });
     }
 
-    private static (Dialog Dialog, ListView List) CreateRaiseFundsDialog(
+    public static (Dialog Dialog, ListView List) CreateRaiseFundsDialog(
         GameView view,
         IReadOnlyList<GameAction> actions,
         Action<GameAction> onSelected,
@@ -1468,7 +1468,7 @@ public static class TuiDialogs
             {
                 X = 2,
                 Y = rowY++,
-                Width = initialText.Length + 4,
+                Width = initialText.Length,
                 Height = 1,
                 CanFocus = true,
                 Text = initialText,
@@ -1590,6 +1590,20 @@ public static class TuiDialogs
                 RefreshFooterAndHighlights();
             };
             content.Add(lbl);
+            if (raiseActions[idx] is GameAction.SellHouse sh)
+            {
+                AddGroupGutters(content, lbl.Y, view.Tiles[sh.Position].ColorGroup, normalAttr.Background, leftX: 1, rightX: Pos.Right(lbl));
+                var updateShims = AddHouseIconWithShims(
+                    dialog,
+                    iconX: 11,
+                    y: lbl.Y,
+                    group: view.Tiles[sh.Position].ColorGroup,
+                    isFocused: () => lbl.HasFocus,
+                    getNormalBg: () => normalAttr.Background,
+                    getFocusBg: () => normalAttr.Foreground,
+                    container: content);
+                lbl.HasFocusChanged += (_, _) => updateShims();
+            }
         }
 
         rowY++;
@@ -2109,6 +2123,60 @@ public static class TuiDialogs
         return (dialog, dummyList);
     }
 
+    private static void AddGroupGutters(
+        View target,
+        Pos y,
+        ColorGroup group,
+        Terminal.Gui.Drawing.Color bg,
+        int leftX = 1,
+        Pos? rightX = null)
+    {
+        if (group == ColorGroup.None)
+            return;
+        var (gBg, _) = BoardView.GetGroupColors(group);
+        var sc = new Terminal.Gui.Drawing.Scheme(new Terminal.Gui.Drawing.Attribute(gBg, bg));
+
+        var leftLbl = new Label
+        {
+            X = leftX,
+            Y = y,
+            Width = 1,
+            Height = 1,
+            CanFocus = false,
+            Text = "┃",
+        };
+        leftLbl.SetScheme(sc);
+
+        var rightLbl = new Label
+        {
+            X = rightX ?? Pos.AnchorEnd(2),
+            Y = y,
+            Width = 1,
+            Height = 1,
+            CanFocus = false,
+            Text = "┃",
+        };
+        rightLbl.SetScheme(sc);
+
+        target.Add(leftLbl, rightLbl);
+    }
+
+    private static Action AddHouseIconWithShims(
+        Dialog dialog,
+        int iconX,
+        Pos y,
+        ColorGroup group,
+        Func<bool> isFocused,
+        Func<Terminal.Gui.Drawing.Color> getNormalBg,
+        Func<Terminal.Gui.Drawing.Color> getFocusBg,
+        View? container = null)
+    {
+        // Intentionally disabled: Terminal.Gui 2.6 overlay Labels cannot match the focused row's
+        // resolved theme background color across terminal themes. Keeping the signature so color
+        // icons can be reinstated once TUI rendering supports per-cell foreground styling.
+        return () => { };
+    }
+
     public static Dialog CreateActionPickerDialog(
         string title,
         GameView view,
@@ -2166,57 +2234,16 @@ public static class TuiDialogs
         {
             if (ordered[i] is GameAction.SellHouse sh)
             {
-                var (gBg, gFg) = BoardView.GetGroupColors(view.Tiles[sh.Position].ColorGroup);
-                var iconLbl = new Label
-                {
-                    X = 2,
-                    Y = 1 + i,
-                    Width = 1,
-                    Height = 1,
-                    CanFocus = false,
-                    Text = "⌂",
-                };
-                iconLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
-                    new Terminal.Gui.Drawing.Attribute(gFg, gBg)));
-                dialog.Add(iconLbl);
-
-                var pickerBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
-                var pickerFocusBg = list.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Focus).Background;
                 var rowIdx = i;
-                var leftShimLbl = new Label
-                {
-                    X = 1,
-                    Y = 1 + i,
-                    Width = 1,
-                    Height = 1,
-                    CanFocus = false,
-                    Text = "▕",
-                };
-                var shimLbl = new Label
-                {
-                    X = 3,
-                    Y = 1 + i,
-                    Width = 1,
-                    Height = 1,
-                    CanFocus = false,
-                    Text = "▎",
-                };
-                void UpdatePickerShims()
-                {
-                    var outerBg = list.SelectedItem == rowIdx
-                        ? list.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Highlight).Background
-                        : dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
-                    var sc = new Terminal.Gui.Drawing.Scheme(new Terminal.Gui.Drawing.Attribute(gBg, outerBg));
-                    leftShimLbl.SetScheme(sc);
-                    shimLbl.SetScheme(sc);
-                    leftShimLbl.SetNeedsDraw();
-                    shimLbl.SetNeedsDraw();
-                }
-                UpdatePickerShims();
-                list.ValueChanged += (_, _) => UpdatePickerShims();
-                dialog.Initialized += (_, _) => UpdatePickerShims();
-                dialog.Add(leftShimLbl);
-                dialog.Add(shimLbl);
+                var update = AddHouseIconWithShims(
+                    dialog,
+                    iconX: 2,
+                    y: 1 + i,
+                    group: view.Tiles[sh.Position].ColorGroup,
+                    isFocused: () => list.SelectedItem == rowIdx,
+                    getNormalBg: () => dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background,
+                    getFocusBg: () => list.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Highlight).Background);
+                list.ValueChanged += (_, _) => update();
             }
         }
 
@@ -2467,14 +2494,15 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
+            var initialText = FormatRow(pos);
             var lbl = new Label
             {
-                X = 1,
+                X = 2,
                 Y = rowY++,
-                Width = Dim.Fill(1),
+                Width = initialText.Length,
                 Height = 1,
                 CanFocus = true,
-                Text = FormatRow(pos),
+                Text = initialText,
             };
             lbl.KeyDown += (_, e) =>
             {
@@ -2496,56 +2524,17 @@ public static class TuiDialogs
             };
             rowLabels[pos] = lbl;
             dialog.Add(lbl);
+            AddGroupGutters(dialog, lbl.Y, view.Tiles[pos].ColorGroup, bg, leftX: 1, rightX: Pos.Right(lbl));
 
-            var (gBg, gFg) = BoardView.GetGroupColors(view.Tiles[pos].ColorGroup);
-            var iconLbl = new Label
-            {
-                X = 12,
-                Y = lbl.Y,
-                Width = 1,
-                Height = 1,
-                CanFocus = false,
-                Text = "⌂",
-            };
-            iconLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
-                new Terminal.Gui.Drawing.Attribute(gFg, gBg)));
-            dialog.Add(iconLbl);
-
-            var focusBg = lbl.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Focus).Background;
-            var leftShimLbl = new Label
-            {
-                X = 11,
-                Y = lbl.Y,
-                Width = 1,
-                Height = 1,
-                CanFocus = false,
-                Text = "▕",
-            };
-            var shimLbl = new Label
-            {
-                X = 13,
-                Y = lbl.Y,
-                Width = 1,
-                Height = 1,
-                CanFocus = false,
-                Text = "▎",
-            };
-            void UpdateShims()
-            {
-                var outerBg = lbl.HasFocus
-                    ? dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Focus).Background
-                    : bg;
-                var sc = new Terminal.Gui.Drawing.Scheme(new Terminal.Gui.Drawing.Attribute(gBg, outerBg));
-                leftShimLbl.SetScheme(sc);
-                shimLbl.SetScheme(sc);
-                leftShimLbl.SetNeedsDraw();
-                shimLbl.SetNeedsDraw();
-            }
-            UpdateShims();
-            lbl.HasFocusChanged += (_, _) => UpdateShims();
-            dialog.Initialized += (_, _) => UpdateShims();
-            dialog.Add(leftShimLbl);
-            dialog.Add(shimLbl);
+            var updateShims = AddHouseIconWithShims(
+                dialog,
+                iconX: 12,
+                y: lbl.Y,
+                group: view.Tiles[pos].ColorGroup,
+                isFocused: () => lbl.HasFocus,
+                getNormalBg: () => bg,
+                getFocusBg: () => dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Focus).Background);
+            lbl.HasFocusChanged += (_, _) => updateShims();
         }
 
         dialog.Add(footerLbl, bankPrefixLbl, bankHousesLbl, bankSepLbl, bankHotelsLbl, hintKey1, hintTxt1, hintKey2, hintTxt2);
@@ -2683,14 +2672,15 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
+            var initialText = FormatRow(pos);
             var lbl = new Label
             {
-                X = 1,
+                X = 2,
                 Y = rowY++,
-                Width = Dim.Fill(1),
+                Width = initialText.Length,
                 Height = 1,
                 CanFocus = true,
-                Text = FormatRow(pos),
+                Text = initialText,
             };
             lbl.KeyDown += (_, e) =>
             {
@@ -2704,6 +2694,7 @@ public static class TuiDialogs
             };
             rowLabels[pos] = lbl;
             dialog.Add(lbl);
+            AddGroupGutters(dialog, lbl.Y, view.Tiles[pos].ColorGroup, bg, leftX: 1, rightX: Pos.Right(lbl));
         }
 
         dialog.Add(footerLbl, hintLbl);
@@ -2845,14 +2836,15 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
+            var initialText = FormatRow(pos);
             var lbl = new Label
             {
-                X = 1,
+                X = 2,
                 Y = rowY++,
-                Width = Dim.Fill(1),
+                Width = initialText.Length,
                 Height = 1,
                 CanFocus = true,
-                Text = FormatRow(pos),
+                Text = initialText,
             };
             lbl.KeyDown += (_, e) =>
             {
@@ -2870,6 +2862,7 @@ public static class TuiDialogs
             };
             rowLabels[pos] = lbl;
             dialog.Add(lbl);
+            AddGroupGutters(dialog, lbl.Y, view.Tiles[pos].ColorGroup, bg, leftX: 1, rightX: Pos.Right(lbl));
         }
 
         dialog.Add(footerLbl, hintLbl);

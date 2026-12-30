@@ -1109,4 +1109,36 @@ public sealed class TuiDialogsTests
         Assert.DoesNotContain("⌂-", screen);
         Assert.Contains("Bank remaining: ⌂3 houses, ⌂0 hotels", screen);
     }
+
+    [Fact]
+    public void BuildHousesAndSellPicker_RenderHouseIconWithShims()
+    {
+        var tiles = CreateView(cash: 5000).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 5000, 0, false, 0, 0, false, [6, 8, 9], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(
+            t.Position,
+            t.Position is 6 or 8 or 9 ? meId : null,
+            t.Position is 6 or 8 or 9 ? 1 : 0,
+            false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 29, 12);
+
+        var buildDialog = TuiDialogs.CreateBuildHousesDialog(
+            view,
+            [new GameAction.BuildHouse(6), new GameAction.BuildHouse(8), new GameAction.BuildHouse(9)],
+            _ => { });
+        var buildScreen = RenderDialogHeadless(buildDialog, cols: 90, rows: 30);
+        Assert.Contains("Build ⌂", buildScreen);
+
+        var sellDialog = TuiDialogs.CreateActionPickerDialog(
+            "Sell House",
+            view,
+            [new GameAction.SellHouse(6), new GameAction.SellHouse(8), new GameAction.SellHouse(9)],
+            _ => { });
+        var sellScreen = RenderDialogHeadless(sellDialog, cols: 90, rows: 30);
+        Assert.Contains("⌂", sellScreen);
+    }
 }

@@ -24,7 +24,6 @@ public static class TuiScenarios
         "propose-trade",
         "unmortgage",
         "build",
-        "mortgage",
     ];
 
     public static TuiScenario? TryCreate(string name)
@@ -46,7 +45,6 @@ public static class TuiScenarios
             "propose-trade" => CreateProposeTrade(tiles, bradId, aliceId, charlieId, dianaId),
             "unmortgage" => CreateUnmortgage(tiles, bradId, aliceId, charlieId, dianaId),
             "build" => CreateBuild(tiles, bradId, aliceId, charlieId, dianaId),
-            "mortgage" => CreateMortgage(tiles, bradId, aliceId, charlieId, dianaId),
             _ => null,
         };
     }
@@ -238,27 +236,4 @@ public static class TuiScenarios
             ],
             (3, 4, false, "Brad"),
             "Brad's turn — press [B] to build houses");
-
-    private static TuiScenario CreateMortgage(
-        IReadOnlyList<Tile> tiles, AccountId brad, AccountId alice, AccountId charlie, AccountId diana) =>
-        new(
-            "mortgage",
-            new GameView(
-                24,
-                brad,
-                tiles,
-                BasePlayers(brad, alice, charlie, diana, bradCash: 250, bradPos: 12, bradOwned: [1, 5, 11, 14, 24, 37]),
-                Props(tiles, (1, brad, 0, false), (5, brad, 0, false), (11, brad, 0, false), (14, brad, 0, false), (24, brad, 0, false), (37, brad, 0, false)),
-                32, 12),
-            [
-                new GameAction.MortgageProperty(1),
-                new GameAction.MortgageProperty(5),
-                new GameAction.MortgageProperty(11),
-                new GameAction.MortgageProperty(14),
-                new GameAction.MortgageProperty(24),
-                new GameAction.MortgageProperty(37),
-                new GameAction.EndTurnManagement(),
-            ],
-            (5, 2, false, "Brad"),
-            "Brad's turn — press [M] to mortgage properties");
 }
