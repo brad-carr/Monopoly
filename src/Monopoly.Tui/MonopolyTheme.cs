@@ -117,7 +117,7 @@ public static class MonopolyTheme
         BorderHeavy: new(0x1A, 0x2E, 0x22),  // Deep Pine
         Text: new(0x16, 0x26, 0x1C),         // Dark Pine Ink
         Muted: new(0x2D, 0x42, 0x34),        // Deep Forest Slate
-        Gold: new(0xB8, 0x86, 0x0B),         // Dark Goldenrod
+        Gold: new(0x7A, 0x4E, 0x00),         // Rich Dark Bronze/Gold
         Gain: new(0x00, 0x6B, 0x3C),         // Deep Money Green
         Loss: new(0xB2, 0x22, 0x22),         // Firebrick Red
         SelectionBg: new(0x1A, 0x2E, 0x22),  // Deep Sage
