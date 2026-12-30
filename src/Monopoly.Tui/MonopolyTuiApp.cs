@@ -104,7 +104,7 @@ public sealed class MonopolyTuiApp : Window
         _statusLabel = new Label
         {
             X = 0,
-            Y = 0,
+            Y = 1,
             Width = Dim.Fill(),
             Height = 1,
             Text = string.Empty,
@@ -890,12 +890,12 @@ public sealed class MonopolyTuiApp : Window
         _statusBar.RemoveAll();
         var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.BoardBg;
         var barScheme = new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg));
-        var fill = new Label { X = 0, Y = 0, Width = Dim.Fill(), Height = 1, Text = "" };
+        var fill = new Label { X = 0, Y = 1, Width = Dim.Fill(), Height = 1, Text = "" };
         fill.SetScheme(barScheme);
         _statusLabel.SetScheme(barScheme);
         _statusBar.SetScheme(barScheme);
         _statusBar.Add(fill, _statusLabel);
-        AddQuitHint(barBg);
+        AddQuitHint(barBg, y: 1);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
     }
