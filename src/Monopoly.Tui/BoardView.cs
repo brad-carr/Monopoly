@@ -580,22 +580,48 @@ public sealed class BoardView : View
         SetAttribute(defaultAttr);
         AddStr(new string(' ', CellWidth));
 
-        var cx = startX;
+        var showIcon = !string.IsNullOrEmpty(icon) && !(showVisitors && visitors.Count >= 5);
         if (showVisitors && visitors.Count > 0)
         {
-            foreach (var v in visitors.Take(4))
+            if (showIcon)
             {
-                var idx = playerIndex.GetValueOrDefault(v.Id, 0);
-                SetAttribute(new Attribute(MonopolyTheme.GetPlayerColor(idx), defaultAttr.Background));
-                Move(cx, y);
-                AddStr(SolidPills[idx % SolidPills.Length]);
-                cx += 2;
+                var leftCount = Math.Min(2, (visitors.Count + 1) / 2);
+                var leftX = startX;
+                for (var vi = 0; vi < leftCount; vi++)
+                {
+                    var idx = playerIndex.GetValueOrDefault(visitors[vi].Id, 0);
+                    SetAttribute(new Attribute(MonopolyTheme.GetPlayerColor(idx), defaultAttr.Background));
+                    Move(leftX, y);
+                    AddStr(SolidPills[idx % SolidPills.Length]);
+                    leftX += 2;
+                }
+                var rightX = startX + 6;
+                for (var vi = leftCount; vi < Math.Min(4, visitors.Count); vi++)
+                {
+                    var idx = playerIndex.GetValueOrDefault(visitors[vi].Id, 0);
+                    SetAttribute(new Attribute(MonopolyTheme.GetPlayerColor(idx), defaultAttr.Background));
+                    Move(rightX, y);
+                    AddStr(SolidPills[idx % SolidPills.Length]);
+                    rightX += 2;
+                }
+            }
+            else
+            {
+                var cx = startX;
+                foreach (var v in visitors.Take(5))
+                {
+                    var idx = playerIndex.GetValueOrDefault(v.Id, 0);
+                    SetAttribute(new Attribute(MonopolyTheme.GetPlayerColor(idx), defaultAttr.Background));
+                    Move(cx, y);
+                    AddStr(SolidPills[idx % SolidPills.Length]);
+                    cx += 2;
+                }
             }
         }
 
-        if (!string.IsNullOrEmpty(icon) && cx <= startX + CellWidth - 2)
+        if (showIcon)
         {
-            var iconX = icon == "P" ? startX + 4 : startX + Math.Max(cx - startX, (CellWidth - 2) / 2);
+            var iconX = startX + 4;
             if (icon == "P")
             {
                 SetAttribute(new Attribute(Color.White, new Color(0, 80, 180)));

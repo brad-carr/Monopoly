@@ -411,4 +411,55 @@ public sealed class BoardViewTests
         Assert.Contains("Recent events (scrolled):", after);
         Assert.DoesNotContain("Event 26", after);
     }
+
+    [Fact]
+    public void GoTile_WrapsVisitorsAroundFlagAndHidesFlagAtFive()
+    {
+        var tiles = UkEditionLoader.LoadBoard().Tiles;
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var ids = Enumerable.Range(0, 5).Select(_ => new AccountId(Guid.NewGuid())).ToList();
+        string[] names = ["Brad", "Oliver", "Isaac", "Maria", "Hannah"];
+
+        // 3 players on GO: ❷ ❸ to the left of 🏁, ❹ to the right of 🏁
+        var players3 = Enumerable.Range(0, 4)
+            .Select(i => new AccountSnapshot(ids[i], names[i], "🎩", 1500, i == 0 ? 5 : 0, false, 0, 0, false, [], Type: AccountType.Player))
+            .ToList();
+        var bv3 = new BoardView();
+        bv3.UpdateState(new GameView(12, ids[0], tiles, players3, props, 32, 12), null, null);
+        var screen3 = RenderHeadless(bv3, cols: 130, rows: 40);
+        var goLine3 = screen3.Split('\n').First(l => l.Contains("🏁"));
+        var idx2 = goLine3.IndexOf('❷');
+        var idxFlag = goLine3.IndexOf("🏁", StringComparison.Ordinal);
+        var idx4 = goLine3.IndexOf('❹');
+        Assert.True(idx2 >= 0 && idxFlag > idx2 && idx4 > idxFlag,
+            $"Expected ❷ before 🏁 and ❹ after 🏁, got: {goLine3}");
+
+        // 4 players on GO: ❶ ❷ to the left of 🏁, ❸ ❹ to the right of 🏁
+        var players4 = Enumerable.Range(0, 4)
+            .Select(i => new AccountSnapshot(ids[i], names[i], "🎩", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player))
+            .ToList();
+        var bv4 = new BoardView();
+        bv4.UpdateState(new GameView(12, ids[0], tiles, players4, props, 32, 12), null, null);
+        var screen4 = RenderHeadless(bv4, cols: 130, rows: 40);
+        var goLine4 = screen4.Split('\n').First(l => l.Contains("🏁"));
+        var i1 = goLine4.IndexOf('❶');
+        var i2 = goLine4.IndexOf('❷');
+        var iFlag4 = goLine4.IndexOf("🏁", StringComparison.Ordinal);
+        var i3 = goLine4.IndexOf('❸');
+        var i4 = goLine4.IndexOf('❹');
+        Assert.True(i1 >= 0 && i2 > i1 && iFlag4 > i2 && i3 > iFlag4 && i4 > i3,
+            $"Expected ❶ ❷ before 🏁 and ❸ ❹ after 🏁, got: {goLine4}");
+
+        // 5 players on GO: icon hidden, all 5 pills rendered
+        var players5 = Enumerable.Range(0, 5)
+            .Select(i => new AccountSnapshot(ids[i], names[i], "🎩", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player))
+            .ToList();
+        var bv5 = new BoardView();
+        bv5.UpdateState(new GameView(12, ids[0], tiles, players5, props, 32, 12), null, null);
+        var screen5 = RenderHeadless(bv5, cols: 130, rows: 40);
+        var goLine5 = screen5.Split('\n').First(l => l.Contains('❶') && l.Contains('❺'));
+        Assert.DoesNotContain("🏁", goLine5);
+        Assert.Contains("❶", goLine5);
+        Assert.Contains("❺", goLine5);
+    }
 }
