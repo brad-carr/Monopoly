@@ -80,6 +80,27 @@ public sealed class BoardView : View
     internal static (Color Bg, Color Fg) GetGroupColors(ColorGroup group) =>
         GroupColors.TryGetValue(group, out var c) ? c : (Color.Gray, Color.White);
 
+    public static Color GetGroupAccentColor(ColorGroup group, Color bg)
+    {
+        var accent = GetGroupColors(group).Bg;
+        var bgLum = 0.299 * bg.R + 0.587 * bg.G + 0.114 * bg.B;
+        var fgLum = 0.299 * accent.R + 0.587 * accent.G + 0.114 * accent.B;
+
+        if (bgLum < 128 && fgLum < 70)
+            return new Color(
+                (byte)Math.Min(255, accent.R + (255 - accent.R) * 0.45),
+                (byte)Math.Min(255, accent.G + (255 - accent.G) * 0.45),
+                (byte)Math.Min(255, accent.B + (255 - accent.B) * 0.45));
+
+        if (bgLum >= 128 && fgLum > 180)
+            return new Color(
+                (byte)(accent.R * 0.55),
+                (byte)(accent.G * 0.55),
+                (byte)(accent.B * 0.55));
+
+        return accent;
+    }
+
     private bool _isDimmed;
     public bool IsDimmed
     {

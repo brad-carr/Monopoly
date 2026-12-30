@@ -565,7 +565,7 @@ public static class TuiDialogs
                 var isChecked = selectedSet.Contains(pos);
                 var rowColor = view.Tiles[pos].ColorGroup;
                 var checkFg = rowColor != ColorGroup.None
-                    ? BoardView.GetGroupColors(rowColor).Bg
+                    ? BoardView.GetGroupAccentColor(rowColor, bg)
                     : normalAttr.Foreground;
                 var checkLbl = new Label
                 {
@@ -1492,7 +1492,7 @@ public static class TuiDialogs
             var initialText = FormatRowText(idx);
             var posForColor = ActionPos(raiseActions[idx]);
             var grpForColor = posForColor >= 0 && posForColor < view.Tiles.Count ? view.Tiles[posForColor].ColorGroup : ColorGroup.None;
-            var checkFg = grpForColor != ColorGroup.None ? BoardView.GetGroupColors(grpForColor).Bg : normalAttr.Foreground;
+            var checkFg = grpForColor != ColorGroup.None ? BoardView.GetGroupAccentColor(grpForColor, normalAttr.Background) : normalAttr.Foreground;
             var checkLbl = new Label
             {
                 X = 1,
@@ -2545,7 +2545,7 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
-            var (gBg, _) = BoardView.GetGroupColors(view.Tiles[pos].ColorGroup);
+            var checkFg = BoardView.GetGroupAccentColor(view.Tiles[pos].ColorGroup, bg);
             var checkLbl = new Label
             {
                 X = 1,
@@ -2556,7 +2556,7 @@ public static class TuiDialogs
                 Text = "[ ]",
             };
             checkLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
-                new Terminal.Gui.Drawing.Attribute(gBg, bg)));
+                new Terminal.Gui.Drawing.Attribute(checkFg, bg)));
             rowChecks[pos] = checkLbl;
             dialog.Add(checkLbl);
 
@@ -2742,7 +2742,7 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
-            var (gBg, _) = BoardView.GetGroupColors(view.Tiles[pos].ColorGroup);
+            var checkFg = BoardView.GetGroupAccentColor(view.Tiles[pos].ColorGroup, bg);
             var checkLbl = new Label
             {
                 X = 1,
@@ -2753,7 +2753,7 @@ public static class TuiDialogs
                 Text = "[ ]",
             };
             checkLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
-                new Terminal.Gui.Drawing.Attribute(gBg, bg)));
+                new Terminal.Gui.Drawing.Attribute(checkFg, bg)));
             rowChecks[pos] = checkLbl;
             dialog.Add(checkLbl);
 
@@ -2925,7 +2925,7 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
-            var (gBg, _) = BoardView.GetGroupColors(view.Tiles[pos].ColorGroup);
+            var checkFg = BoardView.GetGroupAccentColor(view.Tiles[pos].ColorGroup, bg);
             var checkLbl = new Label
             {
                 X = 1,
@@ -2936,7 +2936,7 @@ public static class TuiDialogs
                 Text = "[ ]",
             };
             checkLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
-                new Terminal.Gui.Drawing.Attribute(gBg, bg)));
+                new Terminal.Gui.Drawing.Attribute(checkFg, bg)));
             rowChecks[pos] = checkLbl;
             dialog.Add(checkLbl);
 
