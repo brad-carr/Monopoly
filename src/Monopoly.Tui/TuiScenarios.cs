@@ -22,6 +22,7 @@ public static class TuiScenarios
         "raise-funds",
         "incoming-trade",
         "propose-trade",
+        "unmortgage",
     ];
 
     public static TuiScenario? TryCreate(string name)
@@ -41,6 +42,7 @@ public static class TuiScenarios
             "raise-funds" => CreateRaiseFunds(tiles, bradId, aliceId, charlieId, dianaId),
             "incoming-trade" => CreateIncomingTrade(tiles, bradId, aliceId, charlieId, dianaId),
             "propose-trade" => CreateProposeTrade(tiles, bradId, aliceId, charlieId, dianaId),
+            "unmortgage" => CreateUnmortgage(tiles, bradId, aliceId, charlieId, dianaId),
             _ => null,
         };
     }
@@ -177,4 +179,25 @@ public static class TuiScenarios
             (4, 2, false, "Brad"),
             "Brad's turn to manage properties or trade");
     }
+
+    private static TuiScenario CreateUnmortgage(
+        IReadOnlyList<Tile> tiles, AccountId brad, AccountId alice, AccountId charlie, AccountId diana) =>
+        new(
+            "unmortgage",
+            new GameView(
+                18,
+                brad,
+                tiles,
+                BasePlayers(brad, alice, charlie, diana, bradCash: 650, bradPos: 12, bradOwned: [1, 5, 11, 37]),
+                Props(tiles, (1, brad, 0, true), (5, brad, 0, true), (11, brad, 0, false), (37, brad, 0, true)),
+                32, 12),
+            [
+                new GameAction.UnmortgageProperty(37),
+                new GameAction.UnmortgageProperty(1),
+                new GameAction.UnmortgageProperty(5),
+                new GameAction.MortgageProperty(11),
+                new GameAction.EndTurnManagement(),
+            ],
+            (2, 5, false, "Brad"),
+            "Brad's turn — press [U] to unmortgage");
 }

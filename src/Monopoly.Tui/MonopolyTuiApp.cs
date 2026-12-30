@@ -227,6 +227,23 @@ public sealed class MonopolyTuiApp : Window
         if (hasTrade) AddKey("T", "Trade");
         AddKey("Enter", "End Turn");
 
+        void ShowPicker(string title, IReadOnlyList<Monopoly.Core.Abstractions.GameAction> choices)
+        {
+            var picker = TuiDialogs.CreateActionPickerDialog(
+                title,
+                view,
+                choices,
+                chosen =>
+                {
+                    ClearTurnBar();
+                    onSelected(chosen);
+                },
+                GetScheme(),
+                _boardView.StatsTableBottomY);
+            App?.Run(picker);
+            picker.Dispose();
+        }
+
         _turnKeyHandler = key =>
         {
             var k = key.KeyCode;
@@ -237,23 +254,19 @@ public sealed class MonopolyTuiApp : Window
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.B && hasBuild)
             {
-                ClearTurnBar();
-                onSelected(actions.First(a => a is Monopoly.Core.Abstractions.GameAction.BuildHouse));
+                ShowPicker("Build House", actions.Where(a => a is Monopoly.Core.Abstractions.GameAction.BuildHouse).ToList());
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.S && hasSell)
             {
-                ClearTurnBar();
-                onSelected(actions.First(a => a is Monopoly.Core.Abstractions.GameAction.SellHouse));
+                ShowPicker("Sell House", actions.Where(a => a is Monopoly.Core.Abstractions.GameAction.SellHouse).ToList());
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.M && hasMortgage)
             {
-                ClearTurnBar();
-                onSelected(actions.First(a => a is Monopoly.Core.Abstractions.GameAction.MortgageProperty));
+                ShowPicker("Mortgage Property", actions.Where(a => a is Monopoly.Core.Abstractions.GameAction.MortgageProperty).ToList());
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.U && hasUnmortgage)
             {
-                ClearTurnBar();
-                onSelected(actions.First(a => a is Monopoly.Core.Abstractions.GameAction.UnmortgageProperty));
+                ShowPicker("Unmortgage Property", actions.Where(a => a is Monopoly.Core.Abstractions.GameAction.UnmortgageProperty).ToList());
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.T && hasTrade)
             {
