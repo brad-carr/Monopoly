@@ -23,6 +23,7 @@ public static class TuiScenarios
         "incoming-trade",
         "propose-trade",
         "unmortgage",
+        "build",
     ];
 
     public static TuiScenario? TryCreate(string name)
@@ -43,6 +44,7 @@ public static class TuiScenarios
             "incoming-trade" => CreateIncomingTrade(tiles, bradId, aliceId, charlieId, dianaId),
             "propose-trade" => CreateProposeTrade(tiles, bradId, aliceId, charlieId, dianaId),
             "unmortgage" => CreateUnmortgage(tiles, bradId, aliceId, charlieId, dianaId),
+            "build" => CreateBuild(tiles, bradId, aliceId, charlieId, dianaId),
             _ => null,
         };
     }
@@ -200,4 +202,24 @@ public static class TuiScenarios
             ],
             (2, 5, false, "Brad"),
             "Brad's turn — press [U] to unmortgage");
+
+    private static TuiScenario CreateBuild(
+        IReadOnlyList<Tile> tiles, AccountId brad, AccountId alice, AccountId charlie, AccountId diana) =>
+        new(
+            "build",
+            new GameView(
+                22,
+                brad,
+                tiles,
+                BasePlayers(brad, alice, charlie, diana, bradCash: 1500, bradPos: 12, bradOwned: [1, 3, 6, 8, 9]),
+                Props(tiles, (1, brad, 0, false), (3, brad, 0, false), (6, brad, 1, false), (8, brad, 1, false), (9, brad, 0, false)),
+                32, 12),
+            [
+                new GameAction.BuildHouse(1),
+                new GameAction.BuildHouse(3),
+                new GameAction.BuildHouse(9),
+                new GameAction.EndTurnManagement(),
+            ],
+            (3, 4, false, "Brad"),
+            "Brad's turn — press [B] to build houses");
 }

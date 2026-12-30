@@ -2121,4 +2121,192 @@ public static class TuiDialogs
         list.SetFocus();
         return dialog;
     }
+
+    public static Dialog CreateBuildHousesDialog(
+        GameView view,
+        IReadOnlyList<GameAction.BuildHouse> buildActions,
+        Action<GameAction> onSelected,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
+    {
+        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var cash = me?.Cash ?? 0;
+        var positions = buildActions.Select(a => a.Position).Distinct().OrderBy(p => p).ToList();
+        var maxNameW = positions.Count > 0 ? positions.Max(p => view.Tiles[p].Name.Length) : 10;
+
+        var currentHouses = positions.ToDictionary(
+            p => p,
+            p => view.Properties.FirstOrDefault(pr => pr.Position == p)?.Houses ?? 0);
+        var added = positions.ToDictionary(p => p, _ => 0);
+
+        int TotalCost() => positions.Sum(p => added[p] * view.Tiles[p].HouseCost);
+
+        var dialog = new Dialog
+        {
+            Title = " Build Houses ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 62,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+
+        var rowLabels = new Dictionary<int, Label>();
+        var rowY = 1;
+
+        string FormatRow(int pos)
+        {
+            var tile = view.Tiles[pos];
+            var cur = currentHouses[pos];
+            var add = added[pos];
+            var mark = add > 0 ? "[x]" : "[ ]";
+            var maxAdd = Math.Max(0, 5 - cur);
+            return $" {mark} Build ⌂ {tile.Name.PadRight(maxNameW)} [{add}/{maxAdd}] (-£{tile.HouseCost,3} ea)";
+        }
+
+        var footerLbl = new Label
+        {
+            X = 1,
+            Y = rowY + positions.Count + 1,
+            Width = Dim.Fill(1),
+            Height = 1,
+        };
+
+        var hintLbl = new Label
+        {
+            X = 1,
+            Y = rowY + positions.Count + 2,
+            Width = Dim.Fill(1),
+            Height = 1,
+            Text = "←/→ adjust houses   Space toggle",
+        };
+        hintLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
+
+        void Refresh()
+        {
+            foreach (var p in positions)
+            {
+                if (rowLabels.TryGetValue(p, out var l))
+                {
+                    l.Text = FormatRow(p);
+                    l.SetNeedsDraw();
+                }
+            }
+            var cost = TotalCost();
+            footerLbl.Text = $"Selected: -£{cost} (new balance: £{cash - cost})";
+            footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(cost > 0 ? Terminal.Gui.Drawing.Color.BrightCyan : Terminal.Gui.Drawing.Color.Gray, bg)));
+            footerLbl.SetNeedsDraw();
+        }
+
+        void Adjust(int pos, int delta)
+        {
+            var group = view.Tiles[pos].ColorGroup;
+            var siblings = positions.Where(p => view.Tiles[p].ColorGroup == group).ToList();
+            int PostLevel(int p) => currentHouses[p] + added[p];
+
+            if (delta > 0)
+            {
+                var targetLevel = PostLevel(pos);
+                // Find first sibling lagging behind current row's post-build level
+                var lagging = siblings.FirstOrDefault(s => PostLevel(s) < targetLevel && PostLevel(s) < 5);
+                var pick = siblings.Any(s => PostLevel(s) < targetLevel && PostLevel(s) < 5) ? lagging : pos;
+                if (PostLevel(pick) < 5 && TotalCost() + view.Tiles[pick].HouseCost <= cash)
+                    added[pick]++;
+            }
+            else if (delta < 0)
+            {
+                var targetLevel = PostLevel(pos);
+                // Find last sibling ahead of current row's post-build level
+                var ahead = siblings.LastOrDefault(s => PostLevel(s) > targetLevel && added[s] > 0);
+                var pick = siblings.Any(s => PostLevel(s) > targetLevel && added[s] > 0) ? ahead : pos;
+                if (added[pick] > 0)
+                    added[pick]--;
+            }
+
+            Refresh();
+        }
+
+        foreach (var pos in positions)
+        {
+            var captured = pos;
+            var lbl = new Label
+            {
+                X = 1,
+                Y = rowY++,
+                Width = Dim.Fill(1),
+                Height = 1,
+                CanFocus = true,
+                Text = FormatRow(pos),
+            };
+            lbl.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
+                {
+                    Adjust(captured, +1);
+                    e.Handled = true;
+                }
+                else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft)
+                {
+                    Adjust(captured, -1);
+                    e.Handled = true;
+                }
+                else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Space)
+                {
+                    Adjust(captured, added[captured] > 0 ? -1 : +1);
+                    e.Handled = true;
+                }
+            };
+            rowLabels[pos] = lbl;
+            dialog.Add(lbl);
+        }
+
+        dialog.Add(footerLbl, hintLbl);
+        Refresh();
+
+        var cancelBtn = new Button { Text = "Cancel" };
+        cancelBtn.Accepting += (_, e) =>
+        {
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+        dialog.AddButton(cancelBtn);
+
+        var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
+        confirmBtn.Accepting += (_, e) =>
+        {
+            var firstPos = positions.FirstOrDefault(p => added[p] > 0);
+            if (positions.Any(p => added[p] > 0))
+            {
+                var action = buildActions.FirstOrDefault(a => a.Position == firstPos) ?? buildActions[0];
+                dialog.RequestStop();
+                onSelected(action);
+            }
+            else
+            {
+                dialog.RequestStop();
+            }
+            e.Handled = true;
+        };
+        dialog.AddButton(confirmBtn);
+
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
+            {
+                dialog.RequestStop();
+                e.Handled = true;
+            }
+        };
+
+        if (positions.Count > 0 && rowLabels.TryGetValue(positions[0], out var first))
+            first.SetFocus();
+
+        return dialog;
+    }
 }

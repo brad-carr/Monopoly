@@ -26,6 +26,8 @@ public sealed class MonopolyTuiApp : Window
 
     public void SetDimmed(bool dimmed, IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>? highlightedPositions = null)
     {
+        if (dimmed)
+            StopWalker();
         _boardView.HighlightedPositions = highlightedPositions;
         _boardView.IsDimmed = dimmed;
     }
@@ -229,6 +231,7 @@ public sealed class MonopolyTuiApp : Window
 
         void ShowPicker(string title, IReadOnlyList<Monopoly.Core.Abstractions.GameAction> choices)
         {
+            StopWalker();
             var picker = TuiDialogs.CreateActionPickerDialog(
                 title,
                 view,
@@ -254,7 +257,20 @@ public sealed class MonopolyTuiApp : Window
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.B && hasBuild)
             {
-                ShowPicker("Build House", actions.Where(a => a is Monopoly.Core.Abstractions.GameAction.BuildHouse).ToList());
+                StopWalker();
+                var buildChoices = actions.OfType<Monopoly.Core.Abstractions.GameAction.BuildHouse>().ToList();
+                var dlg = TuiDialogs.CreateBuildHousesDialog(
+                    view,
+                    buildChoices,
+                    chosen =>
+                    {
+                        ClearTurnBar();
+                        onSelected(chosen);
+                    },
+                    GetScheme(),
+                    _boardView.StatsTableBottomY);
+                App?.Run(dlg);
+                dlg.Dispose();
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.S && hasSell)
             {
