@@ -705,24 +705,34 @@ public sealed class BoardView : View
             g => g,
             g => view.Tiles.Count(t => t.ColorGroup == g));
 
+        var totalStations = view.Tiles.Count(t => t.Type == TileType.Station);
+        var totalUtils = view.Tiles.Count(t => t.Type == TileType.Utility);
+        var statsX = startX + Math.Max(2, (width - 80) / 2);
+
         y++;
-        Move(startX + 4, y);
-        SetAttribute(new Attribute(MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text, defaultAttr.Background));
-        AddStr($"{"Player",-11} {"Cash",7} {"Worth",7} {"Status",-7} ");
+        var headerCardBg = MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Background : MonopolyTheme.CardBg;
+        var headerTextFg = MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text;
+        Move(statsX - 2, y);
+        SetAttribute(new Attribute(headerTextFg, headerCardBg));
+        AddStr($"  {"Player",-11} {"Cash",7} {"Worth",7} {"Status",-7} ");
         for (var g = 0; g < scoreGroups.Length; g++)
         {
             var gc = GroupColors[scoreGroups[g]];
             SetAttribute(new Attribute(gc.Fg, gc.Bg));
             AddStr(groupLabels[g]);
-            SetAttribute(defaultAttr);
+            SetAttribute(new Attribute(headerTextFg, headerCardBg));
             AddStr(" ");
         }
-        SetAttribute(new Attribute(Color.BrightGreen, defaultAttr.Background));
+        SetAttribute(new Attribute(headerTextFg, headerCardBg));
+        AddStr("🚆  ⚡  ");
+        SetAttribute(new Attribute(Color.BrightGreen, headerCardBg));
         AddStr(" ⌂ ");
-        SetAttribute(new Attribute(Color.BrightRed, defaultAttr.Background));
-        AddStr(" ⌂");
+        SetAttribute(new Attribute(Color.BrightRed, headerCardBg));
+        AddStr(" ⌂ ");
         y++;
 
+        var tableBg = MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Background : MonopolyTheme.TerminalBg;
+        var tableTextFg = MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Foreground : MonopolyTheme.Text;
         for (var i = 0; i < players.Count; i++)
         {
             var p = players[i];
@@ -730,10 +740,13 @@ public sealed class BoardView : View
             var status = p.IsBankrupt ? "OUT" : p.InJail ? $"@{p.Position} J{ToSuperscript(p.JailTurns)}" : $"@{p.Position}{(p.Id == view.CurrentPlayerId ? "◄" : "")}";
             var pill = SolidPills[i % SolidPills.Length];
             var pColor = MonopolyTheme.GetPlayerColor(i);
-            var rowAttr = p.IsBankrupt ? new Attribute(Color.Gray, defaultAttr.Background) : defaultAttr;
+            var zebraBg = i % 2 == 0 ? tableBg : defaultAttr.Background;
+            var rowAttr = p.IsBankrupt
+                ? new Attribute(Color.Gray, zebraBg)
+                : new Attribute(tableTextFg, zebraBg);
 
-            Move(startX + 2, y);
-            SetAttribute(p.IsBankrupt ? rowAttr : new Attribute(pColor, defaultAttr.Background));
+            Move(statsX - 2, y);
+            SetAttribute(p.IsBankrupt ? rowAttr : new Attribute(pColor, zebraBg));
             AddStr($"{pill} {p.Name,-11}");
             SetAttribute(rowAttr);
             AddStr($" £{p.Cash,6} £{worth,6} {status,-7} ");
@@ -744,6 +757,12 @@ public sealed class BoardView : View
                 var cell = owned == 0 ? " · " : owned == groupTotals[group] ? $" {owned}★" : $" {owned} ";
                 AddStr(cell + " ");
             }
+
+            var stationsOwned = p.OwnedPositions.Count(pos => view.Tiles[pos].Type == TileType.Station);
+            AddStr((stationsOwned == 0 ? " · " : stationsOwned == totalStations ? $" {stationsOwned}★" : $" {stationsOwned} ") + " ");
+
+            var utilsOwned = p.OwnedPositions.Count(pos => view.Tiles[pos].Type == TileType.Utility);
+            AddStr((utilsOwned == 0 ? " · " : utilsOwned == totalUtils ? $" {utilsOwned}★" : $" {utilsOwned} ") + " ");
 
             var housesOwned = p.OwnedPositions.Sum(pos =>
             {
@@ -762,9 +781,9 @@ public sealed class BoardView : View
             ? bank.Cash
             : 20580 - players.Sum(p => p.Cash) - view.FreeParkingPot;
 
-        SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
-        Move(startX + 4, y);
-        AddStr($"{"Bank",-11} £{bankCash,6} {"",7} {"",-7} ");
+        SetAttribute(new Attribute(Color.Gray, players.Count % 2 == 0 ? tableBg : defaultAttr.Background));
+        Move(statsX - 2, y);
+        AddStr($"  {"Bank",-11} £{bankCash,6} {"",7} {"",-7} ");
         foreach (var group in scoreGroups)
         {
             var unowned = view.Tiles.Count(t =>
@@ -772,6 +791,14 @@ public sealed class BoardView : View
                 view.Properties.FirstOrDefault(pr => pr.Position == t.Position)?.OwnerId is null);
             AddStr((unowned == 0 ? " · " : $" {unowned} ") + " ");
         }
+        var unownedStations = view.Tiles.Count(t =>
+            t.Type == TileType.Station &&
+            view.Properties.FirstOrDefault(pr => pr.Position == t.Position)?.OwnerId is null);
+        AddStr((unownedStations == 0 ? " · " : $" {unownedStations} ") + " ");
+        var unownedUtils = view.Tiles.Count(t =>
+            t.Type == TileType.Utility &&
+            view.Properties.FirstOrDefault(pr => pr.Position == t.Position)?.OwnerId is null);
+        AddStr((unownedUtils == 0 ? " · " : $" {unownedUtils} ") + " ");
         AddStr($"{view.AvailableHouses,2} {view.AvailableHotels,2}");
         y++;
         StatsTableBottomY = y;
