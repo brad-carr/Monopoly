@@ -508,6 +508,10 @@ public sealed class MonopolyTuiApp : Window
             rightPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, bg)));
             _statusBar.Add(leftPortalLbl, rightPortalLbl);
 
+            Color[] leftPortalColors = [Color.BrightCyan, Color.BrightBlue, Color.BrightMagenta];
+            Color[] rightPortalColors = [MonopolyTheme.Gold, Color.BrightYellow, Color.BrightRed];
+            var portalColorIdx = 0;
+
             void SetPortals(int frame)
             {
                 var visible = frame is >= 0 and <= 2;
@@ -517,6 +521,9 @@ public sealed class MonopolyTuiApp : Window
                 {
                     leftPortalLbl.Text = portalFrames[frame];
                     rightPortalLbl.Text = portalFrames[frame];
+                    leftPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(leftPortalColors[portalColorIdx % leftPortalColors.Length], bg)));
+                    rightPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(rightPortalColors[portalColorIdx % rightPortalColors.Length], bg)));
+                    portalColorIdx++;
                 }
             }
 
@@ -589,9 +596,12 @@ public sealed class MonopolyTuiApp : Window
                         runFrame = 1;
                     }
                     if (ballX < 0)
+                        ballLbl.Visible = false;
+                    if (walkerX <= 0)
                     {
-                        // Wrap ball around to roll over [Q] Quit on row 0
+                        // Both have entered the left portal — emerge from the right portal
                         phase = 2;
+                        ballLbl.Visible = true;
                         ballPos = 121;
                         ballVel = 1.8;
                         walkerX = 120;
@@ -750,6 +760,10 @@ public sealed class MonopolyTuiApp : Window
             rightPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, bg)));
             _statusBar.Add(leftPortalLbl, rightPortalLbl);
 
+            Color[] leftPortalColors = [Color.BrightCyan, Color.BrightBlue, Color.BrightMagenta];
+            Color[] rightPortalColors = [MonopolyTheme.Gold, Color.BrightYellow, Color.BrightRed];
+            var portalColorIdx = 0;
+
             void SetPortals(int frame)
             {
                 var visible = frame is >= 0 and <= 2;
@@ -759,6 +773,9 @@ public sealed class MonopolyTuiApp : Window
                 {
                     leftPortalLbl.Text = portalFrames[frame];
                     rightPortalLbl.Text = portalFrames[frame];
+                    leftPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(leftPortalColors[portalColorIdx % leftPortalColors.Length], bg)));
+                    rightPortalLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(rightPortalColors[portalColorIdx % rightPortalColors.Length], bg)));
+                    portalColorIdx++;
                 }
             }
 
