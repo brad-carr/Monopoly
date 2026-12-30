@@ -82,10 +82,19 @@ public sealed class ActionBarView : View
         Add(barFill);
 
         var x = 0;
-        void AddSeg(string text, Color fg, Color segBg)
+        void AddSeg(string text, Color fg, Color segBg, Action? onClick = null)
         {
             var lbl = new Label { X = x, Y = 1, Width = text.Length, Height = 1, Text = text };
             lbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(fg, segBg)));
+            if (onClick is not null)
+                lbl.MouseEvent += (_, e) =>
+                {
+                    if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                    {
+                        e.Handled = true;
+                        onClick();
+                    }
+                };
             Add(lbl);
             x += text.Length;
         }
@@ -93,14 +102,14 @@ public sealed class ActionBarView : View
         AddSeg(badgeText, badgeFg, badgeBg);
         AddSeg("", badgeBg, barBg);
         AddSeg(" ", Color.Gray, barBg);
-        foreach (var (_, keyLabel, label, _) in options)
+        foreach (var (_, keyLabel, label, handler) in options)
         {
-            AddSeg($"[{keyLabel}]", MonopolyTheme.ActionBarKeyFg, barBg);
-            AddSeg($" {label}  ", MonopolyTheme.Text, barBg);
+            AddSeg($"[{keyLabel}]", MonopolyTheme.ActionBarKeyFg, barBg, handler);
+            AddSeg($" {label}  ", MonopolyTheme.Text, barBg, handler);
         }
 
         AddHalfPipeAndShim(x, badgeBg, barBg, badgeText.Length, termBg);
-        AddQuitHint(barBg);
+        AddQuitHint(barBg, onQuit);
 
         _keyHandler = key =>
         {
@@ -163,7 +172,7 @@ public sealed class ActionBarView : View
         Add(pillShim, barShim);
     }
 
-    private void AddQuitHint(Color barBg)
+    private void AddQuitHint(Color barBg, Action? onQuit)
     {
         var qLbl = new Label { X = 114, Y = 1, Width = 3, Height = 1, Text = "[Q]" };
         qLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(
@@ -171,6 +180,25 @@ public sealed class ActionBarView : View
         var quitLbl = new Label { X = 117, Y = 1, Width = 5, Height = 1, Text = " Quit" };
         quitLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(
             MonopolyTheme.Text, barBg)));
+        if (onQuit is not null)
+        {
+            qLbl.MouseEvent += (_, e) =>
+            {
+                if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                {
+                    e.Handled = true;
+                    onQuit();
+                }
+            };
+            quitLbl.MouseEvent += (_, e) =>
+            {
+                if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                {
+                    e.Handled = true;
+                    onQuit();
+                }
+            };
+        }
         Add(qLbl, quitLbl);
     }
 
