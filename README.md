@@ -1,6 +1,6 @@
 # Monopoly (.NET 11 — UK Edition)
 
-![Monopoly Console Board](assets/Screenshot_20261228_170337.png)
+![Monopoly TUI Board](assets/Screenshot_20261230_175721.png)
 
 A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console UI, classic UK ML-trained player personas, invariant-preserving double-entry ledger, and evolutionary self-play trainer built in **C# / .NET 11**.
 
@@ -66,7 +66,7 @@ dotnet run --project src/Monopoly.Tui
 
 # Jump straight to a specific TUI modal dialog for fast UI testing
 dotnet run --project src/Monopoly.Tui -- --scenario <name>
-# Available scenarios: buy, jail, tax, auction, raise-funds, incoming-trade, propose-trade, unmortgage, build, mortgage
+# Available scenarios: buy, jail, tax, auction, raise-funds, incoming-trade, propose-trade, unmortgage, build, dice
 ```
 
 ## Project Layout
