@@ -883,21 +883,7 @@ public sealed class MonopolyTuiApp : Window
 
     public void ClearTurnBar()
     {
-        StopWalker();
-        _turnKeyHandler = null;
-        _statusBar.Height = 3;
-        _statusBar.Y = Pos.Bottom(_boardView);
-        _statusBar.RemoveAll();
-        var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.BoardBg;
-        var barScheme = new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg));
-        var fill = new Label { X = 0, Y = 1, Width = Dim.Fill(), Height = 1, Text = "" };
-        fill.SetScheme(barScheme);
-        _statusLabel.SetScheme(barScheme);
-        _statusBar.SetScheme(barScheme);
-        _statusBar.Add(fill, _statusLabel);
-        AddQuitHint(barBg, y: 1);
-        _statusBar.SetNeedsLayout();
-        _statusBar.SetNeedsDraw();
+        ShowActionBar(" Playing ", [], () => ConfirmQuit());
     }
 
     public void UpdateState(GameView view, string? eventLine, (int D1, int D2, bool IsDouble, string Roller)? dice)

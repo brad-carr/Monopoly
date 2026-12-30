@@ -156,6 +156,7 @@ public sealed class BoardViewTests
         // Owner pill should never be jammed directly against ⌂ or M (causes half-size rendering)
         Assert.DoesNotContain("①⌂", screen);
         Assert.DoesNotContain("②⌂", screen);
+        Assert.Contains("⌂1│", screen);
         Assert.DoesNotContain("M①", screen);
         Assert.DoesNotContain("M②", screen);
     }

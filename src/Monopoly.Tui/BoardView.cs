@@ -639,7 +639,8 @@ public sealed class BoardView : View
         if (showOwner && prop?.OwnerId is { } ownerId)
         {
             var idx = playerIndex.GetValueOrDefault(ownerId, 0);
-            var rx = startX + CellWidth - 2;
+            var hasRightAscii = prop.IsMortgaged || prop.Houses > 0;
+            var rx = startX + CellWidth - (hasRightAscii ? 1 : 2);
             if (prop.IsMortgaged)
             {
                 SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
