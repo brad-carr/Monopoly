@@ -635,6 +635,9 @@ public sealed class MonopolyTuiApp : Window
                 else
                     SetPortals(-1);
 
+                if (ballY == walkerY && ballX >= walkerX - 1 && ballLbl.Visible)
+                    ballPos = Math.Max(0, walkerX - 2);
+
                 ballX = Math.Clamp((int)Math.Round(ballPos), 0, 121);
                 walkerLbl.Text = runFrame == 0 ? "🚶" : "🏃";
                 walkerLbl.X = Math.Clamp(walkerX, 0, 120);
@@ -859,6 +862,9 @@ public sealed class MonopolyTuiApp : Window
                     SetPortals(ballX >= 115 ? 2 : ballX >= 112 ? 1 : 0);
                 else
                     SetPortals(-1);
+
+                if (ballY == walkerY && ballX >= walkerX - 1 && ballLbl.Visible)
+                    ballPos = Math.Max(0, walkerX - 2);
 
                 ballX = Math.Clamp((int)Math.Round(ballPos), 0, 121);
                     walkerLbl.Text = runFrame == 0 ? "🚶" : "🏃";
