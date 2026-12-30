@@ -886,8 +886,24 @@ public sealed class MonopolyTuiApp : Window
         ShowActionBar(" Playing ", [], () => ConfirmQuit());
     }
 
+    private static readonly string GameLogPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        ".local", "state", "monopoly", "game.log");
+
     public void UpdateState(GameView view, string? eventLine, (int D1, int D2, bool IsDouble, string Roller)? dice)
     {
+        if (!string.IsNullOrWhiteSpace(eventLine))
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(GameLogPath)!);
+                File.AppendAllText(GameLogPath, $"[{DateTime.Now:HH:mm:ss} T{view.TurnNumber}] {eventLine}{Environment.NewLine}");
+            }
+            catch (IOException)
+            {
+                // Never interrupt gameplay if logging fails
+            }
+        }
         _boardView.UpdateState(view, eventLine, dice);
     }
 }

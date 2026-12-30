@@ -2405,8 +2405,7 @@ public static class TuiDialogs
             var tile = view.Tiles[pos];
             var cur = currentHouses[pos];
             var add = added[pos];
-            var maxAdd = Math.Max(0, 5 - cur);
-            var badge = cur + add == 5 ? " [H] " : $"[{add}/{maxAdd}]";
+            var badge = cur + add == 5 ? " [H] " : $"[{cur + add}/5]";
             return $" Build ⌂ {tile.Name.PadRight(maxNameW)} {badge} (-£{tile.HouseCost,3} ea)";
         }
 
