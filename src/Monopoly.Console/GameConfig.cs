@@ -18,7 +18,7 @@ internal sealed record GameConfig(
     bool DoubleGoOnLanding = false,
 
     [property: Description("Automatically auction unowned properties when a player declines to buy them.")]
-    bool AuctionOnDecline = true,
+    bool AuctionOnDecline = false,
 
     [property: Description("Offer the classic choice between £200 flat or 10% net worth on Income Tax.")]
     bool ClassicTenPercentIncomeTax = false,

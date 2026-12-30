@@ -1,7 +1,7 @@
 namespace Monopoly.Core.Model;
 
 public sealed record GameRules(
-    bool AuctionOnDecline = true,
+    bool AuctionOnDecline = false,
     bool FreeParkingPot = false,
     bool DoubleGoOnLanding = false,
     bool ClassicTenPercentIncomeTax = false,
