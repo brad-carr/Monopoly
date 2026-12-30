@@ -66,7 +66,7 @@ dotnet run --project src/Monopoly.Tui
 
 # Jump straight to a specific TUI modal dialog for fast UI testing
 dotnet run --project src/Monopoly.Tui -- --scenario <name>
-# Available scenarios: buy, jail, tax, auction, raise-funds, incoming-trade, propose-trade, unmortgage, build
+# Available scenarios: buy, jail, tax, auction, raise-funds, incoming-trade, propose-trade, unmortgage, build, mortgage
 ```
 
 ## Project Layout

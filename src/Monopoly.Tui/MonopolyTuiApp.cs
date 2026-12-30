@@ -278,7 +278,20 @@ public sealed class MonopolyTuiApp : Window
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.M && hasMortgage)
             {
-                ShowPicker("Mortgage Property", actions.Where(a => a is Monopoly.Core.Abstractions.GameAction.MortgageProperty).ToList());
+                StopWalker();
+                var mortgageChoices = actions.OfType<Monopoly.Core.Abstractions.GameAction.MortgageProperty>().ToList();
+                var dlg = TuiDialogs.CreateMortgageDialog(
+                    view,
+                    mortgageChoices,
+                    chosen =>
+                    {
+                        ClearTurnBar();
+                        onSelected(chosen);
+                    },
+                    GetScheme(),
+                    _boardView.StatsTableBottomY);
+                App?.Run(dlg);
+                dlg.Dispose();
             }
             else if (k == Terminal.Gui.Drivers.KeyCode.U && hasUnmortgage)
             {
