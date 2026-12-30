@@ -1045,7 +1045,9 @@ public sealed class BoardView : View
             {
                 if (r == seamRow) continue;
                 var face = r < seamRow ? topFace : botFace;
-                var rowText = seamRow == 2 ? CompressVerticalFace(face) : face[r - 1];
+                var rowText = r == seamRow - 1 || r == seamRow + 1 || seamRow == 2
+                    ? CompressVerticalFace(face)
+                    : face[r - 1];
                 rows[r] = $"│ {rowText} │";
             }
             return rows;
@@ -1060,30 +1062,29 @@ public sealed class BoardView : View
         return
         [
             $"╭{new string('─', leftW)}┬{new string('─', rightW)}╮",
-            $"│{CompressFaceRow(leftFace[0], leftW)}│{CompressFaceRow(rightFace[0], rightW)}│",
-            $"│{CompressFaceRow(leftFace[1], leftW)}│{CompressFaceRow(rightFace[1], rightW)}│",
-            $"│{CompressFaceRow(leftFace[2], leftW)}│{CompressFaceRow(rightFace[2], rightW)}│",
+            $"│{CompressFaceRow(leftFace[0], leftW, isLeftSide: true)}│{CompressFaceRow(rightFace[0], rightW, isLeftSide: false)}│",
+            $"│{CompressFaceRow(leftFace[1], leftW, isLeftSide: true)}│{CompressFaceRow(rightFace[1], rightW, isLeftSide: false)}│",
+            $"│{CompressFaceRow(leftFace[2], leftW, isLeftSide: true)}│{CompressFaceRow(rightFace[2], rightW, isLeftSide: false)}│",
             $"╰{new string('─', leftW)}┴{new string('─', rightW)}╯",
         ];
     }
 
-    private static string CompressVerticalFace(string[] face)
+    private static string CompressVerticalFace(string[] face, char glyph = '⬬')
     {
         var chars = new char[5];
         for (var c = 0; c < 5; c++)
         {
             var hasPip = face[0][c] != ' ' || face[1][c] != ' ' || face[2][c] != ' ';
-            chars[c] = hasPip ? '⬬' : ' ';
+            chars[c] = hasPip ? glyph : ' ';
         }
         return new string(chars);
     }
 
-    private static string CompressFaceRow(string row, int width)
+    private static string CompressFaceRow(string row, int width, bool isLeftSide)
     {
         if (width <= 0) return "";
         if (width >= 5) return CenterText(row, width);
 
-        var pip = width <= 2 ? '⬮' : '•';
         var chars = new char[width];
         for (var col = 0; col < width; col++)
         {
@@ -1098,7 +1099,15 @@ public sealed class BoardView : View
                     break;
                 }
             }
-            chars[col] = hasPip ? pip : ' ';
+            if (!hasPip)
+            {
+                chars[col] = ' ';
+                continue;
+            }
+            var atSeam = isLeftSide ? col == width - 1 : col == 0;
+            chars[col] = width <= 2
+                ? '⬮'
+                : atSeam ? (isLeftSide ? '◗' : '◖') : '•';
         }
         return new string(chars);
     }
