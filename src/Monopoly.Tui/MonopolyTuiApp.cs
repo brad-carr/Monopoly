@@ -168,6 +168,21 @@ public sealed class MonopolyTuiApp : Window
     {
         var baseAttr = GetAttributeForRole(VisualRole.Normal);
         var bg = bgOverride ?? baseAttr.Background;
+        void AttachQuitClick(Label lbl, Terminal.Gui.Drawing.Attribute normalAttr)
+        {
+            var hoverAttr = new Terminal.Gui.Drawing.Attribute(MonopolyTheme.SelectionFg, MonopolyTheme.SelectionBg);
+            lbl.SetScheme(new Scheme(normalAttr));
+            lbl.MouseEnter += (_, _) => lbl.SetScheme(new Scheme(hoverAttr));
+            lbl.MouseLeave += (_, _) => lbl.SetScheme(new Scheme(normalAttr));
+            lbl.MouseEvent += (_, e) =>
+            {
+                if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                {
+                    e.Handled = true;
+                    ConfirmQuit();
+                }
+            };
+        }
         var qLbl = new Label
         {
             X = 114,
@@ -176,8 +191,6 @@ public sealed class MonopolyTuiApp : Window
             Height = 1,
             Text = "[Q]",
         };
-        qLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(
-            MonopolyTheme.ActionBarKeyFg, bg)));
         var quitLbl = new Label
         {
             X = 117,
@@ -186,7 +199,8 @@ public sealed class MonopolyTuiApp : Window
             Height = 1,
             Text = " Quit",
         };
-        quitLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
+        AttachQuitClick(qLbl, new Terminal.Gui.Drawing.Attribute(MonopolyTheme.ActionBarKeyFg, bg));
+        AttachQuitClick(quitLbl, new Terminal.Gui.Drawing.Attribute(Color.White, bg));
         _statusBar.Add(qLbl, quitLbl);
     }
 
@@ -257,7 +271,7 @@ public sealed class MonopolyTuiApp : Window
         var baseAttr = GetAttributeForRole(VisualRole.Normal);
         var bg = baseAttr.Background;
 
-        void AddSeg(string text, Color fg, Color segBg)
+        void AddSeg(string text, Color fg, Color segBg, Action? onClick = null)
         {
             var lbl = new Label
             {
@@ -267,7 +281,22 @@ public sealed class MonopolyTuiApp : Window
                 Height = 1,
                 Text = text,
             };
-            lbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(fg, segBg)));
+            var normalScheme = new Scheme(new Terminal.Gui.Drawing.Attribute(fg, segBg));
+            lbl.SetScheme(normalScheme);
+            if (onClick is not null)
+            {
+                var hoverScheme = new Scheme(new Terminal.Gui.Drawing.Attribute(MonopolyTheme.SelectionFg, MonopolyTheme.SelectionBg));
+                lbl.MouseEnter += (_, _) => lbl.SetScheme(hoverScheme);
+                lbl.MouseLeave += (_, _) => lbl.SetScheme(normalScheme);
+                lbl.MouseEvent += (_, e) =>
+                {
+                    if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                    {
+                        e.Handled = true;
+                        onClick();
+                    }
+                };
+            }
             _statusBar.Add(lbl);
             x += text.Length;
         }
@@ -301,17 +330,18 @@ public sealed class MonopolyTuiApp : Window
         var hasTrade = actions.Any(a => a is Monopoly.Core.Abstractions.GameAction.ProposeTrade) || opponents.Count > 0;
         var endAction = actions.OfType<Monopoly.Core.Abstractions.GameAction.EndTurnManagement>().FirstOrDefault();
 
-        void AddKey(string key, string label)
+        void AddKey(string key, string label, Terminal.Gui.Drivers.KeyCode keyCode)
         {
-            AddSeg($"[{key}]", MonopolyTheme.ActionBarKeyFg, barBg);
-            AddSeg($" {label}  ", MonopolyTheme.Text, barBg);
+            void Fire() => _turnKeyHandler?.Invoke(new Terminal.Gui.Input.Key(keyCode));
+            AddSeg($"[{key}]", MonopolyTheme.ActionBarKeyFg, barBg, Fire);
+            AddSeg($" {label}  ", MonopolyTheme.Text, barBg, Fire);
         }
 
-        if (hasBuild) AddKey("B", "Build");
-        if (hasSell || hasMortgage) AddKey("F", "Raise Funds");
-        if (hasUnmortgage) AddKey("U", "Unmortgage");
-        if (hasTrade) AddKey("T", "Trade");
-        AddKey("Enter", "End Turn");
+        if (hasBuild) AddKey("B", "Build", Terminal.Gui.Drivers.KeyCode.B);
+        if (hasSell || hasMortgage) AddKey("F", "Raise Funds", Terminal.Gui.Drivers.KeyCode.F);
+        if (hasUnmortgage) AddKey("U", "Unmortgage", Terminal.Gui.Drivers.KeyCode.U);
+        if (hasTrade) AddKey("T", "Trade", Terminal.Gui.Drivers.KeyCode.T);
+        AddKey("Enter", "End Turn", Terminal.Gui.Drivers.KeyCode.Enter);
         AddHalfPipeAndShim(x, badgeBg, barBg, " Your Turn ".Length);
 
         void ShowPicker(string title, IReadOnlyList<Monopoly.Core.Abstractions.GameAction> choices)
@@ -680,7 +710,7 @@ public sealed class MonopolyTuiApp : Window
         barFill.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
         _statusBar.Add(barFill);
 
-        void AddSeg(string text, Color fg, Color segBg)
+        void AddSeg(string text, Color fg, Color segBg, Action? onClick = null)
         {
             var lbl = new Label
             {
@@ -690,7 +720,22 @@ public sealed class MonopolyTuiApp : Window
                 Height = 1,
                 Text = text,
             };
-            lbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(fg, segBg)));
+            var normalScheme = new Scheme(new Terminal.Gui.Drawing.Attribute(fg, segBg));
+            lbl.SetScheme(normalScheme);
+            if (onClick is not null)
+            {
+                var hoverScheme = new Scheme(new Terminal.Gui.Drawing.Attribute(MonopolyTheme.SelectionFg, MonopolyTheme.SelectionBg));
+                lbl.MouseEnter += (_, _) => lbl.SetScheme(hoverScheme);
+                lbl.MouseLeave += (_, _) => lbl.SetScheme(normalScheme);
+                lbl.MouseEvent += (_, e) =>
+                {
+                    if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+                    {
+                        e.Handled = true;
+                        onClick();
+                    }
+                };
+            }
             _statusBar.Add(lbl);
             x += text.Length;
         }
@@ -698,10 +743,10 @@ public sealed class MonopolyTuiApp : Window
         AddSeg(badgeText, badgeFg, badgeBg);
         AddSeg("", badgeBg, barBg);
         AddSeg(" ", Color.Gray, barBg);
-        foreach (var (_, keyLabel, label, _) in options)
+        foreach (var (_, keyLabel, label, handler) in options)
         {
-            AddSeg($"[{keyLabel}]", MonopolyTheme.ActionBarKeyFg, barBg);
-            AddSeg($" {label}  ", MonopolyTheme.Text, barBg);
+            AddSeg($"[{keyLabel}]", MonopolyTheme.ActionBarKeyFg, barBg, handler);
+            AddSeg($" {label}  ", MonopolyTheme.Text, barBg, handler);
         }
 
         AddHalfPipeAndShim(x, badgeBg, barBg, badgeText.Length);
