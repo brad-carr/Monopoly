@@ -371,15 +371,15 @@ public sealed class BoardView : View
                 var sepUp = sep switch
                 {
                     '┴' => IsTileHeavy(i) || IsTileHeavy(i + 1),
-                    '┼' when i == 0 => isTopInner ? IsTileHeavy(0) : belowLeftPos == _currentPlayerPos,
-                    '┼' => isTopInner ? IsTileHeavy(positions.Length - 1) : belowRightPos == _currentPlayerPos,
+                    '┼' when i == 0 => isTopInner ? IsTileHeavy(0) || IsTileHeavy(1) : belowLeftPos == _currentPlayerPos,
+                    '┼' => isTopInner ? IsTileHeavy(positions.Length - 1) || IsTileHeavy(positions.Length - 2) : belowRightPos == _currentPlayerPos,
                     _ => false,
                 };
                 var sepDown = sep switch
                 {
                     '┬' => IsTileHeavy(i) || IsTileHeavy(i + 1),
-                    '┼' when i == 0 => isTopInner ? belowLeftPos == _currentPlayerPos : IsTileHeavy(0),
-                    '┼' => isTopInner ? belowRightPos == _currentPlayerPos : IsTileHeavy(positions.Length - 1),
+                    '┼' when i == 0 => isTopInner ? belowLeftPos == _currentPlayerPos : IsTileHeavy(0) || IsTileHeavy(1),
+                    '┼' => isTopInner ? belowRightPos == _currentPlayerPos : IsTileHeavy(positions.Length - 1) || IsTileHeavy(positions.Length - 2),
                     _ => false,
                 };
                 SetAttribute(AttrFor(MergeBorderColor(cur, next)));

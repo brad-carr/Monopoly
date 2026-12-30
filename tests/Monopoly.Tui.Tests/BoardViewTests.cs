@@ -365,4 +365,31 @@ public sealed class BoardViewTests
         Assert.Contains("┺━━━━━━━━━━┹", screen);
         Assert.Contains("┃", screen);
     }
+
+    [Theory]
+    [InlineData(21, "╄━━━━━━━━━━┹")] // Strand (top-left inner ┼)
+    [InlineData(19, "╅")]            // Vine St (top-left inner ┼)
+    [InlineData(29, "┺━━━━━━━━━━╃")] // Piccadilly (top-right inner ┼)
+    [InlineData(31, "╆")]            // Regent St (top-right inner ┼)
+    [InlineData(9, "╆━━━━━━━━━━┱")]  // Pentonville Rd (bottom-left inner ┼)
+    [InlineData(11, "╃")]            // Pall Mall (bottom-left inner ┼)
+    [InlineData(1, "┲━━━━━━━━━━╅")]  // Old Kent Rd (bottom-right inner ┼)
+    [InlineData(39, "╄")]            // Mayfair (bottom-right inner ┼)
+    public void CurrentPlayerBorder_InnerFourWayJunctions_UseExactMixedGlyph(int position, string expectedSnippet)
+    {
+        var tiles = CreateSampleGameView().Tiles;
+        var aliceId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(aliceId, "Alice", "🎩", 1500, position, false, 0, 0, false, [], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, aliceId, tiles, players, props, 32, 12);
+
+        var board = new BoardView();
+        board.UpdateState(view, eventLine: null, dice: null);
+        var screen = RenderHeadless(board, cols: 130, rows: 60);
+
+        Assert.Contains(expectedSnippet, screen);
+    }
 }
