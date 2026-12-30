@@ -65,10 +65,10 @@ public sealed class ActionBarView : View
         Height = BarHeight;
         RemoveAll();
 
-        var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.BoardBg;
-        var badgeBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(0, 120, 180) : MonopolyTheme.SelectionBg;
-        var badgeFg = MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.SelectionFg;
-        var termBg = MonopolyTheme.Current.UseTerminalDefault ? Color.Black : MonopolyTheme.TerminalBg;
+        var barBg = MonopolyTheme.ActionBarBg;
+        var badgeBg = MonopolyTheme.ActionBarBadgeBg;
+        var badgeFg = MonopolyTheme.ActionBarBadgeFg;
+        var termBg = MonopolyTheme.EffectiveTerminalBg;
 
         var barFill = new Label
         {
@@ -95,8 +95,8 @@ public sealed class ActionBarView : View
         AddSeg(" ", Color.Gray, barBg);
         foreach (var (_, keyLabel, label, _) in options)
         {
-            AddSeg($"[{keyLabel}]", MonopolyTheme.Current.UseTerminalDefault ? Color.BrightCyan : MonopolyTheme.Gold, barBg);
-            AddSeg($" {label}  ", MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text, barBg);
+            AddSeg($"[{keyLabel}]", MonopolyTheme.ActionBarKeyFg, barBg);
+            AddSeg($" {label}  ", MonopolyTheme.Text, barBg);
         }
 
         AddHalfPipeAndShim(x, badgeBg, barBg, badgeText.Length, termBg);
@@ -167,10 +167,10 @@ public sealed class ActionBarView : View
     {
         var qLbl = new Label { X = 114, Y = 1, Width = 3, Height = 1, Text = "[Q]" };
         qLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(
-            MonopolyTheme.Current.UseTerminalDefault ? Color.BrightCyan : MonopolyTheme.Gold, barBg)));
+            MonopolyTheme.ActionBarKeyFg, barBg)));
         var quitLbl = new Label { X = 117, Y = 1, Width = 5, Height = 1, Text = " Quit" };
         quitLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(
-            MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text, barBg)));
+            MonopolyTheme.Text, barBg)));
         Add(qLbl, quitLbl);
     }
 

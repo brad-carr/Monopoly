@@ -149,6 +149,19 @@ public static class MonopolyTheme
     public static Color SelectionBg => Current.SelectionBg;
     public static Color SelectionFg => Current.SelectionFg;
 
+    public static Color StatsHeaderBg => Current.TerminalBg;
+    public static Color StatsRowBg => Current.CardBg;
+    public static Color StatsAltRowBg => Current.BoardBg;
+
+    public static Color EffectiveDimFg => Current.UseTerminalDefault ? Color.DarkGray : Current.Muted;
+    public static Color EffectiveDimBg => Current.UseTerminalDefault ? new Color(18, 18, 28) : Current.DimBg;
+    public static Color EffectiveTerminalBg => Current.UseTerminalDefault ? Color.Black : Current.TerminalBg;
+    public static Color ActionBarBg => Current.UseTerminalDefault ? new Color(49, 50, 68) : Current.BoardBg;
+    public static Color ActionBarBadgeBg => Current.UseTerminalDefault ? new Color(0, 120, 180) : Current.SelectionBg;
+    public static Color ActionBarBadgeFg => Current.UseTerminalDefault ? Color.White : Current.SelectionFg;
+    public static Color ActionBarKeyFg => Current.UseTerminalDefault ? Color.BrightCyan : Current.Gold;
+    public static Color GetCardBg(Color fallback) => Current.UseTerminalDefault ? fallback : Current.CardBg;
+
     private static readonly Color[] DarkBgPlayerColors =
     [
         Color.BrightCyan,

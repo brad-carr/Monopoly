@@ -137,7 +137,7 @@ public sealed class MonopolyTuiApp : Window
 
     private void AddHalfPipeAndShim(int startX, Color badgeBg, Color barBg, int badgeLen)
     {
-        var termBg = MonopolyTheme.Current.UseTerminalDefault ? Color.Black : MonopolyTheme.TerminalBg;
+        var termBg = MonopolyTheme.EffectiveTerminalBg;
         var (pitStart, pitEnd) = GetPitBounds(startX);
         if (pitStart < pitEnd)
         {
@@ -177,7 +177,7 @@ public sealed class MonopolyTuiApp : Window
             Text = "[Q]",
         };
         qLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(
-            MonopolyTheme.Current.UseTerminalDefault ? Color.BrightCyan : MonopolyTheme.Gold, bg)));
+            MonopolyTheme.ActionBarKeyFg, bg)));
         var quitLbl = new Label
         {
             X = 117,
@@ -273,7 +273,7 @@ public sealed class MonopolyTuiApp : Window
         }
 
         // Powerline-style subtle slate bar matching the inactive breadcrumb pill (#313244)
-        var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.BoardBg;
+        var barBg = MonopolyTheme.ActionBarBg;
         var barFill = new Label
         {
             X = 0,
@@ -285,8 +285,8 @@ public sealed class MonopolyTuiApp : Window
         barFill.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
         _statusBar.Add(barFill);
 
-        var badgeBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(0, 120, 180) : MonopolyTheme.SelectionBg;
-        var badgeFg = MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.SelectionFg;
+        var badgeBg = MonopolyTheme.ActionBarBadgeBg;
+        var badgeFg = MonopolyTheme.ActionBarBadgeFg;
         AddSeg(" Your Turn ", badgeFg, badgeBg);
         AddSeg("", badgeBg, barBg);
         AddSeg(" ", Color.Gray, barBg);
@@ -303,8 +303,8 @@ public sealed class MonopolyTuiApp : Window
 
         void AddKey(string key, string label)
         {
-            AddSeg($"[{key}]", MonopolyTheme.Current.UseTerminalDefault ? Color.BrightCyan : MonopolyTheme.Gold, barBg);
-            AddSeg($" {label}  ", MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text, barBg);
+            AddSeg($"[{key}]", MonopolyTheme.ActionBarKeyFg, barBg);
+            AddSeg($" {label}  ", MonopolyTheme.Text, barBg);
         }
 
         if (hasBuild) AddKey("B", "Build");
@@ -665,9 +665,9 @@ public sealed class MonopolyTuiApp : Window
         StopWalker();
         _statusBar.RemoveAll();
         var x = 0;
-        var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.BoardBg;
-        var badgeBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(0, 120, 180) : MonopolyTheme.SelectionBg;
-        var badgeFg = MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.SelectionFg;
+        var barBg = MonopolyTheme.ActionBarBg;
+        var badgeBg = MonopolyTheme.ActionBarBadgeBg;
+        var badgeFg = MonopolyTheme.ActionBarBadgeFg;
 
         var barFill = new Label
         {
@@ -700,8 +700,8 @@ public sealed class MonopolyTuiApp : Window
         AddSeg(" ", Color.Gray, barBg);
         foreach (var (_, keyLabel, label, _) in options)
         {
-            AddSeg($"[{keyLabel}]", MonopolyTheme.Current.UseTerminalDefault ? Color.BrightCyan : MonopolyTheme.Gold, barBg);
-            AddSeg($" {label}  ", MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text, barBg);
+            AddSeg($"[{keyLabel}]", MonopolyTheme.ActionBarKeyFg, barBg);
+            AddSeg($" {label}  ", MonopolyTheme.Text, barBg);
         }
 
         AddHalfPipeAndShim(x, badgeBg, barBg, badgeText.Length);

@@ -111,8 +111,8 @@ public sealed class BoardView : View
             _isDimmed = value;
             SetScheme(value
                 ? new Scheme(new Attribute(
-                    MonopolyTheme.Current.UseTerminalDefault ? Color.DarkGray : MonopolyTheme.Muted,
-                    MonopolyTheme.Current.UseTerminalDefault ? new Color(18, 18, 28) : MonopolyTheme.DimBg))
+                    MonopolyTheme.EffectiveDimFg,
+                    MonopolyTheme.EffectiveDimBg))
                 : null);
             SetNeedsDraw();
         }
@@ -223,8 +223,8 @@ public sealed class BoardView : View
         Attribute borderAttr;
         if (_isDimmed)
         {
-            var dimBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(18, 18, 28) : MonopolyTheme.DimBg;
-            var dimFg = MonopolyTheme.Current.UseTerminalDefault ? Color.DarkGray : MonopolyTheme.Muted;
+            var dimBg = MonopolyTheme.EffectiveDimBg;
+            var dimFg = MonopolyTheme.EffectiveDimFg;
             defaultAttr = new Attribute(dimFg, dimBg);
             borderAttr = new Attribute(dimFg, dimBg);
         }
@@ -234,8 +234,8 @@ public sealed class BoardView : View
                 defaultAttr = new Attribute(MonopolyTheme.Text, MonopolyTheme.BoardBg);
             _baseBackground = defaultAttr.Background;
             borderAttr = new Attribute(
-                MonopolyTheme.Current.UseTerminalDefault ? Color.Gray : MonopolyTheme.Border,
-                MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Background : MonopolyTheme.CardBg);
+                MonopolyTheme.Border,
+                MonopolyTheme.GetCardBg(defaultAttr.Background));
         }
 
         SetAttribute(defaultAttr);
@@ -318,7 +318,7 @@ public sealed class BoardView : View
                 var rightDownHeavy = rightPos + 1 == _currentPlayerPos;
                 var rightHorizHeavy = rightUpHeavy || rightDownHeavy;
 
-                var highlightBg = MonopolyTheme.Current.UseTerminalDefault ? _baseBackground : MonopolyTheme.CardBg;
+                var highlightBg = MonopolyTheme.GetCardBg(_baseBackground);
                 SetAttribute(leftDivColor is { } lc ? new Attribute(lc, highlightBg) : borderAttr);
                 Move(0, y);
                 AddStr(MixedJunction('├', leftUpHeavy, leftDownHeavy, false, leftHorizHeavy)
@@ -369,7 +369,7 @@ public sealed class BoardView : View
         Color? TileHighlight(int pos) => GetTileBorderHighlight(pos);
 
         Attribute AttrFor(Color? c) => c is { } col
-            ? new Attribute(col, MonopolyTheme.Current.UseTerminalDefault ? _baseBackground : MonopolyTheme.CardBg)
+            ? new Attribute(col, MonopolyTheme.GetCardBg(_baseBackground))
             : borderAttr;
 
         Color? LeftEdgeColor() => TileHighlight(positions[0]) ?? (belowLeftPos is { } p ? TileHighlight(p) : null);
@@ -504,14 +504,14 @@ public sealed class BoardView : View
         var isHighlighted = highlightColor is not null;
         var leftNeighborColor = leftNeighborPos is { } lnp ? GetTileBorderHighlight(lnp) : null;
         var isSplitEdge = highlightColor is not null && leftNeighborColor is not null && highlightColor != leftNeighborColor;
-        var cardBg = MonopolyTheme.Current.UseTerminalDefault ? _baseBackground : MonopolyTheme.CardBg;
+        var cardBg = MonopolyTheme.GetCardBg(_baseBackground);
         var topLeftBorderAttr = isSplitEdge
             ? new Attribute(Color.BrightYellow, cardBg)
             : (highlightColor ?? leftNeighborColor) is { } lbc ? new Attribute(lbc, cardBg) : borderAttr;
         var bottomLeftBorderAttr = topLeftBorderAttr;
         var tileBorderAttr = isHighlighted ? new Attribute(highlightColor!.Value, cardBg) : borderAttr;
         var tileTextAttr = isHighlighted
-            ? new Attribute(MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text, cardBg)
+            ? new Attribute(MonopolyTheme.Text, cardBg)
             : _isDimmed ? defaultAttr : new Attribute(defaultAttr.Foreground, cardBg);
 
         var leftBar = pos == _currentPlayerPos || leftNeighborPos == _currentPlayerPos ? "┃" : "│";
@@ -680,7 +680,7 @@ public sealed class BoardView : View
     {
         var y = startY;
         var title = $"MONOPOLY (UK Edition) — Turn {view.TurnNumber}  [Free Parking: £{view.FreeParkingPot}]";
-        SetAttribute(new Attribute(MonopolyTheme.Current.UseTerminalDefault ? Color.BrightYellow : MonopolyTheme.Gold, defaultAttr.Background));
+        SetAttribute(new Attribute(MonopolyTheme.Gold, defaultAttr.Background));
         Move(startX + Math.Max(0, (width - title.Length) / 2), y++);
         AddStr(title);
 
@@ -710,8 +710,8 @@ public sealed class BoardView : View
         var statsX = startX + Math.Max(2, (width - 80) / 2);
 
         y++;
-        var headerCardBg = MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Background : MonopolyTheme.CardBg;
-        var headerTextFg = MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text;
+        var headerCardBg = MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Background : MonopolyTheme.StatsHeaderBg;
+        var headerTextFg = MonopolyTheme.Text;
         Move(statsX - 2, y);
         SetAttribute(new Attribute(headerTextFg, headerCardBg));
         AddStr($"  {"Player",-11} {"Cash",7} {"Worth",7} {"Status",-7} ");
@@ -731,7 +731,7 @@ public sealed class BoardView : View
         AddStr(" ⌂ ");
         y++;
 
-        var tableBg = MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Background : MonopolyTheme.TerminalBg;
+        var tableBg = MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Background : MonopolyTheme.StatsRowBg;
         var tableTextFg = MonopolyTheme.Current.UseTerminalDefault ? defaultAttr.Foreground : MonopolyTheme.Text;
         for (var i = 0; i < players.Count; i++)
         {
@@ -811,7 +811,7 @@ public sealed class BoardView : View
             var diceX = startX + width - 22;
             var diceY = y;
             var diceLines = BuildDiceLines(dice.D1, dice.D2, dice.Roller, dice.IsDouble);
-            SetAttribute(new Attribute(MonopolyTheme.Current.UseTerminalDefault ? Color.White : MonopolyTheme.Text, defaultAttr.Background));
+            SetAttribute(new Attribute(MonopolyTheme.Text, defaultAttr.Background));
             for (var i = 0; i < diceLines.Length && diceY + i < startY + height - 2; i++)
             {
                 Move(diceX, diceY + i);
