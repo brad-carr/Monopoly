@@ -132,12 +132,21 @@ var renderer = new TuiGameRenderer(
     },
     doubleGoOnLanding: doubleGoOnLanding);
 
+Func<string, string, IPlayerPersona>[] botFactories =
+[
+    (n, t) => new SmartBot(n, t, new SmartBotWeights { RiskAppetite = 0.45, TradeCashFlexibility = 1.20 }),
+    (n, t) => new SmartBot(n, t),
+    (n, t) => new AlwaysBuyBot(n, t),
+    (n, t) => new CautiousBot(n, t),
+];
+Random.Shared.Shuffle(botFactories);
+
 IPlayerPersona[] personas =
 [
     humanPersona,
-    new AlwaysBuyBot("Alice", "🚗"),
-    new CautiousBot("Charlie", "🐕"),
-    new AlwaysBuyBot("Diana", "🚢"),
+    botFactories[0]("Alice", "🚗"),
+    botFactories[1]("Charlie", "🐕"),
+    botFactories[2]("Diana", "🚢"),
 ];
 
 var board = UkEditionLoader.LoadBoard();

@@ -23,7 +23,7 @@ public sealed class TuiGameRenderer(
 
         uiApp.Invoke(() => app.UpdateState(view, eventLine, dice));
 
-        if (_delay > TimeSpan.Zero)
+        if (_delay > TimeSpan.Zero && gameEvent is not GameEvent.BidPlaced)
         {
             await Task.Delay(_delay, ct);
         }
@@ -45,6 +45,15 @@ public sealed class TuiGameRenderer(
             GameEvent.PropertyPurchased p => (
                 $"{Name(p.AccountId)} bought {p.TileName} (£{p.Price})",
                 null),
+            GameEvent.AuctionStarted a => (
+                $"Auction started for {a.TileName}",
+                null),
+            GameEvent.AuctionWon w => (
+                $"{Name(w.WinnerId)} won {w.TileName} at auction (£{w.Amount})",
+                null),
+            GameEvent.AuctionNoSale ns => (
+                $"Auction for {ns.TileName} ended — all withdrew",
+                null),
             GameEvent.RentPaid r => (
                 $"{Name(r.FromPlayerId)} paid £{r.Amount} rent to {Name(r.ToPlayerId)} ({r.TileName})",
                 null),
@@ -55,13 +64,13 @@ public sealed class TuiGameRenderer(
                 $"{Name(b.AccountId)} built on {b.TileName} (lvl {b.NewHouseCount}, -£{b.Cost})",
                 null),
             GameEvent.CardDrawn c => (
-                $"{Name(c.AccountId)} {c.Deck}: {c.Text}",
+                $"{Name(c.AccountId)} {c.Deck}: {(doubleGoOnLanding && c.Text.Contains("Advance to Go", StringComparison.OrdinalIgnoreCase) ? c.Text.Replace($"£{goSalary}", $"£{goSalary * 2}") : c.Text)}",
                 null),
             GameEvent.SentToJail j => (
                 $"{Name(j.AccountId)} sent to Jail",
                 null),
             GameEvent.TradeAccepted tr => (
-                $"{Name(tr.FromPlayerId)} traded with {Name(tr.ToPlayerId)}",
+                FormatTradeAccepted(Name(tr.FromPlayerId), Name(tr.ToPlayerId), tr, view),
                 null),
             GameEvent.PlayerBankrupt bk => (
                 $"{Name(bk.AccountId)} went BANKRUPT!",
@@ -71,5 +80,22 @@ public sealed class TuiGameRenderer(
                 null),
             _ => (null, null),
         };
+    }
+
+    private static string FormatTradeAccepted(string fromName, string toName, GameEvent.TradeAccepted tr, GameView view)
+    {
+        static string Summarize(int cash, IReadOnlyList<int>? positions, GameView v)
+        {
+            var items = new List<string>();
+            if (positions is not null)
+                items.AddRange(positions.Select(p => v.Tiles[p].Name));
+            if (cash > 0)
+                items.Add($"£{cash}");
+            return items.Count > 0 ? string.Join(", ", items) : "nothing";
+        }
+
+        var gave = Summarize(tr.OfferedCash, tr.OfferedPositions, view);
+        var got = Summarize(tr.RequestedCash, tr.RequestedPositions, view);
+        return $"{fromName} traded with {toName}: {gave} ↔ {got}";
     }
 }

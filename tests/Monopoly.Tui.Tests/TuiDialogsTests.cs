@@ -875,4 +875,99 @@ public sealed class TuiDialogsTests
 
         Assert.Equal(expected, line);
     }
+
+    [Fact]
+    public void TurnBarDialogs_EscNeverEmitsChosenAction()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 900, 0, false, 0, 0, false, [1, 3, 5], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position is 1 or 3 or 5 ? meId : null, 0, t.Position == 5)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+
+        GameAction? chosen = null;
+        var dialogs = new Dialog[]
+        {
+            TuiDialogs.CreateActionPickerDialog("Sell House", view, [new GameAction.SellHouse(1)], a => chosen = a),
+            TuiDialogs.CreateBuildHousesDialog(view, [new GameAction.BuildHouse(1), new GameAction.BuildHouse(3)], a => chosen = a),
+            TuiDialogs.CreateMortgageDialog(view, [new GameAction.MortgageProperty(1), new GameAction.MortgageProperty(3)], a => chosen = a),
+            TuiDialogs.CreateUnmortgageDialog(view, [new GameAction.UnmortgageProperty(5)], a => chosen = a),
+        };
+
+        foreach (var dlg in dialogs)
+        {
+            chosen = null;
+            using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+            app.Begin(dlg);
+            app.Driver!.SetScreenSize(100, 30);
+            app.LayoutAndDraw(true);
+            app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Esc);
+            app.LayoutAndDraw(true);
+            Assert.Null(chosen);
+        }
+    }
+
+    [Fact]
+    public void FormatEvent_AuctionEvents_NarrateStartWinnerAndNoSale()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var winnerId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(winnerId, "Diana", "🚢", 1200, 0, false, 0, 0, false, [], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, winnerId, tiles, players, props, 32, 12);
+
+        Assert.Equal("Auction started for Park Lane", TuiGameRenderer.FormatEvent(new GameEvent.AuctionStarted(37, "Park Lane"), view).Line);
+        Assert.Equal("Diana won Park Lane at auction (£340)", TuiGameRenderer.FormatEvent(new GameEvent.AuctionWon(winnerId, 37, "Park Lane", 340), view).Line);
+        Assert.Equal("Auction for Park Lane ended — all withdrew", TuiGameRenderer.FormatEvent(new GameEvent.AuctionNoSale(37, "Park Lane"), view).Line);
+    }
+
+    [Fact]
+    public void FormatEvent_TradeAccepted_ShowsExchangedPropertiesAndCash()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var bradId = new AccountId(Guid.NewGuid());
+        var charlieId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(bradId, "Brad", "🎩", 1200, 0, false, 0, 0, false, [], Type: AccountType.Player),
+            new(charlieId, "Charlie", "🐕", 1200, 0, false, 0, 0, false, [], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, bradId, tiles, players, props, 32, 12);
+
+        var line = TuiGameRenderer.FormatEvent(
+            new GameEvent.TradeAccepted(bradId, charlieId, OfferedCash: 40, RequestedCash: 0, OfferedPositions: [1], RequestedPositions: [6]),
+            view).Line;
+
+        Assert.Equal("Brad traded with Charlie: Old Kent Road, £40 ↔ The Angel Islington", line);
+    }
+
+    [Theory]
+    [InlineData(true, "Alice CommunityChest: Advance to Go (Collect £400).")]
+    [InlineData(false, "Alice CommunityChest: Advance to Go (Collect £200).")]
+    public void FormatEvent_AdvanceToGoCard_ReflectsDoubleGoOnLanding(bool doubleGo, string expected)
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var aliceId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(aliceId, "Alice", "🚗", 1500, 2, false, 0, 0, false, [], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, aliceId, tiles, players, props, 32, 12);
+
+        var line = TuiGameRenderer.FormatEvent(
+            new GameEvent.CardDrawn(aliceId, DeckType.CommunityChest, "Advance to Go (Collect £200)."),
+            view,
+            goSalary: 200,
+            doubleGoOnLanding: doubleGo).Line;
+
+        Assert.Equal(expected, line);
+    }
 }

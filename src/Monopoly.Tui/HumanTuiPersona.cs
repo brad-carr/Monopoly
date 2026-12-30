@@ -15,6 +15,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
     private Action<GameView, GameAction.PlaceBid, IReadOnlyList<GameAction>, Action<GameAction>>? _activeAuctionUpdate;
     private GameAction.ProposeTrade? _pendingRejectedTrade;
     private string? _pendingRejectedBy;
+    private readonly Queue<GameAction> _pendingActions = new();
 
     public void NotifyTradeRejected(GameAction.ProposeTrade trade, string rejectedByName)
     {
@@ -40,6 +41,13 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
     {
         if (validActions.Count == 0)
             return Task.FromResult<GameAction>(new GameAction.EndTurnManagement());
+
+        while (_pendingActions.Count > 0)
+        {
+            var next = _pendingActions.Dequeue();
+            if (validActions.Contains(next))
+                return Task.FromResult(next);
+        }
 
         if (validActions.Count == 1)
         {
@@ -136,13 +144,14 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     $"{rejectedBy} folded their arms and declined.",
                 ];
                 var msg = quips[Random.Shared.Next(quips.Length)];
+                GameAction? rejResult = null;
                 var tradeActions = new List<GameAction> { rejectedTrade };
                 tradeActions.AddRange(validActions);
                 var (rejDlg, _) = TuiDialogs.CreateProposeTradeDialog(
                     view,
                     rejectedTrade,
                     tradeActions,
-                    chosen => tcs.TrySetResult(chosen),
+                    chosen => rejResult = chosen,
                     hostApp?.GetScheme(),
                     hostApp?.StatsTableBottomY ?? 0,
                     onHighlightChanged: map => hostApp?.SetDimmed(true, map),
@@ -159,9 +168,12 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     hostApp?.SetDimmed(false);
                 }
 
-                if (!tcs.Task.IsCompleted)
-                    tcs.TrySetResult(validActions.FirstOrDefault(a => a is GameAction.EndTurnManagement) ?? validActions[^1]);
-                return;
+                if (rejResult is GameAction.ProposeTrade revisedTrade)
+                {
+                    tcs.TrySetResult(revisedTrade);
+                    return;
+                }
+                // Cancelled / Esc on rejected-trade dialog: fall through to turn bar instead of ending turn!
             }
 
             // Use docked Powerline bottom action bar for normal Your Turn management (no board dimming!)
@@ -217,6 +229,12 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                         }
 
                         tcs.TrySetResult(action);
+                    },
+                    onBatchSelected: batch =>
+                    {
+                        for (var i = 1; i < batch.Count; i++)
+                            _pendingActions.Enqueue(batch[i]);
+                        tcs.TrySetResult(batch[0]);
                     });
                 }
 

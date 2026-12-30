@@ -2159,7 +2159,8 @@ public static class TuiDialogs
         IReadOnlyList<GameAction.BuildHouse> buildActions,
         Action<GameAction> onSelected,
         Terminal.Gui.Drawing.Scheme? scheme = null,
-        int minTop = 0)
+        int minTop = 0,
+        Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var cash = me?.Cash ?? 0;
@@ -2313,12 +2314,23 @@ public static class TuiDialogs
         var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
         confirmBtn.Accepting += (_, e) =>
         {
-            var firstPos = positions.FirstOrDefault(p => added[p] > 0);
-            if (positions.Any(p => added[p] > 0))
+            var maxAdd = positions.Count > 0 ? positions.Max(p => added[p]) : 0;
+            if (maxAdd > 0)
             {
-                var action = buildActions.FirstOrDefault(a => a.Position == firstPos) ?? buildActions[0];
+                var batch = new List<GameAction>();
+                for (var r = 0; r < maxAdd; r++)
+                {
+                    foreach (var p in positions)
+                    {
+                        if (added[p] > r)
+                            batch.Add(new GameAction.BuildHouse(p));
+                    }
+                }
                 dialog.RequestStop();
-                onSelected(action);
+                if (onBatchSelected is not null)
+                    onBatchSelected(batch);
+                else
+                    onSelected(batch[0]);
             }
             else
             {
@@ -2348,7 +2360,8 @@ public static class TuiDialogs
         IReadOnlyList<GameAction.MortgageProperty> mortgageActions,
         Action<GameAction> onSelected,
         Terminal.Gui.Drawing.Scheme? scheme = null,
-        int minTop = 0)
+        int minTop = 0,
+        Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var cash = me?.Cash ?? 0;
@@ -2460,10 +2473,12 @@ public static class TuiDialogs
         {
             if (selected.Count > 0)
             {
-                var firstPos = positions.First(p => selected.Contains(p));
-                var action = mortgageActions.FirstOrDefault(a => a.Position == firstPos) ?? mortgageActions[0];
+                var batch = positions.Where(selected.Contains).Select(p => (GameAction)new GameAction.MortgageProperty(p)).ToList();
                 dialog.RequestStop();
-                onSelected(action);
+                if (onBatchSelected is not null)
+                    onBatchSelected(batch);
+                else
+                    onSelected(batch[0]);
             }
             else
             {
@@ -2493,7 +2508,8 @@ public static class TuiDialogs
         IReadOnlyList<GameAction.UnmortgageProperty> unmortgageActions,
         Action<GameAction> onSelected,
         Terminal.Gui.Drawing.Scheme? scheme = null,
-        int minTop = 0)
+        int minTop = 0,
+        Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var cash = me?.Cash ?? 0;
@@ -2626,10 +2642,12 @@ public static class TuiDialogs
             }
             if (selected.Count > 0)
             {
-                var firstPos = positions.First(p => selected.Contains(p));
-                var action = unmortgageActions.FirstOrDefault(a => a.Position == firstPos) ?? unmortgageActions[0];
+                var batch = positions.Where(selected.Contains).Select(p => (GameAction)new GameAction.UnmortgageProperty(p)).ToList();
                 dialog.RequestStop();
-                onSelected(action);
+                if (onBatchSelected is not null)
+                    onBatchSelected(batch);
+                else
+                    onSelected(batch[0]);
             }
             else
             {

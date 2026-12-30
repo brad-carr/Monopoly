@@ -173,7 +173,8 @@ public sealed class MonopolyTuiApp : Window
     public void ShowTurnBar(
         GameView view,
         IReadOnlyList<Monopoly.Core.Abstractions.GameAction> actions,
-        Action<Monopoly.Core.Abstractions.GameAction> onSelected)
+        Action<Monopoly.Core.Abstractions.GameAction> onSelected,
+        Action<IReadOnlyList<Monopoly.Core.Abstractions.GameAction>>? onBatchSelected = null)
     {
         _statusBar.RemoveAll();
         var x = 0;
@@ -282,7 +283,15 @@ public sealed class MonopolyTuiApp : Window
                         onSelected(chosen);
                     },
                     GetScheme(),
-                    _boardView.StatsTableBottomY);
+                    _boardView.StatsTableBottomY,
+                    onBatchSelected: batch =>
+                    {
+                        ClearTurnBar();
+                        if (onBatchSelected is not null)
+                            onBatchSelected(batch);
+                        else
+                            onSelected(batch[0]);
+                    });
                 try
                 {
                     App?.Run(dlg);
@@ -310,7 +319,15 @@ public sealed class MonopolyTuiApp : Window
                         onSelected(chosen);
                     },
                     GetScheme(),
-                    _boardView.StatsTableBottomY);
+                    _boardView.StatsTableBottomY,
+                    onBatchSelected: batch =>
+                    {
+                        ClearTurnBar();
+                        if (onBatchSelected is not null)
+                            onBatchSelected(batch);
+                        else
+                            onSelected(batch[0]);
+                    });
                 try
                 {
                     App?.Run(dlg);
@@ -334,7 +351,15 @@ public sealed class MonopolyTuiApp : Window
                         onSelected(chosen);
                     },
                     GetScheme(),
-                    _boardView.StatsTableBottomY);
+                    _boardView.StatsTableBottomY,
+                    onBatchSelected: batch =>
+                    {
+                        ClearTurnBar();
+                        if (onBatchSelected is not null)
+                            onBatchSelected(batch);
+                        else
+                            onSelected(batch[0]);
+                    });
                 try
                 {
                     App?.Run(dlg);
