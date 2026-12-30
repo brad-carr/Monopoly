@@ -539,7 +539,13 @@ public sealed class MonopolyTuiApp : Window
         }
     }
 
-    public void ShowGameOverBar(Action onNewGame, Action onQuit)
+    public void ShowGameOverBar(Action onNewGame, Action onQuit) =>
+        ShowActionBar(" Game Over ", [(Terminal.Gui.Drivers.KeyCode.N, "N", "New Game", onNewGame)], onQuit);
+
+    public void ShowActionBar(
+        string badgeText,
+        IReadOnlyList<(Terminal.Gui.Drivers.KeyCode Key, string KeyLabel, string Label, Action Handler)> options,
+        Action? onQuit = null)
     {
         StopWalker();
         _statusBar.RemoveAll();
@@ -573,23 +579,28 @@ public sealed class MonopolyTuiApp : Window
             x += text.Length;
         }
 
-        AddSeg(" Game Over ", Color.White, badgeBg);
+        AddSeg(badgeText, Color.White, badgeBg);
         AddSeg("", badgeBg, barBg);
         AddSeg(" ", Color.Gray, barBg);
-        AddSeg("[N]", Color.BrightCyan, barBg);
-        AddSeg(" New Game  ", Color.White, barBg);
-        AddSeg("[Q]", Color.BrightCyan, barBg);
-        AddSeg(" Quit  ", Color.White, barBg);
+        foreach (var (_, keyLabel, label, _) in options)
+        {
+            AddSeg($"[{keyLabel}]", Color.BrightCyan, barBg);
+            AddSeg($" {label}  ", Color.White, barBg);
+        }
 
         _turnKeyHandler = key =>
         {
             var k = key.KeyCode;
-            if (k == Terminal.Gui.Drivers.KeyCode.N)
+            foreach (var (optKey, _, _, handler) in options)
             {
-                ClearTurnBar();
-                onNewGame();
+                if (k == optKey)
+                {
+                    ClearTurnBar();
+                    handler();
+                    return;
+                }
             }
-            else if (k == Terminal.Gui.Drivers.KeyCode.Q)
+            if (k == Terminal.Gui.Drivers.KeyCode.Q && onQuit is not null)
             {
                 ClearTurnBar();
                 onQuit();
@@ -600,6 +611,119 @@ public sealed class MonopolyTuiApp : Window
         _statusBar.Y = _boardView.BoardBottomY > 0 ? _boardView.BoardBottomY + 1 : Pos.AnchorEnd(2);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
+        AddQuitHint(barBg, y: 1);
+
+        var bg = GetAttributeForRole(VisualRole.Normal).Background;
+        var walkerStart = x - 2;
+        var walkerEnd = 111;
+        if (walkerStart + 4 < walkerEnd)
+        {
+            string[] ballFrames = ["◴", "◵", "◶", "◷"];
+            var walkerX = walkerEnd;
+            var walkerY = 1;
+            var ballPos = (double)(walkerEnd - 2);
+            var ballY = 1;
+            var ballVel = 0.0;
+            var ballFrame = 0;
+            var runFrame = 0;
+            var phase = 0;
+
+            var ballLbl = new Label { X = (int)Math.Round(ballPos), Y = 1, Width = 1, Height = 1, Text = ballFrames[0], Visible = false };
+            ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, barBg)));
+            _statusBar.Add(ballLbl);
+            _ballLbl = ballLbl;
+
+            var walkerLbl = new Label { X = walkerX, Y = 1, Width = 2, Height = 1, Text = "🚶", Visible = false };
+            walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
+            _statusBar.Add(walkerLbl);
+            _walkerLbl = walkerLbl;
+
+            void UpdateSchemes(Color bBg, Color rBg)
+            {
+                ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bBg)));
+                walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, rBg)));
+            }
+
+            _walkerTimeout = App?.AddTimeout(TimeSpan.FromSeconds(10), () =>
+            {
+                ballLbl.Visible = true;
+                walkerLbl.Visible = true;
+                _statusBar.SetNeedsDraw();
+
+                _walkerTimeout = App?.AddTimeout(TimeSpan.FromMilliseconds(150), () =>
+                {
+                    walkerX--;
+                    runFrame = 1 - runFrame;
+                    if (ballVel > 0)
+                    {
+                        ballPos -= ballVel;
+                        ballVel *= 0.76;
+                        if (ballVel < 0.22) ballVel = 0;
+                        ballFrame = (ballFrame + 1) % ballFrames.Length;
+                    }
+                    var ballX = (int)Math.Round(ballPos);
+                    if (phase == 0)
+                    {
+                        if (walkerX - ballX <= 1 && ballY == 1)
+                        {
+                            runFrame = 1;
+                            if (ballX - 3 < walkerStart)
+                            {
+                                ballY = 0;
+                                ballPos = walkerX - 1;
+                                ballVel = 2.6;
+                                ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
+                            }
+                            else ballVel = 3.2;
+                        }
+                        if (ballY == 1 && ballX < walkerStart)
+                        {
+                            ballY = 0;
+                            ballLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.Gray, bg)));
+                        }
+                        if (walkerX <= walkerStart)
+                        {
+                            phase = 1;
+                            walkerY = 0;
+                            walkerX = walkerStart - 1;
+                            walkerLbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, bg)));
+                        }
+                    }
+                    else if (phase == 1)
+                    {
+                        if (walkerX - ballX <= 1 && ballX >= 0) { ballVel = 3.2; runFrame = 1; }
+                        if (ballX < 0) { phase = 2; ballPos = 121; ballVel = 1.8; walkerX = 120; }
+                    }
+                    else
+                    {
+                        ballPos -= 1.0;
+                        ballX = (int)Math.Round(ballPos);
+                        ballFrame = (ballFrame + 1) % ballFrames.Length;
+                        walkerX = Math.Clamp(ballX + 2, walkerEnd, 120);
+                        if (ballX <= walkerEnd)
+                        {
+                            phase = 0;
+                            ballY = 1;
+                            walkerY = 1;
+                            ballPos = walkerEnd - 2;
+                            walkerX = walkerEnd;
+                            ballVel = 0;
+                            UpdateSchemes(barBg, barBg);
+                        }
+                    }
+                    ballX = Math.Clamp((int)Math.Round(ballPos), 0, 121);
+                    walkerLbl.Text = runFrame == 0 ? "🚶" : "🏃";
+                    walkerLbl.X = Math.Clamp(walkerX, 0, 120);
+                    walkerLbl.Y = walkerY;
+                    ballLbl.Text = ballFrames[ballFrame];
+                    ballLbl.X = ballX;
+                    ballLbl.Y = ballY;
+                    _statusBar.SetNeedsDraw();
+                    return true;
+                });
+                return false;
+            });
+        }
     }
 
     public void ClearTurnBar()

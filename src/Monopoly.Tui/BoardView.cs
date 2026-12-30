@@ -123,7 +123,7 @@ public sealed class BoardView : View
         }
         var current = _eventScrollTop < 0 ? maxTop : _eventScrollTop;
         var next = Math.Clamp(current - delta, 0, maxTop);
-        var nextTop = next >= maxTop ? -1 : next;
+        var nextTop = next > maxTop || (next == maxTop && delta < 0) ? -1 : next;
         if (nextTop != _eventScrollTop)
         {
             _eventScrollTop = nextTop;
@@ -729,7 +729,7 @@ public sealed class BoardView : View
         var maxEvents = Math.Max(0, (startY + height - 2) - y - 1);
         _lastMaxEvents = maxEvents;
         var maxTop = Math.Max(0, _events.Count - maxEvents);
-        if (_eventScrollTop >= maxTop)
+        if (_eventScrollTop > maxTop)
             _eventScrollTop = -1;
         SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
         Move(startX + 2, y++);

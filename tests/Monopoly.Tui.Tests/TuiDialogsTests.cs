@@ -1029,4 +1029,84 @@ public sealed class TuiDialogsTests
         Assert.Contains("Euston Road", screen);
         Assert.Contains("Pentonville Road", screen);
     }
+
+    [Fact]
+    public void BuildHousesDialog_RespectsBankHouseAndHotelInventory()
+    {
+        var tiles = CreateView(cash: 5000).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 5000, 0, false, 0, 0, false, [6, 8, 9], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position is 6 or 8 or 9 ? meId : null, t.Position is 6 or 8 or 9 ? 4 : 0, false)).ToList();
+        // Bank has 0 houses and only 1 hotel left!
+        var view = new GameView(1, meId, tiles, players, props, 0, 1);
+        var actions = new List<GameAction.BuildHouse> { new(6), new(8), new(9) };
+        IReadOnlyList<GameAction>? batch = null;
+
+        var dialog = TuiDialogs.CreateBuildHousesDialog(view, actions, _ => { }, onBatchSelected: b => batch = b);
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Try pressing Right 3 times (should only be allowed to buy 1 hotel, not 3!)
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorRight);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorRight);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorRight);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
+
+        Assert.NotNull(batch);
+        Assert.Single(batch);
+    }
+
+    [Fact]
+    public void BuildHousesDialog_DoesNotAllowDowngradingHotelWhenBankLacksHouses()
+    {
+        var tiles = CreateView(cash: 5000).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 5000, 0, false, 0, 0, false, [1, 3, 6, 8, 9], Type: AccountType.Player),
+        };
+        // Brown (1,3) at 0 houses; Light Blue (6) at 0, (8,9) at 4.
+        // Bank has 4 houses and 1 hotel.
+        var props = tiles.Select(t => new PropertySnapshot(
+            t.Position,
+            t.Position is 1 or 3 or 6 or 8 or 9 ? meId : null,
+            t.Position is 8 or 9 ? 4 : 0,
+            false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 4, 1);
+        var actions = new List<GameAction.BuildHouse> { new(1), new(3), new(6), new(8), new(9) };
+
+        var dialog = TuiDialogs.CreateBuildHousesDialog(view, actions, _ => { });
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Row order: 1 (0), 3 (1), 6 (2), 8 (3), 9 (4). Move down to 6.
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorDown);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorDown);
+        // Build 6 from 0 -> 4 houses (Bank: 0 houses, 1 hotel) then -> [H] (Bank: 4 houses, 0 hotels).
+        for (var i = 0; i < 5; i++)
+            app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorRight);
+
+        // Move up to Brown (1) and build 1 house (Bank: 3 houses, 0 hotels).
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorUp);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorUp);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorRight);
+
+        // Move back down to Light Blue (6) and try to downgrade [H] -> [4/5] (needs 4 houses; Bank only has 3).
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorDown);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorDown);
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.CursorLeft);
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver!.ToString();
+        Assert.DoesNotContain("⌂-", screen);
+        Assert.Contains("Bank remaining: ⌂3 houses, ⌂0 hotels", screen);
+    }
 }

@@ -235,7 +235,7 @@ _ = Task.Run(async () =>
             Random.Shared.Shuffle(ch);
             Random.Shared.Shuffle(botFactories);
 
-            string[] allBotNames = ["Alice", "Charlie", "Diana", "Edward", "Fiona", "George", "Hannah", "Isaac", "Julia", "Oliver"];
+            string[] allBotNames = ["Alice", "Charlie", "Diana", "Edward", "Fiona", "George", "Hannah", "Isaac", "Maria", "Oliver"];
             string[] botTokens = ["🚗", "🐕", "🚢", "🥾", "🎩"];
             var roundPersonas = new List<IPlayerPersona>();
             var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -392,4 +392,23 @@ public sealed class BoardViewTests
 
         Assert.Contains(expectedSnippet, screen);
     }
+
+    [Fact]
+    public void ScrollEvents_StaysPinnedWhenNewEventsArrive()
+    {
+        var board = new BoardView();
+        var view = CreateSampleGameView();
+        for (var i = 1; i <= 25; i++)
+            board.UpdateState(view, $"Event {i}", null);
+
+        RenderHeadless(board, cols: 130, rows: 60);
+        board.ScrollEvents(+2);
+        var before = RenderHeadless(board, cols: 130, rows: 60);
+        Assert.Contains("Recent events (scrolled):", before);
+
+        board.UpdateState(view, "Event 26", null);
+        var after = RenderHeadless(board, cols: 130, rows: 60);
+        Assert.Contains("Recent events (scrolled):", after);
+        Assert.DoesNotContain("Event 26", after);
+    }
 }

@@ -1170,11 +1170,18 @@ public static class TuiDialogs
             var diff = bid.Amount - tile.Price;
             var pct = tile.Price > 0 ? (int)Math.Round(diff * 100.0 / tile.Price) : 0;
             var bidPrefix = $"Suggested bid: £{bid.Amount} ";
-            var deltaText = diff <= 0
-                ? $"(-£{Math.Abs(diff)} / {pct}% vs face)"
-                : $"(+£{diff} / +{pct}% vs face)";
+            var deltaText = diff == 0
+                ? "(£0 / 0% vs face)"
+                : diff < 0
+                    ? $"(-£{Math.Abs(diff)} / {pct}% vs face)"
+                    : $"(+£{diff} / +{pct}% vs face)";
+            var deltaColor = diff < 0
+                ? Terminal.Gui.Drawing.Color.BrightGreen
+                : diff > 0
+                    ? Terminal.Gui.Drawing.Color.BrightRed
+                    : Terminal.Gui.Drawing.Color.Gray;
             AddSeg(bidPrefix, normalAttr.Foreground, bg, 1);
-            AddSeg(deltaText, diff <= 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightRed, bg, 1 + bidPrefix.Length);
+            AddSeg(deltaText, deltaColor, bg, 1 + bidPrefix.Length);
             rowY++;
 
             if (me is not null)
@@ -2125,7 +2132,7 @@ public static class TuiDialogs
         string FormatRow(GameAction a) => a switch
         {
             GameAction.BuildHouse b => $" {view.Tiles[b.Position].Name.PadRight(maxNameW)}  (-£{view.Tiles[b.Position].HouseCost})",
-            GameAction.SellHouse s => $" {view.Tiles[s.Position].Name.PadRight(maxNameW)}  (+£{view.Tiles[s.Position].HouseCost / 2})",
+            GameAction.SellHouse s => $" ⌂ {view.Tiles[s.Position].Name.PadRight(maxNameW)}  (+£{view.Tiles[s.Position].HouseCost / 2})",
             GameAction.MortgageProperty m => $" {view.Tiles[m.Position].Name.PadRight(maxNameW)}  (+£{view.Tiles[m.Position].MortgageValue})",
             GameAction.UnmortgageProperty u => $" {view.Tiles[u.Position].Name.PadRight(maxNameW)}  (-£{(int)Math.Ceiling(view.Tiles[u.Position].MortgageValue * 1.1)})",
             _ => $" {a}",
@@ -2154,6 +2161,64 @@ public static class TuiDialogs
             SelectedItem = 0,
         };
         dialog.Add(list);
+
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (ordered[i] is GameAction.SellHouse sh)
+            {
+                var (gBg, gFg) = BoardView.GetGroupColors(view.Tiles[sh.Position].ColorGroup);
+                var iconLbl = new Label
+                {
+                    X = 2,
+                    Y = 1 + i,
+                    Width = 1,
+                    Height = 1,
+                    CanFocus = false,
+                    Text = "⌂",
+                };
+                iconLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(gFg, gBg)));
+                dialog.Add(iconLbl);
+
+                var pickerBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
+                var pickerFocusBg = list.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Focus).Background;
+                var rowIdx = i;
+                var leftShimLbl = new Label
+                {
+                    X = 1,
+                    Y = 1 + i,
+                    Width = 1,
+                    Height = 1,
+                    CanFocus = false,
+                    Text = "▕",
+                };
+                var shimLbl = new Label
+                {
+                    X = 3,
+                    Y = 1 + i,
+                    Width = 1,
+                    Height = 1,
+                    CanFocus = false,
+                    Text = "▎",
+                };
+                void UpdatePickerShims()
+                {
+                    var outerBg = list.SelectedItem == rowIdx
+                        ? list.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Highlight).Background
+                        : dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
+                    var sc = new Terminal.Gui.Drawing.Scheme(new Terminal.Gui.Drawing.Attribute(gBg, outerBg));
+                    leftShimLbl.SetScheme(sc);
+                    shimLbl.SetScheme(sc);
+                    leftShimLbl.SetNeedsDraw();
+                    shimLbl.SetNeedsDraw();
+                }
+                UpdatePickerShims();
+                list.ValueChanged += (_, _) => UpdatePickerShims();
+                dialog.Initialized += (_, _) => UpdatePickerShims();
+                dialog.Add(leftShimLbl);
+                dialog.Add(shimLbl);
+            }
+        }
 
         void Confirm()
         {
@@ -2252,7 +2317,8 @@ public static class TuiDialogs
             var add = added[pos];
             var mark = add > 0 ? "[x]" : "[ ]";
             var maxAdd = Math.Max(0, 5 - cur);
-            return $" {mark} Build ⌂ {tile.Name.PadRight(maxNameW)} [{add}/{maxAdd}] (-£{tile.HouseCost,3} ea)";
+            var badge = cur + add == 5 ? " [H] " : $"[{add}/{maxAdd}]";
+            return $" {mark} Build ⌂ {tile.Name.PadRight(maxNameW)} {badge} (-£{tile.HouseCost,3} ea)";
         }
 
         var footerLbl = new Label
@@ -2263,16 +2329,31 @@ public static class TuiDialogs
             Height = 1,
         };
 
-        var hintLbl = new Label
-        {
-            X = 1,
-            Y = rowY + positions.Count + 2,
-            Width = Dim.Fill(1),
-            Height = 1,
-            Text = "←/→ adjust houses   Space toggle",
-        };
-        hintLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+        var bankY = rowY + positions.Count + 2;
+        var bankPrefixLbl = new Label { X = 1, Y = bankY, Width = 16, Height = 1, Text = "Bank remaining: " };
+        bankPrefixLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
             new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
+        var bankHousesLbl = new Label { X = 17, Y = bankY, Width = 12, Height = 1 };
+        var bankSepLbl = new Label { X = 29, Y = bankY, Width = 2, Height = 1, Text = ", " };
+        bankSepLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
+        var bankHotelsLbl = new Label { X = 31, Y = bankY, Width = 14, Height = 1 };
+
+        var hintY = rowY + positions.Count + 3;
+        var hintKeyScheme = new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightYellow, bg));
+        var hintTextScheme = new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg));
+        Label MakeHint(string text, int x, Terminal.Gui.Drawing.Scheme sc)
+        {
+            var l = new Label { X = x, Y = hintY, Width = text.Length, Height = 1, Text = text };
+            l.SetScheme(sc);
+            return l;
+        }
+        var hintKey1 = MakeHint("←/→", 1, hintKeyScheme);
+        var hintTxt1 = MakeHint(" adjust houses   ", 4, hintTextScheme);
+        var hintKey2 = MakeHint("Space", 21, hintKeyScheme);
+        var hintTxt2 = MakeHint(" toggle", 26, hintTextScheme);
 
         void Refresh()
         {
@@ -2290,6 +2371,65 @@ public static class TuiDialogs
             footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(cost > 0 ? Terminal.Gui.Drawing.Color.BrightCyan : Terminal.Gui.Drawing.Color.Gray, bg)));
             footerLbl.SetNeedsDraw();
+
+            var housesDelta = 0;
+            var hotelsDelta = 0;
+            foreach (var p in positions)
+            {
+                var cur = currentHouses[p];
+                var post = cur + added[p];
+                if (post == 5 && cur < 5)
+                {
+                    hotelsDelta++;
+                    housesDelta -= cur;
+                }
+                else if (post < 5)
+                {
+                    housesDelta += post - cur;
+                }
+            }
+            var housesLeft = view.AvailableHouses - housesDelta;
+            var hotelsLeft = view.AvailableHotels - hotelsDelta;
+            var housesText = $"⌂{housesLeft} houses";
+            var hotelsText = $"⌂{hotelsLeft} hotels";
+            bankHousesLbl.Text = housesText;
+            bankHousesLbl.Width = housesText.Length;
+            bankHousesLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(
+                    housesLeft == 0 ? Terminal.Gui.Drawing.Color.BrightYellow : Terminal.Gui.Drawing.Color.Gray,
+                    bg)));
+            bankSepLbl.X = 17 + housesText.Length;
+            bankHotelsLbl.X = 17 + housesText.Length + 2;
+            bankHotelsLbl.Text = hotelsText;
+            bankHotelsLbl.Width = hotelsText.Length;
+            bankHotelsLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(
+                    hotelsLeft == 0 ? Terminal.Gui.Drawing.Color.BrightYellow : Terminal.Gui.Drawing.Color.Gray,
+                    bg)));
+            bankHousesLbl.SetNeedsDraw();
+            bankSepLbl.SetNeedsDraw();
+            bankHotelsLbl.SetNeedsDraw();
+        }
+
+        bool CanAffordBankInventory(int pick, int step)
+        {
+            var housesDelta = 0;
+            var hotelsDelta = 0;
+            foreach (var p in positions)
+            {
+                var cur = currentHouses[p];
+                var post = cur + added[p] + (p == pick ? step : 0);
+                if (post == 5 && cur < 5)
+                {
+                    hotelsDelta++;
+                    housesDelta -= cur; // 4 houses returned to bank
+                }
+                else if (post < 5)
+                {
+                    housesDelta += post - cur;
+                }
+            }
+            return housesDelta <= view.AvailableHouses && hotelsDelta <= view.AvailableHotels;
         }
 
         void Adjust(int pos, int delta)
@@ -2304,8 +2444,12 @@ public static class TuiDialogs
                 // Find first sibling lagging behind current row's post-build level
                 var lagging = siblings.FirstOrDefault(s => PostLevel(s) < targetLevel && PostLevel(s) < 5);
                 var pick = siblings.Any(s => PostLevel(s) < targetLevel && PostLevel(s) < 5) ? lagging : pos;
-                if (PostLevel(pick) < 5 && TotalCost() + view.Tiles[pick].HouseCost <= cash)
+                if (PostLevel(pick) < 5 &&
+                    TotalCost() + view.Tiles[pick].HouseCost <= cash &&
+                    CanAffordBankInventory(pick, 1))
+                {
                     added[pick]++;
+                }
             }
             else if (delta < 0)
             {
@@ -2313,7 +2457,7 @@ public static class TuiDialogs
                 // Find last sibling ahead of current row's post-build level
                 var ahead = siblings.LastOrDefault(s => PostLevel(s) > targetLevel && added[s] > 0);
                 var pick = siblings.Any(s => PostLevel(s) > targetLevel && added[s] > 0) ? ahead : pos;
-                if (added[pick] > 0)
+                if (added[pick] > 0 && CanAffordBankInventory(pick, -1))
                     added[pick]--;
             }
 
@@ -2352,9 +2496,59 @@ public static class TuiDialogs
             };
             rowLabels[pos] = lbl;
             dialog.Add(lbl);
+
+            var (gBg, gFg) = BoardView.GetGroupColors(view.Tiles[pos].ColorGroup);
+            var iconLbl = new Label
+            {
+                X = 12,
+                Y = lbl.Y,
+                Width = 1,
+                Height = 1,
+                CanFocus = false,
+                Text = "⌂",
+            };
+            iconLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(gFg, gBg)));
+            dialog.Add(iconLbl);
+
+            var focusBg = lbl.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Focus).Background;
+            var leftShimLbl = new Label
+            {
+                X = 11,
+                Y = lbl.Y,
+                Width = 1,
+                Height = 1,
+                CanFocus = false,
+                Text = "▕",
+            };
+            var shimLbl = new Label
+            {
+                X = 13,
+                Y = lbl.Y,
+                Width = 1,
+                Height = 1,
+                CanFocus = false,
+                Text = "▎",
+            };
+            void UpdateShims()
+            {
+                var outerBg = lbl.HasFocus
+                    ? dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Focus).Background
+                    : bg;
+                var sc = new Terminal.Gui.Drawing.Scheme(new Terminal.Gui.Drawing.Attribute(gBg, outerBg));
+                leftShimLbl.SetScheme(sc);
+                shimLbl.SetScheme(sc);
+                leftShimLbl.SetNeedsDraw();
+                shimLbl.SetNeedsDraw();
+            }
+            UpdateShims();
+            lbl.HasFocusChanged += (_, _) => UpdateShims();
+            dialog.Initialized += (_, _) => UpdateShims();
+            dialog.Add(leftShimLbl);
+            dialog.Add(shimLbl);
         }
 
-        dialog.Add(footerLbl, hintLbl);
+        dialog.Add(footerLbl, bankPrefixLbl, bankHousesLbl, bankSepLbl, bankHotelsLbl, hintKey1, hintTxt1, hintKey2, hintTxt2);
         Refresh();
 
         var cancelBtn = new Button { Text = "Cancel" };
