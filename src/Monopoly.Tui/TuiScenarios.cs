@@ -24,6 +24,7 @@ public static class TuiScenarios
         "propose-trade",
         "unmortgage",
         "build",
+        "dice",
     ];
 
     public static TuiScenario? TryCreate(string name)
@@ -45,6 +46,12 @@ public static class TuiScenarios
             "propose-trade" => CreateProposeTrade(tiles, bradId, aliceId, charlieId, dianaId),
             "unmortgage" => CreateUnmortgage(tiles, bradId, aliceId, charlieId, dianaId),
             "build" => CreateBuild(tiles, bradId, aliceId, charlieId, dianaId),
+            "dice" => CreateBuy(tiles, bradId, aliceId, charlieId, dianaId) with
+            {
+                Name = "dice",
+                Dice = (3, 5, false, "Brad"),
+                EventLine = "Press [R] to roll the dice!",
+            },
             _ => null,
         };
     }

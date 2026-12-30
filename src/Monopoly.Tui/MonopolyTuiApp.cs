@@ -890,6 +890,9 @@ public sealed class MonopolyTuiApp : Window
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         ".local", "state", "monopoly", "game.log");
 
+    public void SetDiceSpinState((BoardView.DieSpinFrame D1, BoardView.DieSpinFrame D2)? state) =>
+        _boardView.DiceSpinState = state;
+
     public void UpdateState(GameView view, string? eventLine, (int D1, int D2, bool IsDouble, string Roller)? dice)
     {
         if (!string.IsNullOrWhiteSpace(eventLine))

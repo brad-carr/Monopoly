@@ -21,12 +21,55 @@ public sealed class TuiGameRenderer(
         if (gameEvent is GameEvent.TradeRejected rejected)
             onTradeRejected?.Invoke(rejected, view);
 
+        if (_delay > TimeSpan.Zero && gameEvent is GameEvent.DiceRolled dr)
+        {
+            var roller = view.Players.FirstOrDefault(p => p.Id == dr.AccountId)?.Name ?? dr.AccountId.Value.ToString();
+            await AnimateDiceRollAsync(uiApp, app, view, dr.Die1, dr.Die2, roller, ct);
+        }
+
         uiApp.Invoke(() => app.UpdateState(view, eventLine, dice));
 
         if (_delay > TimeSpan.Zero && gameEvent is not GameEvent.BidPlaced)
         {
             await Task.Delay(_delay, ct);
         }
+    }
+
+    public static async Task AnimateDiceRollAsync(
+        Terminal.Gui.App.IApplication uiApp,
+        MonopolyTuiApp app,
+        GameView view,
+        int targetD1,
+        int targetD2,
+        string roller,
+        CancellationToken ct = default)
+    {
+        var axis1 = Random.Shared.Next(2) == 0 ? BoardView.DiceSpinAxis.Vertical : BoardView.DiceSpinAxis.Horizontal;
+        var axis2 = Random.Shared.Next(2) == 0 ? BoardView.DiceSpinAxis.Vertical : BoardView.DiceSpinAxis.Horizontal;
+        var rev1 = Random.Shared.Next(2) == 0;
+        var rev2 = Random.Shared.Next(2) == 0;
+        var total1 = Random.Shared.Next(8, 14);
+        var total2 = Random.Shared.Next(10, 16);
+        var frames = Math.Max(total1, total2);
+        var maxSplit1 = axis1 == BoardView.DiceSpinAxis.Vertical ? 7 : 10;
+        var maxSplit2 = axis2 == BoardView.DiceSpinAxis.Vertical ? 7 : 10;
+        var from1 = Random.Shared.Next(1, 7);
+        var from2 = Random.Shared.Next(1, 7);
+
+        for (var i = 0; i <= frames; i++)
+        {
+            var s1 = i >= total1 ? maxSplit1 : Math.Clamp((int)Math.Round((double)i / total1 * maxSplit1), 0, maxSplit1);
+            var s2 = i >= total2 ? maxSplit2 : Math.Clamp((int)Math.Round((double)i / total2 * maxSplit2), 0, maxSplit2);
+            var f1 = new BoardView.DieSpinFrame(from1, targetD1, s1, axis1, rev1);
+            var f2 = new BoardView.DieSpinFrame(from2, targetD2, s2, axis2, rev2);
+            uiApp.Invoke(() =>
+            {
+                app.SetDiceSpinState((f1, f2));
+                app.UpdateState(view, null, (targetD1, targetD2, targetD1 == targetD2, roller));
+            });
+            await Task.Delay(55, ct);
+        }
+        uiApp.Invoke(() => app.SetDiceSpinState(null));
     }
 
     public static (string? Line, (int D1, int D2, bool IsDouble, string Roller)? Dice) FormatEvent(GameEvent e, GameView view, int goSalary = 200, bool doubleGoOnLanding = false)

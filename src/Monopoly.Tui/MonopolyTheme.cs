@@ -162,6 +162,12 @@ public static class MonopolyTheme
     public static Color ActionBarKeyFg => Current.UseTerminalDefault ? Color.BrightCyan : Current.Gold;
     public static Color GetCardBg(Color fallback) => Current.UseTerminalDefault ? fallback : Current.CardBg;
 
+    public static Color DiceFaceBg => new(0xA8, 0x22, 0x22);
+    public static Color DiceHighlightBg => new(0xC8, 0x32, 0x32);
+    public static Color DiceShadowBg => new(0x5E, 0x12, 0x12);
+    public static Color DicePipFg => new(0xFA, 0xF5, 0xF0);
+    public static Color DiceSeamFg => new(0xFF, 0xB8, 0xB8);
+
     private static readonly Color[] DarkBgPlayerColors =
     [
         Color.BrightCyan,

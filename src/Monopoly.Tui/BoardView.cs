@@ -129,8 +129,12 @@ public sealed class BoardView : View
         }
     }
 
+    public enum DiceSpinAxis { Horizontal, Vertical }
+    public readonly record struct DieSpinFrame(int From, int To, int Split, DiceSpinAxis Axis, bool Reverse);
+
     public int StatsTableBottomY { get; private set; }
     public static (int X, int Y) BoardOrigin { get; set; }
+    public (DieSpinFrame D1, DieSpinFrame D2)? DiceSpinState { get; set; }
     public int BoardBottomY { get; private set; }
 
     private int _eventScrollTop = -1; // -1 = follow tail (last maxEvents lines)
@@ -810,12 +814,47 @@ public sealed class BoardView : View
         {
             var diceX = startX + width - 22;
             var diceY = y;
-            var diceLines = BuildDiceLines(dice.D1, dice.D2, dice.Roller, dice.IsDouble);
-            SetAttribute(new Attribute(MonopolyTheme.Text, defaultAttr.Background));
-            for (var i = 0; i < diceLines.Length && diceY + i < startY + height - 2; i++)
+            var diceLines = DiceSpinState is { } spin
+                ? BuildSpinningDiceLines(spin.D1, spin.D2, dice.Roller, dice.IsDouble)
+                : BuildDiceLines(dice.D1, dice.D2, dice.Roller, dice.IsDouble);
+            var bg = defaultAttr.Background;
+            var labelAttr = new Attribute(MonopolyTheme.Text, bg);
+            var restAttr = new Attribute(MonopolyTheme.DicePipFg, MonopolyTheme.DiceFaceBg);
+            var lightAttr = new Attribute(MonopolyTheme.DicePipFg, MonopolyTheme.DiceHighlightBg);
+            var darkAttr = new Attribute(MonopolyTheme.DicePipFg, MonopolyTheme.DiceShadowBg);
+            var seamAttr = new Attribute(MonopolyTheme.DiceSeamFg, MonopolyTheme.DiceHighlightBg);
+
+            // Label row
+            SetAttribute(labelAttr);
+            Move(diceX, diceY);
+            AddStr(diceLines[0]);
+
+            if (DiceSpinState is { } spinState)
             {
-                Move(diceX, diceY + i);
-                AddStr(diceLines[i]);
+                // 5 die rows, drawn per-die so each die shades independently
+                for (var r = 0; r < 5 && diceY + 1 + r < startY + height - 2; r++)
+                {
+                    var line = diceLines[1 + r];
+                    DrawShadedDieRow(diceX, diceY + 1 + r, line[..9], r, spinState.D1, lightAttr, darkAttr, seamAttr);
+                    SetAttribute(labelAttr);
+                    Move(diceX + 9, diceY + 1 + r);
+                    AddStr(" ");
+                    DrawShadedDieRow(diceX + 10, diceY + 1 + r, line[10..], r, spinState.D2, lightAttr, darkAttr, seamAttr);
+                }
+            }
+            else
+            {
+                for (var r = 0; r < 5 && diceY + 1 + r < startY + height - 2; r++)
+                {
+                    var line = diceLines[1 + r];
+                    SetAttribute(restAttr);
+                    Move(diceX, diceY + 1 + r);
+                    AddStr(line[..9]);
+                    SetAttribute(labelAttr);
+                    AddStr(" ");
+                    SetAttribute(restAttr);
+                    AddStr(line[10..]);
+                }
             }
         }
 
@@ -877,6 +916,179 @@ public sealed class BoardView : View
             $"│ {left[2]} │ │ {right[2]} │",
             "╰───────╯ ╰───────╯",
         ];
+    }
+
+    private void DrawShadedDieRow(
+        int x,
+        int y,
+        string row,
+        int rowIdx,
+        DieSpinFrame frame,
+        Attribute lightAttr,
+        Attribute darkAttr,
+        Attribute seamAttr)
+    {
+        var maxSplit = frame.Axis == DiceSpinAxis.Vertical ? 7 : 10;
+        if (frame.Split <= 0 || frame.Split >= maxSplit)
+        {
+            SetAttribute(new Attribute(MonopolyTheme.DicePipFg, MonopolyTheme.DiceFaceBg));
+            Move(x, y);
+            AddStr(row);
+            return;
+        }
+
+        // Smoothly interpolate lighting across the quarter-turn:
+        // left/top face brightens from FaceBg -> HighlightBg;
+        // right/bottom face brightens from ShadowBg -> FaceBg.
+        var t = (double)frame.Split / maxSplit;
+        var smoothLight = new Attribute(MonopolyTheme.DicePipFg, LerpColor(MonopolyTheme.DiceFaceBg, MonopolyTheme.DiceHighlightBg, t));
+        var smoothDark = new Attribute(MonopolyTheme.DicePipFg, LerpColor(MonopolyTheme.DiceShadowBg, MonopolyTheme.DiceFaceBg, t));
+        var smoothSeam = new Attribute(MonopolyTheme.DiceSeamFg, LerpColor(MonopolyTheme.DiceFaceBg, MonopolyTheme.DiceHighlightBg, t));
+
+        if (frame.Axis == DiceSpinAxis.Horizontal)
+        {
+            var pos = frame.Reverse ? 10 - frame.Split : frame.Split;
+            var seamRow = 1 + (pos - 1) / 3;
+            var attr = rowIdx < seamRow ? smoothLight : rowIdx > seamRow ? smoothDark : smoothSeam;
+            SetAttribute(attr);
+            Move(x, y);
+            AddStr(row);
+            return;
+        }
+
+        // Vertical axis: left side is lighter, seam is border, right side is darker.
+        var leftW = frame.Reverse ? frame.Split : 6 - frame.Split;
+        var seamCol = 1 + leftW;
+        SetAttribute(smoothLight);
+        Move(x, y);
+        AddStr(row[..seamCol]);
+        SetAttribute(smoothSeam);
+        AddStr(row[seamCol..(seamCol + 1)]);
+        SetAttribute(smoothDark);
+        AddStr(row[(seamCol + 1)..]);
+    }
+
+    private static Color LerpColor(Color from, Color to, double t)
+    {
+        t = Math.Clamp(t, 0.0, 1.0);
+        var r = (byte)Math.Round(from.R + (to.R - from.R) * t);
+        var g = (byte)Math.Round(from.G + (to.G - from.G) * t);
+        var b = (byte)Math.Round(from.B + (to.B - from.B) * t);
+        return new Color(r, g, b);
+    }
+
+    public static string[] BuildSpinningDiceLines(DieSpinFrame frame1, DieSpinFrame frame2, string roller, bool isDouble)
+    {
+        var label = $"{roller} rolled...";
+        var d1 = RenderSpinningDie(frame1);
+        var d2 = RenderSpinningDie(frame2);
+        return
+        [
+            CenterText(label, 19),
+            $"{d1[0]} {d2[0]}",
+            $"{d1[1]} {d2[1]}",
+            $"{d1[2]} {d2[2]}",
+            $"{d1[3]} {d2[3]}",
+            $"{d1[4]} {d2[4]}",
+        ];
+    }
+
+    private static string[] RenderSpinningDie(DieSpinFrame frame)
+    {
+        var maxSplit = frame.Axis == DiceSpinAxis.Vertical ? 7 : 10;
+        if (frame.Split <= 0)
+        {
+            var f = DieFace(frame.From);
+            return ["╭───────╮", $"│ {f[0]} │", $"│ {f[1]} │", $"│ {f[2]} │", "╰───────╯"];
+        }
+        if (frame.Split >= maxSplit)
+        {
+            var t = DieFace(frame.To);
+            return ["╭───────╮", $"│ {t[0]} │", $"│ {t[1]} │", $"│ {t[2]} │", "╰───────╯"];
+        }
+
+        var fromFace = DieFace(frame.From);
+        var toFace = DieFace(frame.To);
+
+        if (frame.Axis == DiceSpinAxis.Horizontal)
+        {
+            // 9 sub-cell seam steps across 3 interior rows (rows 1..3), 3 heights per row: ▔, ─, ▁.
+            var pos = frame.Reverse ? 10 - frame.Split : frame.Split; // 1..9
+            var seamRow = 1 + (pos - 1) / 3; // 1..3
+            var sub = (pos - 1) % 3;         // 0=top (▔), 1=mid (─), 2=bot (▁)
+            var seamLine = sub switch
+            {
+                0 => "│▔▔▔▔▔▔▔│",
+                1 => "├───────┤",
+                _ => "│▁▁▁▁▁▁▁│",
+            };
+
+            var topFace = frame.Reverse ? fromFace : toFace;
+            var botFace = frame.Reverse ? toFace : fromFace;
+            var rows = new string[5];
+            rows[0] = "╭───────╮";
+            rows[4] = "╰───────╯";
+            rows[seamRow] = seamLine;
+            for (var r = 1; r <= 3; r++)
+            {
+                if (r == seamRow) continue;
+                var face = r < seamRow ? topFace : botFace;
+                var rowText = seamRow == 2 ? CompressVerticalFace(face) : face[r - 1];
+                rows[r] = $"│ {rowText} │";
+            }
+            return rows;
+        }
+
+        // Vertical axis: interior has 7 cols: [leftW][seam '│'][rightW], where leftW + 1 + rightW == 7.
+        var leftFace = frame.Reverse ? toFace : fromFace;
+        var rightFace = frame.Reverse ? fromFace : toFace;
+        var leftW = frame.Reverse ? frame.Split : 6 - frame.Split;
+        var rightW = frame.Reverse ? 6 - frame.Split : frame.Split;
+
+        return
+        [
+            $"╭{new string('─', leftW)}┬{new string('─', rightW)}╮",
+            $"│{CompressFaceRow(leftFace[0], leftW)}│{CompressFaceRow(rightFace[0], rightW)}│",
+            $"│{CompressFaceRow(leftFace[1], leftW)}│{CompressFaceRow(rightFace[1], rightW)}│",
+            $"│{CompressFaceRow(leftFace[2], leftW)}│{CompressFaceRow(rightFace[2], rightW)}│",
+            $"╰{new string('─', leftW)}┴{new string('─', rightW)}╯",
+        ];
+    }
+
+    private static string CompressVerticalFace(string[] face)
+    {
+        var chars = new char[5];
+        for (var c = 0; c < 5; c++)
+        {
+            var hasPip = face[0][c] != ' ' || face[1][c] != ' ' || face[2][c] != ' ';
+            chars[c] = hasPip ? '▬' : ' ';
+        }
+        return new string(chars);
+    }
+
+    private static string CompressFaceRow(string row, int width)
+    {
+        if (width <= 0) return "";
+        if (width >= 5) return CenterText(row, width);
+
+        var pip = width <= 2 ? '╵' : '•';
+        var chars = new char[width];
+        for (var col = 0; col < width; col++)
+        {
+            var start = col * row.Length / width;
+            var end = Math.Max(start + 1, (col + 1) * row.Length / width);
+            var hasPip = false;
+            for (var i = start; i < end && i < row.Length; i++)
+            {
+                if (row[i] != ' ')
+                {
+                    hasPip = true;
+                    break;
+                }
+            }
+            chars[col] = hasPip ? pip : ' ';
+        }
+        return new string(chars);
     }
 
     private static string[] DieFace(int value) => value switch

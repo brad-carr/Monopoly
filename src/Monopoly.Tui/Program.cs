@@ -68,6 +68,26 @@ if (scenarioIdx >= 0)
                 persona.NotifyTradeRejected(trade, targetName);
             }
         }
+        else if (scenarioName.Equals("dice", StringComparison.OrdinalIgnoreCase))
+        {
+            while (true)
+            {
+                var rollTcs = new TaskCompletionSource<bool>();
+                scenarioUiApp.Invoke(() =>
+                    scenarioApp.ShowActionBar("Dice Demo",
+                        [(Terminal.Gui.Drivers.KeyCode.R, "R", "Roll Dice", () => rollTcs.TrySetResult(true)),
+                         (Terminal.Gui.Drivers.KeyCode.Enter, "Enter", "Roll Again", () => rollTcs.TrySetResult(true))],
+                        () => rollTcs.TrySetResult(false)));
+                if (!await rollTcs.Task)
+                    break;
+
+                var d1 = Random.Shared.Next(1, 7);
+                var d2 = Random.Shared.Next(1, 7);
+                await TuiGameRenderer.AnimateDiceRollAsync(scenarioUiApp, scenarioApp, scenario.View, d1, d2, "Brad");
+                var msg = d1 == d2 ? $"Brad rolled {d1}+{d2} (double!)" : $"Brad rolled {d1}+{d2}";
+                scenarioUiApp.Invoke(() => scenarioApp.UpdateState(scenario.View, msg, (d1, d2, d1 == d2, "Brad")));
+            }
+        }
         else
         {
             await persona.ChooseActionAsync(scenario.View, scenario.Actions);
