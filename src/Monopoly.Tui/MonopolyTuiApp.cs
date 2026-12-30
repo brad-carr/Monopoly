@@ -539,6 +539,69 @@ public sealed class MonopolyTuiApp : Window
         }
     }
 
+    public void ShowGameOverBar(Action onNewGame, Action onQuit)
+    {
+        StopWalker();
+        _statusBar.RemoveAll();
+        var x = 0;
+        var barBg = new Color(49, 50, 68);
+        var badgeBg = new Color(0, 120, 180);
+
+        var barFill = new Label
+        {
+            X = 0,
+            Y = 1,
+            Width = 122,
+            Height = 1,
+            Text = new string(' ', 122),
+        };
+        barFill.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg)));
+        _statusBar.Add(barFill);
+
+        void AddSeg(string text, Color fg, Color segBg)
+        {
+            var lbl = new Label
+            {
+                X = x,
+                Y = 1,
+                Width = text.Length,
+                Height = 1,
+                Text = text,
+            };
+            lbl.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(fg, segBg)));
+            _statusBar.Add(lbl);
+            x += text.Length;
+        }
+
+        AddSeg(" Game Over ", Color.White, badgeBg);
+        AddSeg("", badgeBg, barBg);
+        AddSeg(" ", Color.Gray, barBg);
+        AddSeg("[N]", Color.BrightCyan, barBg);
+        AddSeg(" New Game  ", Color.White, barBg);
+        AddSeg("[Q]", Color.BrightCyan, barBg);
+        AddSeg(" Quit  ", Color.White, barBg);
+
+        _turnKeyHandler = key =>
+        {
+            var k = key.KeyCode;
+            if (k == Terminal.Gui.Drivers.KeyCode.N)
+            {
+                ClearTurnBar();
+                onNewGame();
+            }
+            else if (k == Terminal.Gui.Drivers.KeyCode.Q)
+            {
+                ClearTurnBar();
+                onQuit();
+            }
+        };
+
+        _statusBar.Height = 2;
+        _statusBar.Y = _boardView.BoardBottomY > 0 ? _boardView.BoardBottomY + 1 : Pos.AnchorEnd(2);
+        _statusBar.SetNeedsLayout();
+        _statusBar.SetNeedsDraw();
+    }
+
     public void ClearTurnBar()
     {
         StopWalker();

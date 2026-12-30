@@ -86,6 +86,9 @@ var auctionOnDecline = false;
 var doubleGoOnLanding = false;
 var freeParkingPot = true;
 var renderDelayMs = 150;
+int? configuredHumans = null;
+int? configuredBots = null;
+string[]? configuredNames = null;
 var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "monopoly", "config.toml");
 if (File.Exists(configPath))
 {
@@ -105,6 +108,11 @@ if (File.Exists(configPath))
             case "double_go_on_landing" when bool.TryParse(val, out var b): doubleGoOnLanding = b; break;
             case "free_parking_pot" when bool.TryParse(val, out var b): freeParkingPot = b; break;
             case "render_delay_ms" when int.TryParse(val, out var ms) && ms >= 0: renderDelayMs = ms; break;
+            case "human_players" when int.TryParse(val, out var hp) && hp is >= 0 and <= 5: configuredHumans = hp; break;
+            case "bot_players" when int.TryParse(val, out var bp) && bp is >= 0 and <= 5: configuredBots = bp; break;
+            case "human_player_names" when !string.IsNullOrWhiteSpace(val):
+                configuredNames = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                break;
         }
     }
 }
@@ -149,25 +157,127 @@ IPlayerPersona[] personas =
     botFactories[2]("Diana", "🚢"),
 ];
 
-var board = UkEditionLoader.LoadBoard();
-var chanceCards = UkEditionLoader.LoadChanceCards().ToArray();
-var chestCards = UkEditionLoader.LoadCommunityChestCards().ToArray();
-Random.Shared.Shuffle(chanceCards);
-Random.Shared.Shuffle(chestCards);
-var chance = new Deck(DeckType.Chance, chanceCards);
-var communityChest = new Deck(DeckType.CommunityChest, chestCards);
-var rules = new GameRules(
+var defaultHumans = configuredHumans ?? (configuredNames is { Length: > 0 } ? configuredNames.Length : 1);
+var defaultBots = configuredBots ?? Math.Max(0, 4 - defaultHumans);
+var currentSettings = new TuiDialogs.GameSettings(
+    HumanPlayers: defaultHumans,
+    BotPlayers: defaultBots,
     AuctionOnDecline: auctionOnDecline,
+    DoubleGoOnLanding: doubleGoOnLanding,
     FreeParkingPot: freeParkingPot,
-    DoubleGoOnLanding: doubleGoOnLanding);
-var engine = new GameEngine(board, chance, communityChest, personas, rules: rules, renderer: renderer);
+    RenderDelayMs: renderDelayMs,
+    HumanNames: configuredNames);
+
 using var cts = new CancellationTokenSource();
 
 _ = Task.Run(async () =>
 {
     try
     {
-        await engine.RunAsync(ct: cts.Token);
+        while (!cts.Token.IsCancellationRequested)
+        {
+            var currentBoard = UkEditionLoader.LoadBoard();
+            var initialProps = currentBoard.Tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+            var previewView = new GameView(0, AccountId.Bank, currentBoard.Tiles, [], initialProps, 32, 12);
+
+            var startTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            uiApp.Invoke(() =>
+            {
+                app.UpdateState(previewView, null, null);
+                app.SetDimmed(true);
+                var dlg = TuiDialogs.CreateNewGameDialog(
+                    currentSettings,
+                    updated =>
+                    {
+                        currentSettings = updated;
+                        startTcs.TrySetResult(true);
+                    },
+                    app.GetScheme(),
+                    app.StatsTableBottomY,
+                    onSave: saved =>
+                    {
+                        currentSettings = saved;
+                        Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+                        File.WriteAllLines(configPath,
+                        [
+                            "# Monopoly (UK Edition) — User Configuration",
+                            $"human_players = {saved.HumanPlayers}",
+                            $"bot_players = {saved.BotPlayers}",
+                            $"human_player_names = \"{string.Join(", ", saved.HumanNames ?? [])}\"",
+                            $"free_parking_pot = {saved.FreeParkingPot.ToString().ToLowerInvariant()}",
+                            $"auction_on_decline = {saved.AuctionOnDecline.ToString().ToLowerInvariant()}",
+                            $"double_go_on_landing = {saved.DoubleGoOnLanding.ToString().ToLowerInvariant()}",
+                            $"render_delay_ms = {saved.RenderDelayMs}",
+                        ]);
+                    });
+                try
+                {
+                    uiApp.Run(dlg);
+                }
+                finally
+                {
+                    dlg.Dispose();
+                    app.SetDimmed(false);
+                }
+                if (!startTcs.Task.IsCompleted)
+                {
+                    startTcs.TrySetResult(false);
+                    uiApp.RequestStop(app);
+                }
+            });
+
+            if (!await startTcs.Task)
+                break;
+
+            var cc = UkEditionLoader.LoadChanceCards().ToArray();
+            var ch = UkEditionLoader.LoadCommunityChestCards().ToArray();
+            Random.Shared.Shuffle(cc);
+            Random.Shared.Shuffle(ch);
+            Random.Shared.Shuffle(botFactories);
+
+            string[] allBotNames = ["Alice", "Charlie", "Diana", "Edward", "Fiona", "George", "Hannah", "Isaac", "Julia", "Oliver"];
+            string[] botTokens = ["🚗", "🐕", "🚢", "🥾", "🎩"];
+            var roundPersonas = new List<IPlayerPersona>();
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var h = 0; h < currentSettings.HumanPlayers; h++)
+            {
+                var pName = currentSettings.HumanNames is not null && h < currentSettings.HumanNames.Length && !string.IsNullOrWhiteSpace(currentSettings.HumanNames[h])
+                    ? currentSettings.HumanNames[h].Trim()
+                    : h == 0 ? "Brad" : $"Player {h + 1}";
+                usedNames.Add(pName);
+                roundPersonas.Add(h == 0 ? humanPersona : new HumanTuiPersona(uiApp, pName, "🎩", app));
+            }
+            var availableBotNames = allBotNames.Where(n => !usedNames.Contains(n)).ToArray();
+            Random.Shared.Shuffle(availableBotNames);
+            for (var b = 0; b < currentSettings.BotPlayers; b++)
+                roundPersonas.Add(botFactories[b % botFactories.Length](availableBotNames[b], botTokens[b % botTokens.Length]));
+
+            var currentRules = new GameRules(
+                AuctionOnDecline: currentSettings.AuctionOnDecline,
+                FreeParkingPot: currentSettings.FreeParkingPot,
+                DoubleGoOnLanding: currentSettings.DoubleGoOnLanding);
+            var currentEngine = new GameEngine(
+                currentBoard,
+                new Deck(DeckType.Chance, cc),
+                new Deck(DeckType.CommunityChest, ch),
+                roundPersonas,
+                rules: currentRules,
+                renderer: renderer);
+
+            await currentEngine.RunAsync(ct: cts.Token);
+
+            var nextTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            uiApp.Invoke(() => app.ShowGameOverBar(
+                onNewGame: () => nextTcs.TrySetResult(true),
+                onQuit: () =>
+                {
+                    nextTcs.TrySetResult(false);
+                    uiApp.RequestStop(app);
+                }));
+            var startNew = await nextTcs.Task;
+            if (!startNew)
+                break;
+        }
     }
     catch (OperationCanceledException)
     {

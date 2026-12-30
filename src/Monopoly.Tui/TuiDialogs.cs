@@ -2179,6 +2179,7 @@ public static class TuiDialogs
         };
         dialog.AddButton(cancelBtn);
 
+
         var selectBtn = new Button { Text = "Select", IsDefault = true };
         selectBtn.Accepting += (_, e) =>
         {
@@ -2364,6 +2365,7 @@ public static class TuiDialogs
         };
         dialog.AddButton(cancelBtn);
 
+
         var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
         confirmBtn.Accepting += (_, e) =>
         {
@@ -2520,6 +2522,7 @@ public static class TuiDialogs
             e.Handled = true;
         };
         dialog.AddButton(cancelBtn);
+
 
         var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
         confirmBtn.Accepting += (_, e) =>
@@ -2686,6 +2689,7 @@ public static class TuiDialogs
         };
         dialog.AddButton(cancelBtn);
 
+
         confirmBtn.Accepting += (_, e) =>
         {
             if (cash - TotalCost() < 0)
@@ -2732,6 +2736,302 @@ public static class TuiDialogs
         if (positions.Count > 0 && rowLabels.TryGetValue(positions[0], out var first))
             first.SetFocus();
 
+        return dialog;
+    }
+
+    public sealed record GameSettings(
+        int HumanPlayers = 1,
+        int BotPlayers = 3,
+        bool AuctionOnDecline = false,
+        bool DoubleGoOnLanding = false,
+        bool FreeParkingPot = true,
+        int RenderDelayMs = 150,
+        string[]? HumanNames = null);
+
+    public static Dialog CreateNewGameDialog(
+        GameSettings initial,
+        Action<GameSettings> onStart,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0,
+        Action<GameSettings>? onSave = null)
+    {
+        var humans = Math.Clamp(initial.HumanPlayers, 0, 5);
+        var bots = Math.Clamp(initial.BotPlayers, Math.Max(0, 2 - humans), 5 - humans);
+        var auction = initial.AuctionOnDecline;
+        var doubleGo = initial.DoubleGoOnLanding;
+        var freeParking = initial.FreeParkingPot;
+
+        var dialog = new Dialog
+        {
+            Title = " New Game ",
+            X = minTop > 0 ? 27 : Pos.Center(),
+            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            Width = 54,
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 8),
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var normalAttr = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal);
+        var bg = normalAttr.Background;
+
+        var humanNames = new string[5];
+        for (var i = 0; i < 5; i++)
+            humanNames[i] = initial.HumanNames is not null && i < initial.HumanNames.Length && !string.IsNullOrWhiteSpace(initial.HumanNames[i])
+                ? initial.HumanNames[i]
+                : i == 0 ? "Brad" : $"Player {i + 1}";
+
+        var rowY = 1;
+        var humansLbl = new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var nameContainer = new View { X = 3, Y = rowY, Width = Dim.Fill(1), Height = Dim.Auto(DimAutoStyle.Content), CanFocus = true };
+        var botsLbl = new Label { X = 1, Y = rowY + humans, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        rowY = rowY + humans + 2;
+        var auctionLbl = new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var doubleGoLbl = new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var freeParkingLbl = new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        rowY++;
+        var hintContainer = new View
+        {
+            X = 1,
+            Y = rowY++,
+            Width = Dim.Fill(1),
+            Height = 1,
+        };
+
+        void SetHint(params (string Text, Terminal.Gui.Drawing.Color Color)[] parts)
+        {
+            hintContainer.RemoveAll();
+            var hx = 0;
+            foreach (var (text, col) in parts)
+            {
+                var l = new Label
+                {
+                    X = hx,
+                    Y = 0,
+                    Width = text.Length,
+                    Height = 1,
+                    Text = text,
+                };
+                l.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(col, bg)));
+                hintContainer.Add(l);
+                hx += text.Length;
+            }
+            hintContainer.SetNeedsDraw();
+        }
+
+        void ShowPlayerHint() => SetHint(
+            ("←/→", Terminal.Gui.Drawing.Color.BrightCyan),
+            (" adjust players   ", Terminal.Gui.Drawing.Color.Gray),
+            ("Enter", Terminal.Gui.Drawing.Color.BrightCyan),
+            (" start", Terminal.Gui.Drawing.Color.Gray));
+
+        void ShowToggleHint() => SetHint(
+            ("Space", Terminal.Gui.Drawing.Color.BrightCyan),
+            (" toggle   ", Terminal.Gui.Drawing.Color.Gray),
+            ("Enter", Terminal.Gui.Drawing.Color.BrightCyan),
+            (" start", Terminal.Gui.Drawing.Color.Gray));
+
+        void ShowNameHint() => SetHint(
+            ("Type", Terminal.Gui.Drawing.Color.BrightCyan),
+            (" player name   ", Terminal.Gui.Drawing.Color.Gray),
+            ("Enter", Terminal.Gui.Drawing.Color.BrightCyan),
+            (" start", Terminal.Gui.Drawing.Color.Gray));
+
+        var startBtn = new Button { Text = "Start Game", IsDefault = true };
+
+        bool NamesValid()
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < humans; i++)
+            {
+                var trimmed = humanNames[i].Trim();
+                if (trimmed.Length == 0 || !seen.Add(trimmed))
+                    return false;
+            }
+            return true;
+        }
+
+        void UpdateStartEnabled()
+        {
+            var valid = NamesValid();
+            startBtn.Enabled = valid;
+            if (!valid)
+                SetHint(("⚠ Player names must be non-empty and unique.", Terminal.Gui.Drawing.Color.BrightRed));
+        }
+
+        void RebuildNameFields()
+        {
+            nameContainer.RemoveAll();
+            for (var i = 0; i < humans; i++)
+            {
+                var idx = i;
+                var lbl = new Label { X = 1, Y = i, Width = 10, Height = 1, Text = $"Player {i + 1}:" };
+                var tf = new TextField { X = 12, Y = i, Width = 20, Text = humanNames[idx] };
+                tf.TextChanged += (_, _) =>
+                {
+                    humanNames[idx] = tf.Text;
+                    UpdateStartEnabled();
+                };
+                tf.HasFocusChanged += (_, e) => { if (e.NewValue && NamesValid()) ShowNameHint(); };
+                nameContainer.Add(lbl, tf);
+            }
+            var offset = 2 + humans + (humans > 0 ? 1 : 0);
+            botsLbl.Y = offset;
+            auctionLbl.Y = offset + 2;
+            doubleGoLbl.Y = offset + 3;
+            freeParkingLbl.Y = offset + 4;
+            hintContainer.Y = offset + 6;
+            nameContainer.SetNeedsLayout();
+            dialog.SetNeedsLayout();
+            UpdateStartEnabled();
+        }
+
+        ShowPlayerHint();
+        humansLbl.HasFocusChanged += (_, e) => { if (e.NewValue) ShowPlayerHint(); };
+        botsLbl.HasFocusChanged += (_, e) => { if (e.NewValue) ShowPlayerHint(); };
+        auctionLbl.HasFocusChanged += (_, e) => { if (e.NewValue) ShowToggleHint(); };
+        doubleGoLbl.HasFocusChanged += (_, e) => { if (e.NewValue) ShowToggleHint(); };
+        freeParkingLbl.HasFocusChanged += (_, e) => { if (e.NewValue) ShowToggleHint(); };
+
+        void Refresh()
+        {
+            humansLbl.Text = $" Human players:        [{humans}]";
+            botsLbl.Text = $" Bot players:          [{bots}]";
+            auctionLbl.Text = $" {(auction ? "[x]" : "[ ]")} Auction on decline";
+            doubleGoLbl.Text = $" {(doubleGo ? "[x]" : "[ ]")} Double GO on landing (£400)";
+            freeParkingLbl.Text = $" {(freeParking ? "[x]" : "[ ]")} Free Parking pot";
+            humansLbl.SetNeedsDraw();
+            botsLbl.SetNeedsDraw();
+            auctionLbl.SetNeedsDraw();
+            doubleGoLbl.SetNeedsDraw();
+            freeParkingLbl.SetNeedsDraw();
+        }
+
+        RebuildNameFields();
+
+        humansLbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight && humans < 5)
+            {
+                humans++;
+                if (humans + bots > 5) bots = 5 - humans;
+                RebuildNameFields();
+                Refresh();
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft && humans > 0)
+            {
+                humans--;
+                if (humans + bots < 2) bots = 2 - humans;
+                RebuildNameFields();
+                Refresh();
+                e.Handled = true;
+            }
+        };
+
+        botsLbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight && bots < 5)
+            {
+                bots++;
+                if (humans + bots > 5)
+                {
+                    humans = 5 - bots;
+                    RebuildNameFields();
+                }
+                Refresh();
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft && humans + bots > 2 && bots > 0)
+            {
+                bots--;
+                Refresh();
+                e.Handled = true;
+            }
+        };
+
+        void WireToggle(Label lbl, Action toggle)
+        {
+            lbl.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Space)
+                {
+                    toggle();
+                    Refresh();
+                    e.Handled = true;
+                }
+            };
+        }
+
+        WireToggle(auctionLbl, () => auction = !auction);
+        WireToggle(doubleGoLbl, () => doubleGo = !doubleGo);
+        WireToggle(freeParkingLbl, () => freeParking = !freeParking);
+
+        dialog.Add(humansLbl, nameContainer, botsLbl, auctionLbl, doubleGoLbl, freeParkingLbl, hintContainer);
+        Refresh();
+
+        var cancelBtn = new Button { Text = "Cancel" };
+        cancelBtn.Accepting += (_, e) =>
+        {
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+        dialog.AddButton(cancelBtn);
+
+
+        if (onSave is not null)
+        {
+            var saveBtn = new Button { Text = "Save" };
+            saveBtn.Accepting += (_, e) =>
+            {
+                onSave(initial with
+                {
+                    HumanPlayers = humans,
+                    BotPlayers = bots,
+                    AuctionOnDecline = auction,
+                    DoubleGoOnLanding = doubleGo,
+                    FreeParkingPot = freeParking,
+                    HumanNames = humanNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray(),
+                });
+                SetHint(("✓ Saved to config.toml", Terminal.Gui.Drawing.Color.BrightGreen));
+                e.Handled = true;
+            };
+            dialog.AddButton(saveBtn);
+        }
+
+        startBtn.Accepting += (_, e) =>
+        {
+            if (!NamesValid())
+            {
+                e.Handled = true;
+                return;
+            }
+            var next = initial with
+            {
+                HumanPlayers = humans,
+                BotPlayers = bots,
+                AuctionOnDecline = auction,
+                DoubleGoOnLanding = doubleGo,
+                FreeParkingPot = freeParking,
+                HumanNames = humanNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray(),
+            };
+            dialog.RequestStop();
+            onStart(next);
+            e.Handled = true;
+        };
+        dialog.AddButton(startBtn);
+
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
+            {
+                dialog.RequestStop();
+                e.Handled = true;
+            }
+        };
+
+        humansLbl.SetFocus();
         return dialog;
     }
 }
