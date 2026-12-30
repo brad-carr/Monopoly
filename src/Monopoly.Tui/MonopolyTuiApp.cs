@@ -133,7 +133,7 @@ public sealed class MonopolyTuiApp : Window
     private const int BarSidePadding = 2;
 
     public static (int PitStart, int PitEnd) GetPitBounds(int startX) =>
-        (startX, 114 - BarSidePadding - 1);
+        ActionBarView.GetPitBounds(startX);
 
     private void AddHalfPipeAndShim(int startX, Color badgeBg, Color barBg, int badgeLen)
     {
