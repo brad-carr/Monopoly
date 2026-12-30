@@ -563,25 +563,43 @@ public static class TuiDialogs
             {
                 var suffix = FormatPropLabel(pos);
                 var isChecked = selectedSet.Contains(pos);
-                var lbl = new Label
+                var rowColor = view.Tiles[pos].ColorGroup;
+                var checkFg = rowColor != ColorGroup.None
+                    ? BoardView.GetGroupColors(rowColor).Bg
+                    : normalAttr.Foreground;
+                var checkLbl = new Label
                 {
                     X = 2,
+                    Y = rowY,
+                    Width = 3,
+                    Height = 1,
+                    CanFocus = false,
+                    Text = isChecked ? "[x]" : "[ ]",
+                };
+                checkLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(checkFg, bg)));
+                contentContainer.Add(checkLbl);
+
+                var lbl = new Label
+                {
+                    X = 5,
                     Y = rowY++,
-                    Width = 3 + suffix.Length,
+                    Width = suffix.Length,
                     Height = 1,
                     CanFocus = true,
-                    Text = isChecked ? $"[x]{suffix}" : $"[ ]{suffix}",
+                    Text = suffix,
                 };
 
                 void Toggle()
                 {
                     if (selectedSet.Add(pos))
-                        lbl.Text = $"[x]{suffix}";
+                        checkLbl.Text = "[x]";
                     else
                     {
                         selectedSet.Remove(pos);
-                        lbl.Text = $"[ ]{suffix}";
+                        checkLbl.Text = "[ ]";
                     }
+                    checkLbl.SetNeedsDraw();
                     UpdateHighlights();
                     UpdateDelta();
                 }
@@ -1270,8 +1288,8 @@ public static class TuiDialogs
     {
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var currentCash = me?.Cash ?? 0;
-        var bankruptAction = actions.OfType<GameAction.DeclareBankruptcy>().First();
-        var shortfall = bankruptAction.Shortfall;
+        var bankruptAction = actions.OfType<GameAction.DeclareBankruptcy>().FirstOrDefault();
+        var shortfall = bankruptAction?.Shortfall ?? 0;
 
         var raiseActions = actions
             .Where(a => a is GameAction.SellHouse or GameAction.MortgageProperty)
@@ -1399,8 +1417,17 @@ public static class TuiDialogs
             hintContainer.SetNeedsDraw();
         }
 
+        var rowChecks = new Label[raiseActions.Count];
         void RefreshFooterAndHighlights()
         {
+            for (var i = 0; i < rowChecks.Length; i++)
+            {
+                if (rowChecks[i] is not null)
+                {
+                    rowChecks[i].Text = selectedCounts[i] > 0 ? "[x]" : "[ ]";
+                    rowChecks[i].SetNeedsDraw();
+                }
+            }
             var proceeds = 0;
             for (var i = 0; i < raiseActions.Count; i++)
                 proceeds += StepProceeds(i, selectedCounts[i]);
@@ -1441,20 +1468,19 @@ public static class TuiDialogs
             var a = raiseActions[idx];
             var count = selectedCounts[idx];
             var houses = houseCounts[idx];
-            var mark = count > 0 ? "[x]" : "[ ]";
             var unitProceeds = ActionProceeds(a);
             if (a is GameAction.SellHouse)
             {
                 if (count > houses)
                 {
                     var total = StepProceeds(idx, count);
-                    return $"{mark} {ActionName(a).PadRight(maxNameW)} [M]   (+£{total.ToString().PadLeft(maxAmtW)})";
+                    return $" {ActionName(a).PadRight(maxNameW)} [M]   (+£{total.ToString().PadLeft(maxAmtW)})";
                 }
                 var shownAmt = count > 0 ? count * unitProceeds : unitProceeds;
                 var ea = count > 0 ? "" : " ea";
-                return $"{mark} {ActionName(a).PadRight(maxNameW)} [{count}/{houses}] (+£{shownAmt.ToString().PadLeft(maxAmtW)}{ea})";
+                return $" {ActionName(a).PadRight(maxNameW)} [{count}/{houses}] (+£{shownAmt.ToString().PadLeft(maxAmtW)}{ea})";
             }
-            return $"{mark} {ActionName(a).PadRight(maxNameW)}       (+£{unitProceeds.ToString().PadLeft(maxAmtW)})";
+            return $" {ActionName(a).PadRight(maxNameW)}       (+£{unitProceeds.ToString().PadLeft(maxAmtW)})";
         }
 
         var rowLabels = new Label[raiseActions.Count];
@@ -1464,9 +1490,26 @@ public static class TuiDialogs
             var idx = i;
             var max = maxCounts[idx];
             var initialText = FormatRowText(idx);
+            var posForColor = ActionPos(raiseActions[idx]);
+            var grpForColor = posForColor >= 0 && posForColor < view.Tiles.Count ? view.Tiles[posForColor].ColorGroup : ColorGroup.None;
+            var checkFg = grpForColor != ColorGroup.None ? BoardView.GetGroupColors(grpForColor).Bg : normalAttr.Foreground;
+            var checkLbl = new Label
+            {
+                X = 1,
+                Y = rowY,
+                Width = 3,
+                Height = 1,
+                CanFocus = false,
+                Text = "[ ]",
+            };
+            checkLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(checkFg, normalAttr.Background)));
+            rowChecks[idx] = checkLbl;
+            content.Add(checkLbl);
+
             var lbl = new Label
             {
-                X = 2,
+                X = 4,
                 Y = rowY++,
                 Width = initialText.Length,
                 Height = 1,
@@ -1592,7 +1635,6 @@ public static class TuiDialogs
             content.Add(lbl);
             if (raiseActions[idx] is GameAction.SellHouse sh)
             {
-                AddGroupGutters(content, lbl.Y, view.Tiles[sh.Position].ColorGroup, normalAttr.Background, leftX: 1, rightX: Pos.Right(lbl));
                 var updateShims = AddHouseIconWithShims(
                     dialog,
                     iconX: 11,
@@ -1614,13 +1656,17 @@ public static class TuiDialogs
         UpdateKeyHint(0);
         RefreshFooterAndHighlights();
 
-        var bankruptBtn = new Button { Text = "Bankrupt" };
-        bankruptBtn.Accepting += (_, e) =>
+        if (bankruptAction is not null)
         {
-            onSelected(bankruptAction);
-            dialog.RequestStop();
-            e.Handled = true;
-        };
+            var bankruptBtn = new Button { Text = "Bankrupt" };
+            bankruptBtn.Accepting += (_, e) =>
+            {
+                onSelected(bankruptAction);
+                dialog.RequestStop();
+                e.Handled = true;
+            };
+            dialog.AddButton(bankruptBtn);
+        }
 
         var confirmBtn = new Button { Text = "Confirm", IsDefault = true };
         confirmBtn.Accepting += (_, e) =>
@@ -1664,7 +1710,8 @@ public static class TuiDialogs
 
             if (batch.Count == 0)
             {
-                onSelected(bankruptAction);
+                if (bankruptAction is not null)
+                    onSelected(bankruptAction);
             }
             else if (onBatchSelected is not null)
             {
@@ -1679,7 +1726,6 @@ public static class TuiDialogs
         };
 
         // Bankrupt first, Confirm last so Enter confirms by default in Terminal.Gui 2.6
-        dialog.AddButton(bankruptBtn);
         dialog.AddButton(confirmBtn);
 
         if (content.SubViews.FirstOrDefault(v => v.CanFocus) is { } first)
@@ -2335,6 +2381,7 @@ public static class TuiDialogs
         var bg = normalAttr.Background;
 
         var rowLabels = new Dictionary<int, Label>();
+        var rowChecks = new Dictionary<int, Label>();
         var rowY = 1;
 
         string FormatRow(int pos)
@@ -2342,10 +2389,9 @@ public static class TuiDialogs
             var tile = view.Tiles[pos];
             var cur = currentHouses[pos];
             var add = added[pos];
-            var mark = add > 0 ? "[x]" : "[ ]";
             var maxAdd = Math.Max(0, 5 - cur);
             var badge = cur + add == 5 ? " [H] " : $"[{add}/{maxAdd}]";
-            return $" {mark} Build ⌂ {tile.Name.PadRight(maxNameW)} {badge} (-£{tile.HouseCost,3} ea)";
+            return $" Build ⌂ {tile.Name.PadRight(maxNameW)} {badge} (-£{tile.HouseCost,3} ea)";
         }
 
         var footerLbl = new Label
@@ -2390,6 +2436,11 @@ public static class TuiDialogs
                 {
                     l.Text = FormatRow(p);
                     l.SetNeedsDraw();
+                }
+                if (rowChecks.TryGetValue(p, out var c))
+                {
+                    c.Text = added[p] > 0 ? "[x]" : "[ ]";
+                    c.SetNeedsDraw();
                 }
             }
             var cost = TotalCost();
@@ -2494,10 +2545,25 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
+            var (gBg, _) = BoardView.GetGroupColors(view.Tiles[pos].ColorGroup);
+            var checkLbl = new Label
+            {
+                X = 1,
+                Y = rowY,
+                Width = 3,
+                Height = 1,
+                CanFocus = false,
+                Text = "[ ]",
+            };
+            checkLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(gBg, bg)));
+            rowChecks[pos] = checkLbl;
+            dialog.Add(checkLbl);
+
             var initialText = FormatRow(pos);
             var lbl = new Label
             {
-                X = 2,
+                X = 4,
                 Y = rowY++,
                 Width = initialText.Length,
                 Height = 1,
@@ -2524,7 +2590,6 @@ public static class TuiDialogs
             };
             rowLabels[pos] = lbl;
             dialog.Add(lbl);
-            AddGroupGutters(dialog, lbl.Y, view.Tiles[pos].ColorGroup, bg, leftX: 1, rightX: Pos.Right(lbl));
 
             var updateShims = AddHouseIconWithShims(
                 dialog,
@@ -2624,13 +2689,13 @@ public static class TuiDialogs
         var bg = normalAttr.Background;
 
         var rowLabels = new Dictionary<int, Label>();
+        var rowChecks = new Dictionary<int, Label>();
         var rowY = 1;
 
         string FormatRow(int pos)
         {
             var tile = view.Tiles[pos];
-            var mark = selected.Contains(pos) ? "[x]" : "[ ]";
-            return $" {mark} Mortgage {tile.Name.PadRight(maxNameW)} (+£{tile.MortgageValue,3})";
+            return $" Mortgage {tile.Name.PadRight(maxNameW)} (+£{tile.MortgageValue,3})";
         }
 
         var footerLbl = new Label
@@ -2661,6 +2726,11 @@ public static class TuiDialogs
                     l.Text = FormatRow(p);
                     l.SetNeedsDraw();
                 }
+                if (rowChecks.TryGetValue(p, out var c))
+                {
+                    c.Text = selected.Contains(p) ? "[x]" : "[ ]";
+                    c.SetNeedsDraw();
+                }
             }
             var raised = TotalRaised();
             footerLbl.Text = $"Selected: +£{raised} (new balance: £{cash + raised})";
@@ -2672,10 +2742,25 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
+            var (gBg, _) = BoardView.GetGroupColors(view.Tiles[pos].ColorGroup);
+            var checkLbl = new Label
+            {
+                X = 1,
+                Y = rowY,
+                Width = 3,
+                Height = 1,
+                CanFocus = false,
+                Text = "[ ]",
+            };
+            checkLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(gBg, bg)));
+            rowChecks[pos] = checkLbl;
+            dialog.Add(checkLbl);
+
             var initialText = FormatRow(pos);
             var lbl = new Label
             {
-                X = 2,
+                X = 4,
                 Y = rowY++,
                 Width = initialText.Length,
                 Height = 1,
@@ -2694,7 +2779,6 @@ public static class TuiDialogs
             };
             rowLabels[pos] = lbl;
             dialog.Add(lbl);
-            AddGroupGutters(dialog, lbl.Y, view.Tiles[pos].ColorGroup, bg, leftX: 1, rightX: Pos.Right(lbl));
         }
 
         dialog.Add(footerLbl, hintLbl);
@@ -2776,13 +2860,13 @@ public static class TuiDialogs
         var bg = normalAttr.Background;
 
         var rowLabels = new Dictionary<int, Label>();
+        var rowChecks = new Dictionary<int, Label>();
         var rowY = 1;
 
         string FormatRow(int pos)
         {
             var tile = view.Tiles[pos];
-            var mark = selected.Contains(pos) ? "[x]" : "[ ]";
-            return $" {mark} Unmortgage {tile.Name.PadRight(maxNameW)} (-£{UnmortgageCost(pos),3})";
+            return $" Unmortgage {tile.Name.PadRight(maxNameW)} (-£{UnmortgageCost(pos),3})";
         }
 
         var footerLbl = new Label
@@ -2815,6 +2899,11 @@ public static class TuiDialogs
                     l.Text = FormatRow(p);
                     l.SetNeedsDraw();
                 }
+                if (rowChecks.TryGetValue(p, out var c))
+                {
+                    c.Text = selected.Contains(p) ? "[x]" : "[ ]";
+                    c.SetNeedsDraw();
+                }
             }
             var cost = TotalCost();
             var remaining = cash - cost;
@@ -2836,10 +2925,25 @@ public static class TuiDialogs
         foreach (var pos in positions)
         {
             var captured = pos;
+            var (gBg, _) = BoardView.GetGroupColors(view.Tiles[pos].ColorGroup);
+            var checkLbl = new Label
+            {
+                X = 1,
+                Y = rowY,
+                Width = 3,
+                Height = 1,
+                CanFocus = false,
+                Text = "[ ]",
+            };
+            checkLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(gBg, bg)));
+            rowChecks[pos] = checkLbl;
+            dialog.Add(checkLbl);
+
             var initialText = FormatRow(pos);
             var lbl = new Label
             {
-                X = 2,
+                X = 4,
                 Y = rowY++,
                 Width = initialText.Length,
                 Height = 1,
@@ -2862,7 +2966,6 @@ public static class TuiDialogs
             };
             rowLabels[pos] = lbl;
             dialog.Add(lbl);
-            AddGroupGutters(dialog, lbl.Y, view.Tiles[pos].ColorGroup, bg, leftX: 1, rightX: Pos.Right(lbl));
         }
 
         dialog.Add(footerLbl, hintLbl);

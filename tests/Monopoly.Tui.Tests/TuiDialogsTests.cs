@@ -1141,4 +1141,52 @@ public sealed class TuiDialogsTests
         var sellScreen = RenderDialogHeadless(sellDialog, cols: 90, rows: 30);
         Assert.Contains("⌂", sellScreen);
     }
+
+    [Fact]
+    public void PropertySelectionDialogs_HaveExactlyOneCheckboxPerRow()
+    {
+        var tiles = CreateView(cash: 5000).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 5000, 0, false, 0, 0, false, [1, 6], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(
+            t.Position,
+            t.Position is 1 or 6 ? meId : null,
+            0,
+            t.Position == 1)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+
+        var unmortgageDlg = TuiDialogs.CreateUnmortgageDialog(view, [new GameAction.UnmortgageProperty(1)], _ => { });
+        Assert.DoesNotContain("[ ] [ ]", RenderDialogHeadless(unmortgageDlg, cols: 90, rows: 30));
+
+        var mortgageDlg = TuiDialogs.CreateMortgageDialog(view, [new GameAction.MortgageProperty(6)], _ => { });
+        Assert.DoesNotContain("[ ] [ ]", RenderDialogHeadless(mortgageDlg, cols: 90, rows: 30));
+
+        var buildDlg = TuiDialogs.CreateBuildHousesDialog(view, [new GameAction.BuildHouse(6)], _ => { });
+        Assert.DoesNotContain("[ ] [ ]", RenderDialogHeadless(buildDlg, cols: 90, rows: 30));
+
+        var (raiseDlg, _) = TuiDialogs.CreateRaiseFundsDialog(view, [new GameAction.MortgageProperty(6), new GameAction.DeclareBankruptcy()], _ => { });
+        Assert.DoesNotContain("[ ] [ ]", RenderDialogHeadless(raiseDlg, cols: 90, rows: 30));
+    }
+
+    [Fact]
+    public void RaiseFundsDialog_WorksWithoutDeclareBankruptcyAction()
+    {
+        var tiles = CreateView(cash: 5000).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 5000, 0, false, 0, 0, false, [6], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position == 6 ? meId : null, 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+
+        var (dlg, _) = TuiDialogs.CreateRaiseFundsDialog(view, [new GameAction.MortgageProperty(6)], _ => { });
+        var screen = RenderDialogHeadless(dlg, cols: 90, rows: 30);
+
+        Assert.DoesNotContain("Bankrupt", screen);
+        Assert.Contains("Confirm", screen);
+    }
 }
