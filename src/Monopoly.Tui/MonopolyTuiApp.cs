@@ -462,7 +462,7 @@ public sealed class MonopolyTuiApp : Window
 
         StopWalker();
         var walkerStart = x - 2; // flush against the 'n' in "End Turn" (skipping the 2 trailing spaces)
-        var walkerEnd = 111; // 1 cell clearance before [Q] Quit at column 114
+        var walkerEnd = 109; // 1 cell clearance before [Q] Quit at column 114
         if (walkerStart + 4 < walkerEnd)
         {
             string[] ballFrames = ["◴", "◵", "◶", "◷"]; // quarter-circle roll counter-clockwise to the left
@@ -693,7 +693,7 @@ public sealed class MonopolyTuiApp : Window
 
         var bg = GetAttributeForRole(VisualRole.Normal).Background;
         var walkerStart = x - 2;
-        var walkerEnd = 111;
+        var walkerEnd = 109;
         if (walkerStart + 4 < walkerEnd)
         {
             string[] ballFrames = ["◴", "◵", "◶", "◷"];
