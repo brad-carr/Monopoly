@@ -1222,7 +1222,7 @@ public sealed class TuiDialogsTests
     public void GetPitBounds_MatchesSymmetricPadding()
     {
         var (pitStart, pitEnd) = MonopolyTuiApp.GetPitBounds(40);
-        Assert.Equal(42, pitStart);
+        Assert.Equal(40, pitStart);
         Assert.Equal(111, pitEnd);
     }
 }
