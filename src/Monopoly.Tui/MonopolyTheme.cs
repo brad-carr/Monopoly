@@ -109,7 +109,7 @@ public static class MonopolyTheme
         UseTerminalDefault: false,
         BoardBg: new(0x9E, 0xC4, 0xA4),      // Sage-Mint Interior
         CardBg: new(0xCB, 0xE2, 0xCE),       // Light Mint Perimeter Cards
-        TerminalBg: new(0x7E, 0xA6, 0x85),   // Subtle Sage Mat
+        TerminalBg: new(0x46, 0x66, 0x4C),   // Deep Sage Felt Mat
         DialogBg: new(0xCB, 0xE2, 0xCE),     // Soft Mint Cream
         DimBg: new(0x82, 0xA6, 0x88),        // Muted Sage
         TurnBarBg: new(0x1A, 0x2E, 0x22),    // Deep Sage
@@ -135,6 +135,7 @@ public static class MonopolyTheme
 
     public static Color BoardBg => Current.BoardBg;
     public static Color CardBg => Current.CardBg;
+    public static Color TerminalBg => Current.TerminalBg;
     public static Color DialogBg => Current.DialogBg;
     public static Color DimBg => Current.DimBg;
     public static Color TurnBarBg => Current.TurnBarBg;

@@ -90,6 +90,8 @@ int? configuredHumans = null;
 int? configuredBots = null;
 string[]? configuredNames = null;
 var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "monopoly", "config.toml");
+string? configuredTheme = null;
+string? configuredAlignment = null;
 if (File.Exists(configPath))
 {
     foreach (var raw in File.ReadAllLines(configPath))
@@ -114,9 +116,11 @@ if (File.Exists(configPath))
                 configuredNames = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 break;
             case "theme" when !string.IsNullOrWhiteSpace(val):
+                configuredTheme = val;
                 app.ApplyTheme(val);
                 break;
             case "alignment" when !string.IsNullOrWhiteSpace(val):
+                configuredAlignment = val;
                 app.ApplyAlignment(val);
                 break;
         }
@@ -171,6 +175,8 @@ var currentSettings = new TuiDialogs.GameSettings(
     AuctionOnDecline: auctionOnDecline,
     DoubleGoOnLanding: doubleGoOnLanding,
     FreeParkingPot: freeParkingPot,
+    Theme: configuredTheme,
+    Alignment: configuredAlignment,
     RenderDelayMs: renderDelayMs,
     HumanNames: configuredNames);
 

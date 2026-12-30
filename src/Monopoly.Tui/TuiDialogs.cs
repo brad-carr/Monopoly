@@ -3315,8 +3315,9 @@ public static class TuiDialogs
         };
         dialog.Add(themeLbl);
 
-        string[] alignNames = ["Top Left", "Center"];
-        var alignIdx = string.Equals(initial.Alignment, "Center", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        string[] alignNames = ["Top Left", "Centre"];
+        var alignIdx = string.Equals(initial.Alignment, "Centre", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(initial.Alignment, "Center", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         var alignLbl = new Label
         {
             X = 2,

@@ -39,22 +39,37 @@ public sealed class MonopolyTuiApp : Window
         _boardView.IsDimmed = dimmed;
     }
 
+    public new Scheme? GetScheme() => MonopolyTheme.CreateDialogScheme();
+
     public void ApplyTheme(string? name)
     {
         MonopolyTheme.SetCurrent(name);
         MonopolyTheme.Current.ApplyToTerminal();
-        var scheme = MonopolyTheme.CreateDialogScheme();
-        if (scheme is not null)
-            SetScheme(scheme);
+        if (!MonopolyTheme.Current.UseTerminalDefault)
+        {
+            SetScheme(new Scheme
+            {
+                Normal = new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Text, MonopolyTheme.TerminalBg),
+                Focus = new Terminal.Gui.Drawing.Attribute(MonopolyTheme.SelectionFg, MonopolyTheme.SelectionBg),
+                HotNormal = new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, MonopolyTheme.TerminalBg),
+                HotFocus = new Terminal.Gui.Drawing.Attribute(MonopolyTheme.SelectionFg, MonopolyTheme.Gold),
+                Disabled = new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Muted, MonopolyTheme.TerminalBg),
+            });
+        }
         SetNeedsDraw();
     }
 
     public void ApplyAlignment(string? alignment)
     {
-        var centered = string.Equals(alignment, "Center", StringComparison.OrdinalIgnoreCase);
+        var centered = string.Equals(alignment, "Centre", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(alignment, "Center", StringComparison.OrdinalIgnoreCase);
+        _boardView.Width = 122;
+        _boardView.Height = 34;
         _boardView.X = centered ? Pos.Center() : 0;
         _boardView.Y = centered ? Pos.Center() : 0;
         _boardView.SetNeedsLayout();
+        _statusBar.SetNeedsLayout();
+        SetNeedsLayout();
         SetNeedsDraw();
     }
 
@@ -68,15 +83,15 @@ public sealed class MonopolyTuiApp : Window
         {
             X = 0,
             Y = 0,
-            Width = Dim.Fill(),
-            Height = Dim.Fill(3),
+            Width = 122,
+            Height = 34,
         };
 
         _statusBar = new View
         {
-            X = 0,
-            Y = Pos.AnchorEnd(1),
-            Width = Dim.Fill(),
+            X = Pos.Left(_boardView),
+            Y = Pos.Bottom(_boardView) + 2,
+            Width = Dim.Width(_boardView),
             Height = 1,
         };
 
@@ -106,7 +121,7 @@ public sealed class MonopolyTuiApp : Window
         };
 
         Add(_boardView, _statusBar);
-        AddQuitHint();
+        ShowActionBar("Welcome!", [], () => ConfirmQuit());
     }
 
     private void AddQuitHint(Color? bgOverride = null, int y = 0)
@@ -397,7 +412,7 @@ public sealed class MonopolyTuiApp : Window
         };
 
         _statusBar.Height = 2;
-        _statusBar.Y = _boardView.BoardBottomY > 0 ? _boardView.BoardBottomY + 1 : Pos.AnchorEnd(2);
+        _statusBar.Y = Pos.Bottom(_boardView);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
         AddQuitHint(barBg, y: 1);
@@ -625,7 +640,7 @@ public sealed class MonopolyTuiApp : Window
         };
 
         _statusBar.Height = 2;
-        _statusBar.Y = _boardView.BoardBottomY > 0 ? _boardView.BoardBottomY + 1 : Pos.AnchorEnd(2);
+        _statusBar.Y = Pos.Bottom(_boardView);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
         AddQuitHint(barBg, y: 1);
@@ -748,10 +763,16 @@ public sealed class MonopolyTuiApp : Window
         StopWalker();
         _turnKeyHandler = null;
         _statusBar.Height = 1;
-        _statusBar.Y = Pos.AnchorEnd(1);
+        _statusBar.Y = Pos.Bottom(_boardView);
         _statusBar.RemoveAll();
-        _statusBar.Add(_statusLabel);
-        AddQuitHint();
+        var barBg = MonopolyTheme.Current.UseTerminalDefault ? new Color(49, 50, 68) : MonopolyTheme.TurnBarBg;
+        var barScheme = new Scheme(new Terminal.Gui.Drawing.Attribute(Color.White, barBg));
+        var fill = new Label { X = 0, Y = 0, Width = Dim.Fill(), Height = 1, Text = "" };
+        fill.SetScheme(barScheme);
+        _statusLabel.SetScheme(barScheme);
+        _statusBar.SetScheme(barScheme);
+        _statusBar.Add(fill, _statusLabel);
+        AddQuitHint(barBg);
         _statusBar.SetNeedsLayout();
         _statusBar.SetNeedsDraw();
     }
