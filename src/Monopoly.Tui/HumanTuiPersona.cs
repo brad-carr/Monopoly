@@ -179,40 +179,48 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
 
             if (isNormalTurn)
             {
-                hostApp!.ShowTurnBar(view, validActions, action =>
+                void ShowTurn()
                 {
-                    if (action is GameAction.ProposeTrade seed)
+                    hostApp!.ShowTurnBar(view, validActions, action =>
                     {
-                        var tradeActions = new List<GameAction> { seed };
-                        tradeActions.AddRange(validActions);
-                        var (dlg, _) = TuiDialogs.CreateActionDialog(
-                            "Propose Trade",
-                            "",
-                            view,
-                            tradeActions,
-                            chosen => tcs.TrySetResult(chosen),
-                            hostApp.GetScheme(),
-                            hostApp.StatsTableBottomY,
-                            onHighlightChanged: map => hostApp.SetDimmed(true, map));
-
-                        hostApp.SetDimmed(true);
-                        try
+                        if (action is GameAction.ProposeTrade seed)
                         {
-                            uiApp.Run(dlg);
-                        }
-                        finally
-                        {
-                            dlg.Dispose();
-                            hostApp.SetDimmed(false, null);
+                            GameAction? tradeResult = null;
+                            var tradeActions = new List<GameAction> { seed };
+                            tradeActions.AddRange(validActions);
+                            var (dlg, _) = TuiDialogs.CreateActionDialog(
+                                "Propose Trade",
+                                "",
+                                view,
+                                tradeActions,
+                                chosen => tradeResult = chosen,
+                                hostApp.GetScheme(),
+                                hostApp.StatsTableBottomY,
+                                onHighlightChanged: map => hostApp.SetDimmed(true, map));
+
+                            hostApp.SetDimmed(true);
+                            try
+                            {
+                                uiApp.Run(dlg);
+                            }
+                            finally
+                            {
+                                dlg.Dispose();
+                                hostApp.SetDimmed(false, null);
+                            }
+
+                            if (tradeResult is GameAction.ProposeTrade finalTrade)
+                                tcs.TrySetResult(finalTrade);
+                            else
+                                ShowTurn();
+                            return;
                         }
 
-                        if (!tcs.Task.IsCompleted)
-                            tcs.TrySetResult(validActions.FirstOrDefault(a => a is GameAction.EndTurnManagement) ?? validActions[^1]);
-                        return;
-                    }
+                        tcs.TrySetResult(action);
+                    });
+                }
 
-                    tcs.TrySetResult(action);
-                });
+                ShowTurn();
                 return;
             }
 

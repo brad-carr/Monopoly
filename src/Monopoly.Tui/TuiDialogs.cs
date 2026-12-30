@@ -614,15 +614,33 @@ public static class TuiDialogs
             {
                 AddSeg("Select properties to offer:", normalAttr.Foreground);
                 rowY++;
-                foreach (var pos in myProps)
-                    AddToggleRow(pos, selectedOffer);
+                if (myProps.Count == 0)
+                {
+                    AddSeg(" (none available)", Terminal.Gui.Drawing.Color.Gray);
+                    rowY++;
+                    nextBtn.SetFocus();
+                }
+                else
+                {
+                    foreach (var pos in myProps)
+                        AddToggleRow(pos, selectedOffer);
+                }
             }
             else if (step == 1)
             {
                 AddSeg($"Select properties to request from {targetName}:", normalAttr.Foreground);
                 rowY++;
-                foreach (var pos in theirProps)
-                    AddToggleRow(pos, selectedRequest);
+                if (theirProps.Count == 0)
+                {
+                    AddSeg(" (none available)", Terminal.Gui.Drawing.Color.Gray);
+                    rowY++;
+                    nextBtn.SetFocus();
+                }
+                else
+                {
+                    foreach (var pos in theirProps)
+                        AddToggleRow(pos, selectedRequest);
+                }
             }
             else if (step == 2)
             {
@@ -1107,7 +1125,8 @@ public static class TuiDialogs
             if (bid.HighBid > 0)
             {
                 var bidderSuffix = highBidder is not null ? $" ({highBidder})" : "";
-                var entry = highBidder is not null ? $"{highBidder} £{bid.HighBid}" : $"£{bid.HighBid}";
+                var bidderName = highBidder ?? "";
+                var entry = $"{bidderName}\0{bid.HighBid}";
                 if (recentBids.Count == 0 || recentBids[^1] != entry)
                 {
                     recentBids.Add(entry);
@@ -1117,8 +1136,21 @@ public static class TuiDialogs
                 AddSeg($"Current bid: £{bid.HighBid}{bidderSuffix}", Terminal.Gui.Drawing.Color.BrightYellow);
                 if (recentBids.Count > 1)
                 {
+                    var parts = new List<string>();
+                    string? prevBidder = null;
+                    foreach (var raw in recentBids.AsEnumerable().Reverse())
+                    {
+                        var sep = raw.IndexOf('\0');
+                        var b = sep >= 0 ? raw[..sep] : "";
+                        var amt = sep >= 0 ? raw[(sep + 1)..] : raw;
+                        if (b == prevBidder && parts.Count > 0)
+                            parts[^1] += $", £{amt}";
+                        else
+                            parts.Add(string.IsNullOrEmpty(b) ? $"£{amt}" : $"{b} £{amt}");
+                        prevBidder = b;
+                    }
                     rowY++;
-                    AddSeg($"Recent: {string.Join(" · ", recentBids)}", Terminal.Gui.Drawing.Color.Gray);
+                    AddSeg($"Recent: {string.Join(" · ", parts)}", Terminal.Gui.Drawing.Color.Gray);
                 }
             }
             else

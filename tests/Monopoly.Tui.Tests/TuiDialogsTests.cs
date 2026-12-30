@@ -770,4 +770,109 @@ public sealed class TuiDialogsTests
         Assert.Contains("Can't afford", screen);
         Assert.True(dialog.IsRunning);
     }
+
+    [Fact]
+    public void ProposeTradeWizard_EnterAdvancesWhenNoPropertiesToOffer()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var aliceId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player),
+            new(aliceId, "Alice", "🚗", 1500, 1, false, 0, 0, false, [6], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position == 6 ? aliceId : null, 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+        var seed = new GameAction.ProposeTrade(aliceId, 0, 0, [], []);
+        IReadOnlyList<GameAction> actions = [seed, new GameAction.EndTurnManagement()];
+        GameAction? chosen = null;
+
+        var (dialog, _) = TuiDialogs.CreateProposeTradeDialog(view, seed, actions, a => chosen = a);
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // No properties to offer — Enter should advance to Request, NOT close the dialog
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var sb = new StringBuilder();
+        var contents = app.Driver.Contents!;
+        for (var r = 0; r < 30; r++)
+        {
+            for (var c = 0; c < 100; c++)
+                sb.Append(contents[r, c].Grapheme);
+            sb.AppendLine();
+        }
+        var screen = sb.ToString();
+
+        Assert.Null(chosen);
+        Assert.True(dialog.IsRunning);
+        Assert.Contains("Select properties to request from Alice:", screen);
+    }
+
+    [Fact]
+    public void ProposeTradeWizard_EscOnFirstStepDoesNotEmitEndTurnManagement()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var aliceId = new AccountId(Guid.NewGuid());
+        var bobId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 1500, 0, false, 0, 0, false, [1], Type: AccountType.Player),
+            new(aliceId, "Alice", "🚗", 1500, 1, false, 0, 0, false, [6], Type: AccountType.Player),
+            new(bobId, "Bob", "🐕", 1500, 2, false, 0, 0, false, [8], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position switch
+        {
+            1 => meId,
+            6 => aliceId,
+            8 => bobId,
+            _ => null,
+        }, 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+        var seed = new GameAction.ProposeTrade(aliceId, 0, 0, [], []);
+        IReadOnlyList<GameAction> actions = [seed, new GameAction.EndTurnManagement()];
+        GameAction? chosen = null;
+
+        var (dialog, _) = TuiDialogs.CreateProposeTradeDialog(view, seed, actions, a => chosen = a);
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dialog);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Esc on Opponent step must cancel the wizard without emitting EndTurnManagement
+        app.Keyboard.RaiseKeyDownEvent(Terminal.Gui.Input.Key.Esc);
+        app.LayoutAndDraw(true);
+
+        Assert.Null(chosen);
+    }
+
+    [Theory]
+    [InlineData(0, true, true, "Brad -> Go (+£400)")]
+    [InlineData(0, true, false, "Brad -> Go (+£200)")]
+    [InlineData(1, true, true, "Brad -> Old Kent Road (+£200 passed GO)")]
+    [InlineData(3, false, true, "Brad -> Whitechapel Road")]
+    public void FormatEvent_PlayerMoved_ShowsGoBonusAndReason(int toPos, bool passedGo, bool doubleGo, string expected)
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 1500, toPos, false, 0, 0, false, [], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+
+        var (line, _) = TuiGameRenderer.FormatEvent(
+            new GameEvent.PlayerMoved(meId, 38, toPos, passedGo),
+            view,
+            goSalary: 200,
+            doubleGoOnLanding: doubleGo);
+
+        Assert.Equal(expected, line);
+    }
 }

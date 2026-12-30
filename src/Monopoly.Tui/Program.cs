@@ -82,11 +82,38 @@ if (scenarioIdx >= 0)
 using var uiApp = Application.Create().Init();
 var app = new MonopolyTuiApp();
 
+var auctionOnDecline = false;
+var doubleGoOnLanding = false;
+var freeParkingPot = true;
+var renderDelayMs = 150;
+var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "monopoly", "config.toml");
+if (File.Exists(configPath))
+{
+    foreach (var raw in File.ReadAllLines(configPath))
+    {
+        var line = raw.Trim();
+        if (line.Length == 0 || line.StartsWith('#'))
+            continue;
+        var eq = line.IndexOf('=');
+        if (eq <= 0)
+            continue;
+        var key = line[..eq].Trim();
+        var val = line[(eq + 1)..].Trim().Trim('"');
+        switch (key)
+        {
+            case "auction_on_decline" when bool.TryParse(val, out var b): auctionOnDecline = b; break;
+            case "double_go_on_landing" when bool.TryParse(val, out var b): doubleGoOnLanding = b; break;
+            case "free_parking_pot" when bool.TryParse(val, out var b): freeParkingPot = b; break;
+            case "render_delay_ms" when int.TryParse(val, out var ms) && ms >= 0: renderDelayMs = ms; break;
+        }
+    }
+}
+
 var humanPersona = new HumanTuiPersona(uiApp, "Brad", "🎩", app);
 var renderer = new TuiGameRenderer(
     uiApp,
     app,
-    TimeSpan.FromMilliseconds(150),
+    TimeSpan.FromMilliseconds(renderDelayMs),
     onTradeRejected: (rejected, v) =>
     {
         var myId = v.Players.FirstOrDefault(p => p.Name == "Brad")?.Id;
@@ -102,7 +129,8 @@ var renderer = new TuiGameRenderer(
                     rejected.RequestedPositions ?? []),
                 targetName);
         }
-    });
+    },
+    doubleGoOnLanding: doubleGoOnLanding);
 
 IPlayerPersona[] personas =
 [
@@ -119,7 +147,11 @@ Random.Shared.Shuffle(chanceCards);
 Random.Shared.Shuffle(chestCards);
 var chance = new Deck(DeckType.Chance, chanceCards);
 var communityChest = new Deck(DeckType.CommunityChest, chestCards);
-var engine = new GameEngine(board, chance, communityChest, personas, renderer: renderer);
+var rules = new GameRules(
+    AuctionOnDecline: auctionOnDecline,
+    FreeParkingPot: freeParkingPot,
+    DoubleGoOnLanding: doubleGoOnLanding);
+var engine = new GameEngine(board, chance, communityChest, personas, rules: rules, renderer: renderer);
 using var cts = new CancellationTokenSource();
 
 _ = Task.Run(async () =>

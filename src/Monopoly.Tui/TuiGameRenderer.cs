@@ -8,13 +8,15 @@ public sealed class TuiGameRenderer(
     IApplication uiApp,
     MonopolyTuiApp app,
     TimeSpan? eventDelay = null,
-    Action<GameEvent.TradeRejected, GameView>? onTradeRejected = null) : IGameRenderer
+    Action<GameEvent.TradeRejected, GameView>? onTradeRejected = null,
+    int goSalary = 200,
+    bool doubleGoOnLanding = false) : IGameRenderer
 {
     private readonly TimeSpan _delay = eventDelay ?? TimeSpan.FromMilliseconds(120);
 
     public async Task OnEventAsync(GameEvent gameEvent, GameView view, CancellationToken ct = default)
     {
-        var (eventLine, dice) = FormatEvent(gameEvent, view);
+        var (eventLine, dice) = FormatEvent(gameEvent, view, goSalary, doubleGoOnLanding);
 
         if (gameEvent is GameEvent.TradeRejected rejected)
             onTradeRejected?.Invoke(rejected, view);
@@ -27,7 +29,7 @@ public sealed class TuiGameRenderer(
         }
     }
 
-    private static (string? Line, (int D1, int D2, bool IsDouble, string Roller)? Dice) FormatEvent(GameEvent e, GameView view)
+    public static (string? Line, (int D1, int D2, bool IsDouble, string Roller)? Dice) FormatEvent(GameEvent e, GameView view, int goSalary = 200, bool doubleGoOnLanding = false)
     {
         string Name(AccountId id) => view.Players.FirstOrDefault(p => p.Id == id)?.Name ?? id.Value.ToString();
         string Tile(int pos) => view.Tiles[pos].Name;
@@ -38,7 +40,7 @@ public sealed class TuiGameRenderer(
                 $"{Name(d.AccountId)} rolled {d.Die1}+{d.Die2}{(d.IsDouble ? " (double)" : "")}",
                 (d.Die1, d.Die2, d.IsDouble, Name(d.AccountId))),
             GameEvent.PlayerMoved m => (
-                $"{Name(m.AccountId)} -> {Tile(m.ToPosition)}{(m.PassedGo ? " (+GO)" : "")}",
+                $"{Name(m.AccountId)} -> {Tile(m.ToPosition)}{(m.PassedGo ? (m.ToPosition == 0 ? $" (+£{(doubleGoOnLanding ? goSalary * 2 : goSalary)})" : $" (+£{goSalary} passed GO)") : "")}",
                 null),
             GameEvent.PropertyPurchased p => (
                 $"{Name(p.AccountId)} bought {p.TileName} (£{p.Price})",
