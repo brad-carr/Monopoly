@@ -1007,4 +1007,26 @@ public sealed class TuiDialogsTests
         Assert.NotNull(batch);
         Assert.Equal([new GameAction.UnmortgageProperty(1), new GameAction.UnmortgageProperty(5)], batch);
     }
+
+    [Fact]
+    public void BuildHousesDialog_IncludesAllStreetSiblingsEvenWithExistingHouses()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 1500, 0, false, 0, 0, false, [6, 8, 9], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position is 6 or 8 or 9 ? meId : null, t.Position == 6 ? 1 : 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+        // Engine only offers positions 8 & 9 since 6 already has 1 house
+        var actions = new List<GameAction.BuildHouse> { new(8), new(9) };
+
+        var dialog = TuiDialogs.CreateBuildHousesDialog(view, actions, _ => { });
+        var screen = RenderDialogHeadless(dialog, cols: 90, rows: 30);
+
+        Assert.Contains("The Angel Islington", screen);
+        Assert.Contains("Euston Road", screen);
+        Assert.Contains("Pentonville Road", screen);
+    }
 }

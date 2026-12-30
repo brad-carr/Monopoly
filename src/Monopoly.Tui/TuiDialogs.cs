@@ -2210,7 +2210,14 @@ public static class TuiDialogs
     {
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var cash = me?.Cash ?? 0;
-        var positions = buildActions.Select(a => a.Position).Distinct().OrderBy(p => p).ToList();
+        var eligibleGroups = buildActions.Select(a => view.Tiles[a.Position].ColorGroup).ToHashSet();
+        var positions = view.Tiles
+            .Where(t => eligibleGroups.Contains(t.ColorGroup) &&
+                        (me?.OwnedPositions.Contains(t.Position) ?? false) &&
+                        !(view.Properties.FirstOrDefault(p => p.Position == t.Position)?.IsMortgaged ?? false))
+            .Select(t => t.Position)
+            .OrderBy(p => p)
+            .ToList();
         var maxNameW = positions.Count > 0 ? positions.Max(p => view.Tiles[p].Name.Length) : 10;
 
         var currentHouses = positions.ToDictionary(
