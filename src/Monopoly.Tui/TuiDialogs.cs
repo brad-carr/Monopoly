@@ -224,8 +224,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = $" Trade Proposal from {fromName} ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 68,
         };
         if (scheme is not null)
@@ -402,8 +402,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = step == -1 ? " Propose Trade " : $" Propose Trade with {targetName} ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 68,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -1037,8 +1037,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = $" Auction — {initialTile.Name} ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 68,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -1345,8 +1345,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = shortfall > 0 ? $" Raise Funds — Shortfall £{shortfall} " : " Raise Funds ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 68,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -1751,8 +1751,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = $" Buy Property — {tile.Name} ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 68,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -1848,8 +1848,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = $" In Jail — Attempt {attempt} of 3 ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 68,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -1957,8 +1957,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = " Income Tax ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 68,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -2028,8 +2028,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = $" Your Turn — {myName} ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 68,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -2169,6 +2169,22 @@ public static class TuiDialogs
         return (dialog, dummyList);
     }
 
+    private static (Pos X, Pos Y) ComputeDialogPos(int minTop, int estimatedHeight = 12)
+    {
+        if (minTop <= 0)
+            return (Pos.Center(), Pos.Center());
+        var (bx, by) = BoardView.BoardOrigin;
+        var y = Math.Max(by + 1, Math.Min(by + minTop + 1, by + 33 - estimatedHeight));
+        return (bx + 14, y);
+    }
+
+    private static void ApplyDialogPos(Dialog dialog, int minTop, int estimatedHeight = 12)
+    {
+        var (x, y) = ComputeDialogPos(minTop, estimatedHeight);
+        dialog.X = x;
+        dialog.Y = y;
+    }
+
     private static void AddGroupGutters(
         View target,
         Pos y,
@@ -2255,8 +2271,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = $" {title} ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 52,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 4),
         };
@@ -2369,8 +2385,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = " Build Houses ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 62,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -2677,8 +2693,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = " Mortgage Properties ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 58,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -2848,8 +2864,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = " Unmortgage Properties ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 60,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
         };
@@ -3058,8 +3074,8 @@ public static class TuiDialogs
         var dialog = new Dialog
         {
             Title = " New Game ",
-            X = minTop > 0 ? 27 : Pos.Center(),
-            Y = minTop > 0 ? minTop + 1 : Pos.Center(),
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
             Width = 54,
             Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 8),
         };

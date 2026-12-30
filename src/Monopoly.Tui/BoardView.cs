@@ -130,6 +130,7 @@ public sealed class BoardView : View
     }
 
     public int StatsTableBottomY { get; private set; }
+    public static (int X, int Y) BoardOrigin { get; set; }
     public int BoardBottomY { get; private set; }
 
     private int _eventScrollTop = -1; // -1 = follow tail (last maxEvents lines)
@@ -217,6 +218,7 @@ public sealed class BoardView : View
 
     protected override bool OnDrawingContent(DrawContext? context)
     {
+        BoardOrigin = (Frame.X, Frame.Y);
         var defaultAttr = GetAttributeForRole(VisualRole.Normal);
         Attribute borderAttr;
         if (_isDimmed)
