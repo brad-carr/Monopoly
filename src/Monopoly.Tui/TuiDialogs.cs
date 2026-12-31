@@ -3064,7 +3064,7 @@ public static class TuiDialogs
         Action<string>? onThemeChanged = null,
         Action<string>? onAlignmentChanged = null)
     {
-        var humans = Math.Clamp(initial.HumanPlayers, 0, 5);
+        var humans = Math.Clamp(initial.HumanPlayers, 0, 1);
         var bots = Math.Clamp(initial.BotPlayers, Math.Max(0, 2 - humans), 5 - humans);
         var auction = initial.AuctionOnDecline;
         var doubleGo = initial.DoubleGoOnLanding;

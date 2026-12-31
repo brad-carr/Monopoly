@@ -130,10 +130,10 @@ if (File.Exists(configPath))
             case "double_go_on_landing" when bool.TryParse(val, out var b): doubleGoOnLanding = b; break;
             case "free_parking_pot" when bool.TryParse(val, out var b): freeParkingPot = b; break;
             case "render_delay_ms" when int.TryParse(val, out var ms) && ms >= 0: renderDelayMs = ms; break;
-            case "human_players" when int.TryParse(val, out var hp) && hp is >= 0 and <= 5: configuredHumans = hp; break;
+            case "human_players" when int.TryParse(val, out var hp) && hp is >= 0 and <= 1: configuredHumans = hp; break;
             case "bot_players" when int.TryParse(val, out var bp) && bp is >= 0 and <= 5: configuredBots = bp; break;
-            case "human_player_names" when !string.IsNullOrWhiteSpace(val):
-                configuredNames = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            case "human_player_name" when !string.IsNullOrWhiteSpace(val):
+                configuredNames = [val];
                 break;
             case "theme" when !string.IsNullOrWhiteSpace(val):
                 configuredTheme = val;
@@ -235,7 +235,7 @@ _ = Task.Run(async () =>
                             "# Monopoly (UK Edition) — User Configuration",
                             $"human_players = {saved.HumanPlayers}",
                             $"bot_players = {saved.BotPlayers}",
-                            $"human_player_names = \"{string.Join(", ", saved.HumanNames ?? [])}\"",
+                            $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? "Brad"}\"",
                             $"free_parking_pot = {saved.FreeParkingPot.ToString().ToLowerInvariant()}",
                             $"auction_on_decline = {saved.AuctionOnDecline.ToString().ToLowerInvariant()}",
                             $"double_go_on_landing = {saved.DoubleGoOnLanding.ToString().ToLowerInvariant()}",
@@ -300,7 +300,8 @@ _ = Task.Run(async () =>
                 rules: currentRules,
                 renderer: renderer);
 
-            await currentEngine.RunAsync(ct: cts.Token);
+            IGameDriver driver = new LocalGameDriver(currentEngine);
+            await driver.RunAsync(cts.Token);
 
             var nextTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             uiApp.Invoke(() => app.ShowGameOverBar(

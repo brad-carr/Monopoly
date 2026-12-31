@@ -53,6 +53,8 @@ channels:
         $ref: '#/components/messages/StartGame'
       submitAction:
         $ref: '#/components/messages/SubmitAction'
+      placeAuctionBid:
+        $ref: '#/components/messages/PlaceAuctionBid'
       reconnect:
         $ref: '#/components/messages/Reconnect'
       sendRoomChat:
@@ -65,6 +67,12 @@ channels:
         $ref: '#/components/messages/ActionRequested'
       actionRejected:
         $ref: '#/components/messages/ActionRejected'
+      auctionStarted:
+        $ref: '#/components/messages/AuctionStarted'
+      auctionBidPlaced:
+        $ref: '#/components/messages/AuctionBidPlaced'
+      auctionClosed:
+        $ref: '#/components/messages/AuctionClosed'
       gameOver:
         $ref: '#/components/messages/GameOver'
       roomChatMessage:
@@ -103,6 +111,7 @@ operations:
     messages:
       - $ref: '#/channels/room/messages/startGame'
       - $ref: '#/channels/room/messages/submitAction'
+      - $ref: '#/channels/room/messages/placeAuctionBid'
       - $ref: '#/channels/room/messages/reconnect'
       - $ref: '#/channels/room/messages/sendRoomChat'
 
@@ -115,6 +124,9 @@ operations:
       - $ref: '#/channels/room/messages/eventOccurred'
       - $ref: '#/channels/room/messages/actionRequested'
       - $ref: '#/channels/room/messages/actionRejected'
+      - $ref: '#/channels/room/messages/auctionStarted'
+      - $ref: '#/channels/room/messages/auctionBidPlaced'
+      - $ref: '#/channels/room/messages/auctionClosed'
       - $ref: '#/channels/room/messages/gameOver'
       - $ref: '#/channels/room/messages/roomChatMessage'
       - $ref: '#/channels/room/messages/error'
@@ -229,6 +241,54 @@ components:
           type: { const: submit_action }
           requestId: { type: string }
           action: { $ref: '#/components/schemas/GameAction' }
+
+    PlaceAuctionBid:
+      description: Open-outcry bid during an active auction. No withdraw needed; silence wins.
+      payload:
+        type: object
+        required: [type, position, amount]
+        properties:
+          type: { const: place_auction_bid }
+          position: { type: integer, minimum: 0, maximum: 39 }
+          amount: { type: integer, minimum: 1 }
+
+    AuctionStarted:
+      description: Opens a simultaneous open-outcry auction with a silence countdown timer.
+      payload:
+        type: object
+        required: [type, position, startingBid, silenceDurationMs, endsAt, eligibleAccountIds]
+        properties:
+          type: { const: auction_started }
+          position: { type: integer, minimum: 0, maximum: 39 }
+          startingBid: { type: integer, minimum: 0 }
+          silenceDurationMs: { type: integer, minimum: 1000 }
+          endsAt: { type: string, format: date-time }
+          eligibleAccountIds:
+            type: array
+            items: { type: string }
+
+    AuctionBidPlaced:
+      description: Broadcast whenever a valid higher bid lands, resetting endsAt.
+      payload:
+        type: object
+        required: [type, position, bidderAccountId, amount, endsAt]
+        properties:
+          type: { const: auction_bid_placed }
+          position: { type: integer, minimum: 0, maximum: 39 }
+          bidderAccountId: { type: string }
+          amount: { type: integer, minimum: 1 }
+          endsAt: { type: string, format: date-time }
+
+    AuctionClosed:
+      description: Fired when the silence timer expires; highest bid wins (or unsold if null).
+      payload:
+        type: object
+        required: [type, position, winnerAccountId, winningBid]
+        properties:
+          type: { const: auction_closed }
+          position: { type: integer, minimum: 0, maximum: 39 }
+          winnerAccountId: { type: [string, 'null'] }
+          winningBid: { type: integer, minimum: 0 }
 
     Reconnect:
       payload:

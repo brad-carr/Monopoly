@@ -1201,7 +1201,7 @@ public sealed class TuiDialogsTests
             AuctionOnDecline: true,
             DoubleGoOnLanding: true,
             RenderDelayMs: 150,
-            HumanNames: ["Brad", "Jacob", "Oscar"]);
+            HumanNames: ["Brad"]);
 
         var dialog = TuiDialogs.CreateNewGameDialog(initial, _ => { }, onSave: s => saved = s);
         using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
@@ -1215,7 +1215,7 @@ public sealed class TuiDialogsTests
 
         Assert.NotNull(saved);
         Assert.NotNull(saved.HumanNames);
-        Assert.Equal(["Brad", "Jacob", "Oscar"], saved.HumanNames);
+        Assert.Equal(["Brad"], saved.HumanNames);
     }
 
     [Fact]
