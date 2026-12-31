@@ -354,7 +354,12 @@ _ = Task.Run(async () =>
                 renderer: renderer);
 
             using var gameCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
-            app.OnLeaveGame = () => gameCts.Cancel();
+            app.OnLeaveGame = () =>
+            {
+                gameCts.Cancel();
+                if (uiApp.TopRunnable is { } top && !ReferenceEquals(top, app))
+                    uiApp.RequestStop(top);
+            };
             try
             {
                 IGameDriver driver = new LocalGameDriver(currentEngine);
