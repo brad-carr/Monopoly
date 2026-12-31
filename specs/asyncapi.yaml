@@ -9,10 +9,14 @@ info:
     (Monopoly.Client / Monopoly.Tui, web TypeScript, and future Rust ratatui).
 
 servers:
+  production:
+    host: monopoly.example.com:443
+    protocol: wss
+    description: Secure WebSocket server over TLS (port 443)
   local:
-    host: localhost:5000
-    protocol: ws
-    description: Local development server
+    host: localhost:443
+    protocol: wss
+    description: Local development server over TLS (port 443)
 
 channels:
   lobby:
@@ -55,8 +59,6 @@ channels:
         $ref: '#/components/messages/SubmitAction'
       placeAuctionBid:
         $ref: '#/components/messages/PlaceAuctionBid'
-      reconnect:
-        $ref: '#/components/messages/Reconnect'
       sendRoomChat:
         $ref: '#/components/messages/SendRoomChat'
       gameStarted:
@@ -73,6 +75,8 @@ channels:
         $ref: '#/components/messages/AuctionBidPlaced'
       auctionClosed:
         $ref: '#/components/messages/AuctionClosed'
+      playerForfeited:
+        $ref: '#/components/messages/PlayerForfeited'
       gameOver:
         $ref: '#/components/messages/GameOver'
       roomChatMessage:
@@ -112,7 +116,6 @@ operations:
       - $ref: '#/channels/room/messages/startGame'
       - $ref: '#/channels/room/messages/submitAction'
       - $ref: '#/channels/room/messages/placeAuctionBid'
-      - $ref: '#/channels/room/messages/reconnect'
       - $ref: '#/channels/room/messages/sendRoomChat'
 
   receiveRoomServerMessages:
@@ -127,6 +130,7 @@ operations:
       - $ref: '#/channels/room/messages/auctionStarted'
       - $ref: '#/channels/room/messages/auctionBidPlaced'
       - $ref: '#/channels/room/messages/auctionClosed'
+      - $ref: '#/channels/room/messages/playerForfeited'
       - $ref: '#/channels/room/messages/gameOver'
       - $ref: '#/channels/room/messages/roomChatMessage'
       - $ref: '#/channels/room/messages/error'
@@ -290,13 +294,16 @@ components:
           winnerAccountId: { type: [string, 'null'] }
           winningBid: { type: integer, minimum: 0 }
 
-    Reconnect:
+    PlayerForfeited:
+      description: Broadcast when a player disconnects or leaves. Assets return to the Bank; no reconnect.
       payload:
         type: object
-        required: [type, sessionToken]
+        required: [type, accountId, reason, view]
         properties:
-          type: { const: reconnect }
-          sessionToken: { type: string }
+          type: { const: player_forfeited }
+          accountId: { type: string }
+          reason: { type: string, enum: [disconnected, left] }
+          view: { $ref: '#/components/schemas/GameView' }
 
     SendRoomChat:
       payload:
