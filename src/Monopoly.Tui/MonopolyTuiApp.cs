@@ -113,7 +113,7 @@ public sealed class MonopolyTuiApp : Window
 
         KeyDown += (_, e) =>
         {
-            if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Esc or Terminal.Gui.Drivers.KeyCode.Q)
+            if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Esc or Terminal.Gui.Drivers.KeyCode.L)
             {
                 ConfirmQuit();
                 e.Handled = true;
@@ -204,6 +204,8 @@ public sealed class MonopolyTuiApp : Window
         _statusBar.Add(qLbl, quitLbl);
     }
 
+    public Action? OnLeaveGame { get; set; }
+
     private void ConfirmQuit()
     {
         var dialog = new Dialog
@@ -221,8 +223,8 @@ public sealed class MonopolyTuiApp : Window
             X = 1,
             Y = 1,
             Width = Dim.Fill(1),
-            Height = 2,
-            Text = "Are you sure? All cash and assets\nwill be returned to the Bank.",
+            Height = 1,
+            Text = "Are you sure you want to leave?",
         };
         dialog.Add(lbl);
 
@@ -234,7 +236,7 @@ public sealed class MonopolyTuiApp : Window
             e.Handled = true;
         };
 
-        var quitBtn = new Button { Text = "Quit", IsDefault = true };
+        var quitBtn = new Button { Text = "Leave", IsDefault = true };
         quitBtn.Accepting += (_, e) =>
         {
             shouldQuit = true;
@@ -257,7 +259,12 @@ public sealed class MonopolyTuiApp : Window
         }
 
         if (shouldQuit)
-            App?.RequestStop(this);
+        {
+            if (OnLeaveGame is not null)
+                OnLeaveGame();
+            else
+                App?.RequestStop(this);
+        }
     }
 
     public void ShowTurnBar(
@@ -763,7 +770,7 @@ public sealed class MonopolyTuiApp : Window
                     return;
                 }
             }
-            if (k == Terminal.Gui.Drivers.KeyCode.Q && onQuit is not null)
+            if (k == Terminal.Gui.Drivers.KeyCode.L && onQuit is not null)
             {
                 ClearTurnBar();
                 onQuit();

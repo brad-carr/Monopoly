@@ -109,6 +109,7 @@ var renderDelayMs = 150;
 int? configuredHumans = null;
 int? configuredBots = null;
 string[]? configuredNames = null;
+string[]? configuredBotPersonas = null;
 var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "monopoly", "config.toml");
 string? configuredTheme = null;
 string? configuredAlignment = null;
@@ -134,6 +135,9 @@ if (File.Exists(configPath))
             case "bot_players" when int.TryParse(val, out var bp) && bp is >= 0 and <= 5: configuredBots = bp; break;
             case "human_player_name" when !string.IsNullOrWhiteSpace(val):
                 configuredNames = [val];
+                break;
+            case "bot_personas" when !string.IsNullOrWhiteSpace(val):
+                configuredBotPersonas = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 break;
             case "theme" when !string.IsNullOrWhiteSpace(val):
                 configuredTheme = val;
@@ -198,7 +202,8 @@ var currentSettings = new TuiDialogs.GameSettings(
     Theme: configuredTheme,
     Alignment: configuredAlignment,
     RenderDelayMs: renderDelayMs,
-    HumanNames: configuredNames);
+    HumanNames: configuredNames,
+    BotPersonas: configuredBotPersonas);
 
 using var cts = new CancellationTokenSource();
 
@@ -212,40 +217,91 @@ _ = Task.Run(async () =>
             var initialProps = currentBoard.Tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
             var previewView = new GameView(0, AccountId.Bank, currentBoard.Tiles, [], initialProps, 32, 12);
 
+            void SaveConfig(TuiDialogs.GameSettings saved)
+            {
+                currentSettings = saved;
+                Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+                File.WriteAllLines(configPath,
+                [
+                    "# Monopoly (UK Edition) — User Configuration",
+                    $"human_players = {saved.HumanPlayers}",
+                    $"bot_players = {saved.BotPlayers}",
+                    $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? "Brad"}\"",
+                    $"bot_personas = \"{string.Join(", ", saved.BotPersonas ?? [])}\"",
+                    $"free_parking_pot = {saved.FreeParkingPot.ToString().ToLowerInvariant()}",
+                    $"auction_on_decline = {saved.AuctionOnDecline.ToString().ToLowerInvariant()}",
+                    $"double_go_on_landing = {saved.DoubleGoOnLanding.ToString().ToLowerInvariant()}",
+                    $"render_delay_ms = {saved.RenderDelayMs}",
+                    $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",
+                    $"alignment = \"{saved.Alignment ?? "Top Left"}\"",
+                ]);
+            }
+
+            void ShowSettings()
+            {
+                var dlg = TuiDialogs.CreateNewGameDialog(
+                    currentSettings,
+                    updated => SaveConfig(updated),
+                    app.GetScheme(),
+                    app.StatsTableBottomY,
+                    onSave: SaveConfig,
+                    onThemeChanged: name => app.ApplyTheme(name),
+                    onAlignmentChanged: name => app.ApplyAlignment(name));
+                dlg.Title = " Settings ";
+                try { uiApp.Run(dlg); }
+                finally { dlg.Dispose(); }
+            }
+
+            var menuTcs = new TaskCompletionSource<TuiDialogs.MainMenuChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
+            uiApp.Invoke(() =>
+            {
+                app.UpdateState(previewView, null, null);
+                app.SetDimmed(true);
+                var menuDlg = TuiDialogs.CreateMainMenuDialog(
+                    isOnlineConnected: false,
+                    choice => menuTcs.TrySetResult(choice),
+                    app.GetScheme(),
+                    app.StatsTableBottomY,
+                    onSettings: ShowSettings);
+                try
+                {
+                    uiApp.Run(menuDlg);
+                }
+                finally
+                {
+                    menuDlg.Dispose();
+                    app.SetDimmed(false);
+                }
+                menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.Quit);
+            });
+
+            var menuChoice = await menuTcs.Task;
+            if (menuChoice == TuiDialogs.MainMenuChoice.Quit || menuChoice == TuiDialogs.MainMenuChoice.None)
+            {
+                uiApp.Invoke(() => uiApp.RequestStop());
+                break;
+            }
+
+            if (menuChoice == TuiDialogs.MainMenuChoice.Settings)
+            {
+                uiApp.Invoke(ShowSettings);
+                continue;
+            }
+
             var startTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             uiApp.Invoke(() =>
             {
                 app.UpdateState(previewView, null, null);
                 app.SetDimmed(true);
-                var dlg = TuiDialogs.CreateNewGameDialog(
+                var dlg = TuiDialogs.CreateOfflineGameDialog(
                     currentSettings,
                     updated =>
                     {
-                        currentSettings = updated;
+                        SaveConfig(updated);
                         startTcs.TrySetResult(true);
                     },
                     app.GetScheme(),
-                    app.StatsTableBottomY,
-                    onSave: saved =>
-                    {
-                        currentSettings = saved;
-                        Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-                        File.WriteAllLines(configPath,
-                        [
-                            "# Monopoly (UK Edition) — User Configuration",
-                            $"human_players = {saved.HumanPlayers}",
-                            $"bot_players = {saved.BotPlayers}",
-                            $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? "Brad"}\"",
-                            $"free_parking_pot = {saved.FreeParkingPot.ToString().ToLowerInvariant()}",
-                            $"auction_on_decline = {saved.AuctionOnDecline.ToString().ToLowerInvariant()}",
-                            $"double_go_on_landing = {saved.DoubleGoOnLanding.ToString().ToLowerInvariant()}",
-                            $"render_delay_ms = {saved.RenderDelayMs}",
-                            $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",
-                            $"alignment = \"{saved.Alignment ?? "Top Left"}\"",
-                        ]);
-                    },
-                    onThemeChanged: name => app.ApplyTheme(name),
-                    onAlignmentChanged: name => app.ApplyAlignment(name));
+                    app.StatsTableBottomY);
                 try
                 {
                     uiApp.Run(dlg);
@@ -256,14 +312,11 @@ _ = Task.Run(async () =>
                     app.SetDimmed(false);
                 }
                 if (!startTcs.Task.IsCompleted)
-                {
                     startTcs.TrySetResult(false);
-                    uiApp.RequestStop(app);
-                }
             });
 
             if (!await startTcs.Task)
-                break;
+                continue;
 
             var cc = UkEditionLoader.LoadChanceCards().ToArray();
             var ch = UkEditionLoader.LoadCommunityChestCards().ToArray();
@@ -300,8 +353,19 @@ _ = Task.Run(async () =>
                 rules: currentRules,
                 renderer: renderer);
 
-            IGameDriver driver = new LocalGameDriver(currentEngine);
-            await driver.RunAsync(cts.Token);
+            using var gameCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+            app.OnLeaveGame = () => gameCts.Cancel();
+            try
+            {
+                IGameDriver driver = new LocalGameDriver(currentEngine);
+                await driver.RunAsync(gameCts.Token);
+            }
+            catch (OperationCanceledException) when (!cts.IsCancellationRequested)
+            {
+                app.OnLeaveGame = null;
+                continue;
+            }
+            app.OnLeaveGame = null;
 
             var nextTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             uiApp.Invoke(() => app.ShowGameOverBar(
