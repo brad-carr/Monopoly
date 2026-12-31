@@ -1,0 +1,60 @@
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+app.UseWebSockets();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+app.Map("/ws/lobby", async (HttpContext ctx) =>
+{
+    if (!ctx.WebSockets.IsWebSocketRequest)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return;
+    }
+
+    using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+    var snapshot = JsonSerializer.Serialize(new
+    {
+        type = "lobby_snapshot",
+        onlineUsers = Array.Empty<object>(),
+        rooms = Array.Empty<object>(),
+    });
+    await ws.SendAsync(Encoding.UTF8.GetBytes(snapshot), WebSocketMessageType.Text, true, ctx.RequestAborted);
+
+    var buffer = new byte[4096];
+    while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
+    {
+        var result = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
+        if (result.MessageType == WebSocketMessageType.Close)
+            break;
+    }
+    if (ws.State == WebSocketState.Open)
+        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", ctx.RequestAborted);
+});
+
+app.Map("/ws/rooms/{roomId}", async (HttpContext ctx, string roomId) =>
+{
+    if (!ctx.WebSockets.IsWebSocketRequest)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return;
+    }
+
+    using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+    var buffer = new byte[4096];
+    while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
+    {
+        var result = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
+        if (result.MessageType == WebSocketMessageType.Close)
+            break;
+    }
+    if (ws.State == WebSocketState.Open)
+        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", ctx.RequestAborted);
+});
+
+app.Run();
