@@ -37,9 +37,9 @@ Each new console game seats **you + 3 randomly selected ML-trained opponents** (
 
 ## Quick Start
 
-### Play in the Console
+### Play (Terminal.Gui TUI)
 ```bash
-dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj
+dotnet run --project src/Monopoly.Tui
 ```
 
 ### Run Tests
@@ -47,8 +47,15 @@ dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj
 dotnet test Monopoly.slnx
 ```
 
-### Training & Benchmark Modes
+### Scenarios, Legacy Console & Training Modes
 ```bash
+# Jump straight to a specific TUI modal dialog for fast UI testing
+dotnet run --project src/Monopoly.Tui -- --scenario <name>
+# Available scenarios: buy, jail, tax, auction, raise-funds, incoming-trade, propose-trade, unmortgage, build, dice
+
+# Play using the legacy raw ANSI console UI
+dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj
+
 # Train SmartBot against static bots (AlwaysBuyBot & CautiousBot)
 dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --train
 
@@ -60,13 +67,6 @@ dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --train-dea
 
 # Run a 100-game 4-player table benchmark
 dotnet run --project src/Monopoly.Console/Monopoly.Console.csproj -- --bench
-
-# Run the Terminal.Gui TUI
-dotnet run --project src/Monopoly.Tui
-
-# Jump straight to a specific TUI modal dialog for fast UI testing
-dotnet run --project src/Monopoly.Tui -- --scenario <name>
-# Available scenarios: buy, jail, tax, auction, raise-funds, incoming-trade, propose-trade, unmortgage, build, dice
 ```
 
 ## Project Layout
