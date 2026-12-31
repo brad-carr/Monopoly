@@ -185,19 +185,19 @@ public sealed class MonopolyTuiApp : Window
         }
         var qLbl = new Label
         {
-            X = 114,
+            X = 113,
             Y = y,
             Width = 3,
             Height = 1,
-            Text = "[Q]",
+            Text = "[L]",
         };
         var quitLbl = new Label
         {
-            X = 117,
+            X = 116,
             Y = y,
-            Width = 5,
+            Width = 6,
             Height = 1,
-            Text = " Quit",
+            Text = " Leave",
         };
         AttachQuitClick(qLbl, new Terminal.Gui.Drawing.Attribute(MonopolyTheme.ActionBarKeyFg, bg));
         AttachQuitClick(quitLbl, new Terminal.Gui.Drawing.Attribute(Color.White, bg));
@@ -208,11 +208,11 @@ public sealed class MonopolyTuiApp : Window
     {
         var dialog = new Dialog
         {
-            Title = " Quit Game? ",
+            Title = " Leave Game? ",
             X = 27,
             Y = StatsTableBottomY > 0 ? StatsTableBottomY + 1 : Pos.Center(),
             Width = 44,
-            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 6),
+            Height = Dim.Auto(DimAutoStyle.Content, minimumContentDim: 7),
         };
         dialog.SetScheme(GetScheme());
 
@@ -221,8 +221,8 @@ public sealed class MonopolyTuiApp : Window
             X = 1,
             Y = 1,
             Width = Dim.Fill(1),
-            Height = 1,
-            Text = "Are you sure you want to quit?",
+            Height = 2,
+            Text = "Are you sure? All cash and assets\nwill be returned to the Bank.",
         };
         dialog.Add(lbl);
 

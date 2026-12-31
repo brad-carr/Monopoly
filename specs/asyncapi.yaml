@@ -155,6 +155,7 @@ components:
           name: { type: string, minLength: 1, maxLength: 48 }
           maxPlayers: { type: integer, minimum: 2, maximum: 5 }
           botCount: { type: integer, minimum: 0, maximum: 4, default: 0 }
+          minRank: { type: integer, minimum: 0, default: 0, description: Optional minimum player rank required to join }
 
     JoinRoom:
       payload:
@@ -402,6 +403,7 @@ components:
         status: { type: string, enum: [waiting, playing, finished] }
         maxPlayers: { type: integer, minimum: 2, maximum: 5 }
         botCount: { type: integer, minimum: 0, maximum: 4 }
+        minRank: { type: integer, minimum: 0, default: 0 }
         seats:
           type: array
           items: { $ref: '#/components/schemas/RoomSeat' }
