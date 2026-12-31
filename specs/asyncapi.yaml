@@ -1,0 +1,371 @@
+asyncapi: 3.0.0
+info:
+  title: Monopoly (UK Edition) Realtime API
+  version: 0.1.0
+  description: >
+    WebSocket contract for the authoritative Monopoly server. Covers realtime
+    lobby presence, room creation/management, chat, and turn-based gameplay.
+    Designed as a language-agnostic source of truth for thin clients
+    (Monopoly.Client / Monopoly.Tui, web TypeScript, and future Rust ratatui).
+
+servers:
+  local:
+    host: localhost:5000
+    protocol: ws
+    description: Local development server
+
+channels:
+  lobby:
+    address: /ws/lobby
+    description: Realtime online presence, room discovery, room creation, and lobby chat.
+    messages:
+      identify:
+        $ref: '#/components/messages/Identify'
+      createRoom:
+        $ref: '#/components/messages/CreateRoom'
+      joinRoom:
+        $ref: '#/components/messages/JoinRoom'
+      leaveRoom:
+        $ref: '#/components/messages/LeaveRoom'
+      sendLobbyChat:
+        $ref: '#/components/messages/SendLobbyChat'
+      lobbySnapshot:
+        $ref: '#/components/messages/LobbySnapshot'
+      presenceUpdated:
+        $ref: '#/components/messages/PresenceUpdated'
+      roomUpdated:
+        $ref: '#/components/messages/RoomUpdated'
+      roomRemoved:
+        $ref: '#/components/messages/RoomRemoved'
+      lobbyChatMessage:
+        $ref: '#/components/messages/LobbyChatMessage'
+      error:
+        $ref: '#/components/messages/Error'
+
+  room:
+    address: /ws/rooms/{roomId}
+    description: Realtime gameplay, room chat, reconnect, and authoritative event stream.
+    parameters:
+      roomId:
+        description: Unique room identifier
+    messages:
+      startGame:
+        $ref: '#/components/messages/StartGame'
+      submitAction:
+        $ref: '#/components/messages/SubmitAction'
+      reconnect:
+        $ref: '#/components/messages/Reconnect'
+      sendRoomChat:
+        $ref: '#/components/messages/SendRoomChat'
+      gameStarted:
+        $ref: '#/components/messages/GameStarted'
+      eventOccurred:
+        $ref: '#/components/messages/EventOccurred'
+      actionRequested:
+        $ref: '#/components/messages/ActionRequested'
+      actionRejected:
+        $ref: '#/components/messages/ActionRejected'
+      gameOver:
+        $ref: '#/components/messages/GameOver'
+      roomChatMessage:
+        $ref: '#/components/messages/RoomChatMessage'
+      error:
+        $ref: '#/components/messages/Error'
+
+operations:
+  sendLobbyClientMessages:
+    action: send
+    channel:
+      $ref: '#/channels/lobby'
+    messages:
+      - $ref: '#/channels/lobby/messages/identify'
+      - $ref: '#/channels/lobby/messages/createRoom'
+      - $ref: '#/channels/lobby/messages/joinRoom'
+      - $ref: '#/channels/lobby/messages/leaveRoom'
+      - $ref: '#/channels/lobby/messages/sendLobbyChat'
+
+  receiveLobbyServerMessages:
+    action: receive
+    channel:
+      $ref: '#/channels/lobby'
+    messages:
+      - $ref: '#/channels/lobby/messages/lobbySnapshot'
+      - $ref: '#/channels/lobby/messages/presenceUpdated'
+      - $ref: '#/channels/lobby/messages/roomUpdated'
+      - $ref: '#/channels/lobby/messages/roomRemoved'
+      - $ref: '#/channels/lobby/messages/lobbyChatMessage'
+      - $ref: '#/channels/lobby/messages/error'
+
+  sendRoomClientMessages:
+    action: send
+    channel:
+      $ref: '#/channels/room'
+    messages:
+      - $ref: '#/channels/room/messages/startGame'
+      - $ref: '#/channels/room/messages/submitAction'
+      - $ref: '#/channels/room/messages/reconnect'
+      - $ref: '#/channels/room/messages/sendRoomChat'
+
+  receiveRoomServerMessages:
+    action: receive
+    channel:
+      $ref: '#/channels/room'
+    messages:
+      - $ref: '#/channels/room/messages/gameStarted'
+      - $ref: '#/channels/room/messages/eventOccurred'
+      - $ref: '#/channels/room/messages/actionRequested'
+      - $ref: '#/channels/room/messages/actionRejected'
+      - $ref: '#/channels/room/messages/gameOver'
+      - $ref: '#/channels/room/messages/roomChatMessage'
+      - $ref: '#/channels/room/messages/error'
+
+components:
+  messages:
+    Identify:
+      payload:
+        type: object
+        required: [type, displayName]
+        properties:
+          type: { const: identify }
+          displayName: { type: string, minLength: 1, maxLength: 32 }
+          preferredToken: { type: string }
+
+    CreateRoom:
+      payload:
+        type: object
+        required: [type, name, maxPlayers]
+        properties:
+          type: { const: create_room }
+          name: { type: string, minLength: 1, maxLength: 48 }
+          maxPlayers: { type: integer, minimum: 2, maximum: 5 }
+          botCount: { type: integer, minimum: 0, maximum: 4, default: 0 }
+
+    JoinRoom:
+      payload:
+        type: object
+        required: [type, roomId]
+        properties:
+          type: { const: join_room }
+          roomId: { type: string }
+          preferredToken: { type: string }
+
+    LeaveRoom:
+      payload:
+        type: object
+        required: [type, roomId]
+        properties:
+          type: { const: leave_room }
+          roomId: { type: string }
+
+    SendLobbyChat:
+      payload:
+        type: object
+        required: [type, text]
+        properties:
+          type: { const: send_lobby_chat }
+          text: { type: string, minLength: 1, maxLength: 500 }
+
+    LobbySnapshot:
+      payload:
+        type: object
+        required: [type, onlineUsers, rooms]
+        properties:
+          type: { const: lobby_snapshot }
+          onlineUsers:
+            type: array
+            items: { $ref: '#/components/schemas/OnlineUser' }
+          rooms:
+            type: array
+            items: { $ref: '#/components/schemas/RoomSummary' }
+
+    PresenceUpdated:
+      payload:
+        type: object
+        required: [type, onlineUsers]
+        properties:
+          type: { const: presence_updated }
+          onlineUsers:
+            type: array
+            items: { $ref: '#/components/schemas/OnlineUser' }
+
+    RoomUpdated:
+      payload:
+        type: object
+        required: [type, room]
+        properties:
+          type: { const: room_updated }
+          room: { $ref: '#/components/schemas/RoomSummary' }
+
+    RoomRemoved:
+      payload:
+        type: object
+        required: [type, roomId]
+        properties:
+          type: { const: room_removed }
+          roomId: { type: string }
+
+    LobbyChatMessage:
+      payload:
+        type: object
+        required: [type, from, text, timestamp]
+        properties:
+          type: { const: lobby_chat_message }
+          from: { type: string }
+          text: { type: string }
+          timestamp: { type: string, format: date-time }
+
+    StartGame:
+      payload:
+        type: object
+        required: [type]
+        properties:
+          type: { const: start_game }
+
+    SubmitAction:
+      payload:
+        type: object
+        required: [type, requestId, action]
+        properties:
+          type: { const: submit_action }
+          requestId: { type: string }
+          action: { $ref: '#/components/schemas/GameAction' }
+
+    Reconnect:
+      payload:
+        type: object
+        required: [type, sessionToken]
+        properties:
+          type: { const: reconnect }
+          sessionToken: { type: string }
+
+    SendRoomChat:
+      payload:
+        type: object
+        required: [type, text]
+        properties:
+          type: { const: send_room_chat }
+          text: { type: string, minLength: 1, maxLength: 500 }
+
+    GameStarted:
+      payload:
+        type: object
+        required: [type, sessionToken, accountId, view]
+        properties:
+          type: { const: game_started }
+          sessionToken: { type: string }
+          accountId: { type: string }
+          view: { $ref: '#/components/schemas/GameView' }
+
+    EventOccurred:
+      payload:
+        type: object
+        required: [type, sequence, gameEvent, view]
+        properties:
+          type: { const: event_occurred }
+          sequence: { type: integer, minimum: 1 }
+          gameEvent: { $ref: '#/components/schemas/GameEvent' }
+          view: { $ref: '#/components/schemas/GameView' }
+
+    ActionRequested:
+      payload:
+        type: object
+        required: [type, requestId, targetAccountId, validActions, view]
+        properties:
+          type: { const: action_requested }
+          requestId: { type: string }
+          targetAccountId: { type: string }
+          validActions:
+            type: array
+            items: { $ref: '#/components/schemas/GameAction' }
+          view: { $ref: '#/components/schemas/GameView' }
+
+    ActionRejected:
+      payload:
+        type: object
+        required: [type, requestId, reason]
+        properties:
+          type: { const: action_rejected }
+          requestId: { type: string }
+          reason: { type: string }
+
+    GameOver:
+      payload:
+        type: object
+        required: [type, winnerAccountId, view]
+        properties:
+          type: { const: game_over }
+          winnerAccountId: { type: string }
+          view: { $ref: '#/components/schemas/GameView' }
+
+    RoomChatMessage:
+      payload:
+        type: object
+        required: [type, from, text, timestamp]
+        properties:
+          type: { const: room_chat_message }
+          from: { type: string }
+          text: { type: string }
+          timestamp: { type: string, format: date-time }
+
+    Error:
+      payload:
+        type: object
+        required: [type, code, message]
+        properties:
+          type: { const: error }
+          code: { type: string }
+          message: { type: string }
+
+  schemas:
+    OnlineUser:
+      type: object
+      required: [userId, displayName]
+      properties:
+        userId: { type: string }
+        displayName: { type: string }
+        roomId: { type: [string, 'null'] }
+
+    RoomSummary:
+      type: object
+      required: [roomId, name, hostUserId, status, maxPlayers, botCount, seats]
+      properties:
+        roomId: { type: string }
+        name: { type: string }
+        hostUserId: { type: string }
+        status: { type: string, enum: [waiting, playing, finished] }
+        maxPlayers: { type: integer, minimum: 2, maximum: 5 }
+        botCount: { type: integer, minimum: 0, maximum: 4 }
+        seats:
+          type: array
+          items: { $ref: '#/components/schemas/RoomSeat' }
+
+    RoomSeat:
+      type: object
+      required: [displayName, token, isBot, connected]
+      properties:
+        userId: { type: [string, 'null'] }
+        displayName: { type: string }
+        token: { type: string }
+        isBot: { type: boolean }
+        connected: { type: boolean }
+
+    GameView:
+      type: object
+      description: Authoritative immutable board snapshot matching Monopoly.Core.Model.GameView.
+      additionalProperties: true
+
+    GameEvent:
+      type: object
+      description: Discriminated event union matching Monopoly.Core.Abstractions.GameEvent.
+      required: [kind]
+      properties:
+        kind: { type: string }
+      additionalProperties: true
+
+    GameAction:
+      type: object
+      description: Discriminated action union matching Monopoly.Core.Abstractions.GameAction.
+      required: [kind]
+      properties:
+        kind: { type: string }
+      additionalProperties: true
