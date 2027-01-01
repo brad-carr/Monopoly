@@ -309,4 +309,89 @@ public sealed class OnlineGameAdapterTests
 
         Assert.Equal("Brad (me) paid £6 rent to Brad", seenSummary);
     }
+
+    [Fact]
+    public void HandleGameEvent_TradeRejected_InvokesCallbackWithRenderedSummary()
+    {
+        var p1 = Guid.NewGuid();
+        var p2 = Guid.NewGuid();
+        string? rejectedSummary = null;
+
+        var adapter = new OnlineGameAdapter(
+            () => Uk,
+            (_, _, _) => { },
+            (_, _, _) => { },
+            (_, _, _) => { },
+            onTradeRejected: s => rejectedSummary = s,
+            getLocalUserId: () => "u2");
+
+        adapter.HandleGameEvent(ParseJson($$"""
+        {
+          "eventType": "TradeRejected",
+          "summary": "{player:{{p1}}} rejected trade from {player:{{p2}}}",
+          "players": [
+            { "id": "{{p1}}", "userId": "u1", "name": "Arthur", "token": "Hat", "cash": 1500, "position": 0, "inJail": false, "jailTurns": 0, "isBankrupt": false, "isBot": true, "type": "Player" },
+            { "id": "{{p2}}", "userId": "u2", "name": "Brad", "token": "Car", "cash": 1500, "position": 0, "inJail": false, "jailTurns": 0, "isBankrupt": false, "isBot": false, "type": "Player" }
+          ]
+        }
+        """));
+
+        Assert.Equal("Arthur rejected trade from Brad (me)", rejectedSummary);
+    }
+
+    [Fact]
+    public void HandleActionRequired_ParsesAcceptAndRejectTradeAndCallsExplicitSender()
+    {
+        var fromId = Guid.NewGuid();
+        IReadOnlyList<GameAction>? seenActions = null;
+        GameAction? sentAction = null;
+        int? sentIdx = null;
+
+        var adapter = new OnlineGameAdapter(
+            () => Uk,
+            (_, _, _) => { },
+            (_, _, _) => { },
+            (_, actions, choose) =>
+            {
+                seenActions = actions;
+                choose(actions[0]);
+            },
+            sendExplicitAction: (_, _, idx, action) =>
+            {
+                sentIdx = idx;
+                sentAction = action;
+            });
+
+        adapter.HandleInitialiseGame();
+        adapter.HandleActionRequired(ParseJson($$"""
+        {
+          "roomId": "r1",
+          "requestId": "req2",
+          "validActions": [
+            {
+              "kind": "AcceptTrade",
+              "fromPlayerId": "{{fromId}}",
+              "offeredCash": 120,
+              "requestedCash": 0,
+              "offeredPositions": [1],
+              "requestedPositions": [6]
+            },
+            {
+              "kind": "RejectTrade",
+              "fromPlayerId": "{{fromId}}"
+            }
+          ]
+        }
+        """));
+
+        Assert.NotNull(seenActions);
+        var accept = Assert.IsType<GameAction.AcceptTrade>(seenActions![0]);
+        Assert.Equal(new AccountId(fromId), accept.FromPlayerId);
+        Assert.Equal(120, accept.OfferedCash);
+        Assert.Equal([1], accept.OfferedPositions);
+        Assert.Equal([6], accept.RequestedPositions);
+        Assert.IsType<GameAction.RejectTrade>(seenActions[1]);
+        Assert.Equal(0, sentIdx);
+        Assert.Equal(accept, sentAction);
+    }
 }
