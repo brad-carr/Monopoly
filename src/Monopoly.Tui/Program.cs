@@ -335,6 +335,7 @@ _ = Task.Run(async () =>
                 using var lobbyCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
                 Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>>? updateLobby = null;
                 Action<string>? appendChat = null;
+                Action<string, bool>? appendChatWithOwner = null;
                 Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?>? showRoom = null;
                 Terminal.Gui.Views.Dialog? activeDlg = null;
                 string? currentRoomId = null;
@@ -435,9 +436,17 @@ _ = Task.Run(async () =>
                                 }
                                 else if (t == "lobby_chat_message")
                                 {
+                                    var fromId = root.TryGetProperty("userId", out var fid) ? fid.GetString() : null;
                                     var from = root.GetProperty("from").GetString() ?? "?";
                                     var text = root.GetProperty("text").GetString() ?? "";
-                                    uiApp.Invoke(() => appendChat?.Invoke($"{from}: {text}"));
+                                    var isOwn = myUserId is not null && fromId == myUserId;
+                                    uiApp.Invoke(() =>
+                                    {
+                                        if (appendChatWithOwner is not null)
+                                            appendChatWithOwner($"{from}: {text}", isOwn);
+                                        else
+                                            appendChat?.Invoke($"{from}: {text}");
+                                    });
                                 }
                             }
                         }
@@ -471,7 +480,8 @@ _ = Task.Run(async () =>
                     initialSettings: currentSettings,
                     onSaveOnlineSettings: online => SaveConfig(currentSettings with { OnlineRoom = online }),
                     onReady: () => { if (currentRoomId is not null) _ = wsClient.SendAsync(new { type = "set_ready", roomId = currentRoomId, ready = true }, lobbyCts.Token); },
-                    onLeaveRoom: () => { if (currentRoomId is { } rid) { _ = wsClient.LeaveRoomAsync(rid, lobbyCts.Token); currentRoomId = null; } });
+                    onLeaveRoom: () => { if (currentRoomId is { } rid) { _ = wsClient.LeaveRoomAsync(rid, lobbyCts.Token); currentRoomId = null; } },
+                    registerAppendChatWithOwner: cb => appendChatWithOwner = cb);
                 activeDlg = dlg;
                 try { uiApp.Run(dlg); }
                 finally
@@ -553,6 +563,7 @@ _ = Task.Run(async () =>
                 using var lobbyCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
                 Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>>? updateLobby = null;
                 Action<string>? appendChat = null;
+                Action<string, bool>? appendChatWithOwner = null;
                 Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?>? showRoom = null;
                 Terminal.Gui.Views.Dialog? activeDlg = null;
                 string? currentRoomId = null;
@@ -653,9 +664,17 @@ _ = Task.Run(async () =>
                                 }
                                 else if (t == "lobby_chat_message")
                                 {
+                                    var fromId = root.TryGetProperty("userId", out var fid) ? fid.GetString() : null;
                                     var from = root.GetProperty("from").GetString() ?? "?";
                                     var text = root.GetProperty("text").GetString() ?? "";
-                                    uiApp.Invoke(() => appendChat?.Invoke($"{from}: {text}"));
+                                    var isOwn = myUserId is not null && fromId == myUserId;
+                                    uiApp.Invoke(() =>
+                                    {
+                                        if (appendChatWithOwner is not null)
+                                            appendChatWithOwner($"{from}: {text}", isOwn);
+                                        else
+                                            appendChat?.Invoke($"{from}: {text}");
+                                    });
                                 }
                             }
                         }
@@ -692,7 +711,8 @@ _ = Task.Run(async () =>
                         initialSettings: currentSettings,
                         onSaveOnlineSettings: online => SaveConfig(currentSettings with { OnlineRoom = online }),
                         onReady: () => { if (currentRoomId is not null) _ = wsClient.SendAsync(new { type = "set_ready", roomId = currentRoomId, ready = true }, lobbyCts.Token); },
-                    onLeaveRoom: () => { if (currentRoomId is { } rid) { _ = wsClient.LeaveRoomAsync(rid, lobbyCts.Token); currentRoomId = null; } });
+                    onLeaveRoom: () => { if (currentRoomId is { } rid) { _ = wsClient.LeaveRoomAsync(rid, lobbyCts.Token); currentRoomId = null; } },
+                    registerAppendChatWithOwner: cb => appendChatWithOwner = cb);
                     activeDlg = dlg;
                 try { uiApp.Run(dlg); }
                     finally

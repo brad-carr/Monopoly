@@ -10,6 +10,7 @@ var app = builder.Build();
 app.UseWebSockets();
 
 var lobby = new LobbyManager();
+long nextUserId = 0;
 var lobbySockets = new ConcurrentDictionary<string, WebSocket>();
 var roomSockets = new ConcurrentDictionary<string, ConcurrentDictionary<string, WebSocket>>();
 
@@ -50,7 +51,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
     }
 
     using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
-    var userId = Guid.NewGuid().ToString("N")[..12];
+    var userId = $"u{Interlocked.Increment(ref nextUserId)}";
     lobbySockets[userId] = ws;
 
     await SendJsonAsync(ws, new
@@ -219,6 +220,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                     {
                         type = "lobby_chat_message",
                         serverTime = ServerTime.NowUnixNanos(),
+                        userId,
                         from,
                         text,
                         timestamp = DateTimeOffset.UtcNow,

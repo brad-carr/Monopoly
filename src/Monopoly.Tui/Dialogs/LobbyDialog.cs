@@ -7,6 +7,12 @@ namespace Monopoly.Tui;
 
 public static partial class TuiDialogs
 {
+    public static string FormatChatLine(string from, string text, bool isOwn, bool hasDuplicateSelf, int width)
+    {
+        var label = isOwn && hasDuplicateSelf ? $"{from} (me)" : from;
+        var line = $"{label}: {text}";
+        return isOwn ? line.PadLeft(Math.Max(line.Length, width)) : line;
+    }
     public static Dialog CreateLobbyDialog(
         string playerName,
         Action<string> onSendChat,
@@ -46,7 +52,8 @@ public static partial class TuiDialogs
         GameSettings? initialSettings = null,
         Action<OnlineRoomSettings>? onSaveOnlineSettings = null,
         Action? onReady = null,
-        Action? onLeaveRoom = null)
+        Action? onLeaveRoom = null,
+        Action<Action<string, bool>>? registerAppendChatWithOwner = null)
     {
         var dialog = new Dialog
         {
@@ -60,9 +67,9 @@ public static partial class TuiDialogs
             dialog.SetScheme(scheme);
 
         var breadcrumbLbl = new Label { X = 1, Y = 0, Width = Dim.Fill(1), Height = 1, Text = "Lobby", Visible = false };
-        var lobbyPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = 19, CanFocus = true };
-        var createPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = 19, Visible = false, CanFocus = true };
-        var awaitingPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = 19, Visible = false, CanFocus = true };
+        var lobbyPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill(), CanFocus = true };
+        var createPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill(), Visible = false, CanFocus = true };
+        var awaitingPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill(), Visible = false, CanFocus = true };
         var awaitingTitleLbl = new Label { X = 1, Y = 1, Width = Dim.Fill(1), Height = 1, Text = "Awaiting players..." };
         var awaitingDetails = new View { X = 1, Y = 3, Width = Dim.Fill(1), Height = 10 };
         var awaitingCountdownLbl = new Label { X = 1, Y = 14, Width = Dim.Fill(1), Height = 1, Text = "" };
@@ -73,30 +80,110 @@ public static partial class TuiDialogs
             new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, headerBg, Terminal.Gui.Drawing.TextStyle.Bold));
         var usersLbl = new Label { X = 1, Y = 0, Width = 24, Height = 1, Text = "Online players:" };
         usersLbl.SetScheme(headerScheme);
-        var usersList = new ListView { X = 1, Y = 1, Width = 24, Height = 8 };
+        var usersList = new ListView { X = 3, Y = 1, Width = 22, Height = 8 };
         var roomsLbl = new Label { X = 27, Y = 0, Width = Dim.Fill(1), Height = 1, Text = "Rooms:" };
         roomsLbl.SetScheme(headerScheme);
-        var roomsList = new ListView { X = 27, Y = 1, Width = Dim.Fill(1), Height = 8 };
+        var roomsList = new ListView { X = 29, Y = 1, Width = Dim.Fill(1), Height = 8 };
+        var usersBorderView = new View { X = 1, Y = 1, Width = 24, Height = 9 };
+        var roomsBorderView = new View { X = 27, Y = 1, Width = Dim.Fill(1), Height = 9 };
+        var borderScheme = new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Muted, headerBg));
+        var roomsPlaceholderScheme = new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, headerBg, Terminal.Gui.Drawing.TextStyle.Italic));
+        var roomsActiveScheme = dialog.GetScheme();
+        roomsList.SetScheme(roomsPlaceholderScheme);
+        roomsList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(["New rooms appear here..."]));
         var chatLbl = new Label { X = 1, Y = 10, Width = Dim.Fill(1), Height = 1, Text = "Lobby chat:" };
         chatLbl.SetScheme(headerScheme);
-        var chatList = new ListView { X = 1, Y = 11, Width = Dim.Fill(1), Height = 5 };
-        var chatInput = new TextField { X = 1, Y = 17, Width = Dim.Fill(12), Height = 1 };
-        var sendBtn = new Button { X = Pos.Right(chatInput) + 1, Y = 17, Text = "Send" };
+        var chatList = new ListView { X = 3, Y = 11, Width = Dim.Fill(2), Height = 5 };
+        var chatPlaceholderScheme = new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, Terminal.Gui.Drawing.Color.Black, Terminal.Gui.Drawing.TextStyle.Italic));
+        var chatActiveScheme = new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.White, Terminal.Gui.Drawing.Color.Black));
+        chatList.SetScheme(chatPlaceholderScheme);
+        chatList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(["new messages appear here..."]));
+        var chatPromptLbl = new Label { X = 1, Y = Pos.AnchorEnd(2), Width = 2, Height = 1, Text = "> " };
+        chatPromptLbl.SetScheme(headerScheme);
+        var chatInput = new TextField { X = 3, Y = Pos.AnchorEnd(2), Width = Dim.Fill(10), Height = 1 };
+        var sendBtn = new Button { X = Pos.AnchorEnd() - 1, Y = Pos.AnchorEnd(2), Text = "Send" };
 
         var roomIds = new List<string>();
         var chatLines = new List<string>();
+        var chatEntries = new List<(string Text, bool IsOwn)>();
+        var hasDuplicateSelf = false;
+        var lastChatWidth = -1;
+        void RefreshChat(bool force = false)
+        {
+            var width = chatList.Viewport.Width > 0 ? chatList.Viewport.Width : 70;
+            if (!force && width == lastChatWidth) return;
+            lastChatWidth = width;
+            if (chatEntries.Count == 0) return;
+            chatLines.Clear();
+            foreach (var (entryText, entryIsOwn) in chatEntries)
+                chatLines.Add(entryIsOwn ? entryText.PadLeft(Math.Max(entryText.Length, width)) : entryText);
+            chatList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(chatLines));
+            chatList.SelectedItem = Math.Max(0, chatLines.Count - 1);
+            chatList.SetNeedsDraw();
+        }
+        chatList.SubViewLayout += (_, _) => RefreshChat();
 
         Button? joinBtn = null;
         void UpdateJoinEnabled()
         {
             if (joinBtn is null) return;
             joinBtn.Enabled = roomsList.SelectedItem is { } sel && sel >= 0 && sel < roomIds.Count;
+            joinBtn.IsDefault = joinBtn.Enabled;
             joinBtn.SetNeedsDraw();
         }
         roomsList.ValueChanged += (_, _) => UpdateJoinEnabled();
 
+        var chatHeaderLbl = chatLbl;
+        var chatListView = chatList;
+        var chatPromptView = chatPromptLbl;
+        var chatInputView = chatInput;
+        var sendBtnView = sendBtn;
+        var actionRow = new View { X = 1, Y = 9, Width = Dim.Fill(1), Height = 2, CanFocus = true };
+        lobbyPanel.Add(actionRow);
+        void PositionLobbySections(int userCount, int roomCount)
+        {
+            var visibleRows = Math.Clamp(Math.Max(userCount, roomCount), 1, 6);
+            usersList.Height = visibleRows;
+            roomsList.Height = visibleRows;
+            usersBorderView.Height = visibleRows + 1;
+            roomsBorderView.Height = visibleRows + 1;
+            usersBorderView.RemoveAll();
+            roomsBorderView.RemoveAll();
+            for (var r = 0; r < visibleRows; r++)
+            {
+                var ul = new Label { X = 0, Y = r, Width = 1, Height = 1, Text = "│" };
+                ul.SetScheme(borderScheme);
+                usersBorderView.Add(ul);
+                var rl = new Label { X = 0, Y = r, Width = 1, Height = 1, Text = "│" };
+                rl.SetScheme(borderScheme);
+                roomsBorderView.Add(rl);
+            }
+            var ub = new Label { X = 0, Y = visibleRows, Width = 24, Height = 1, Text = "└" + new string('─', 23) };
+            ub.SetScheme(borderScheme);
+            usersBorderView.Add(ub);
+            var rb = new Label { X = 0, Y = visibleRows, Width = Dim.Fill(), Height = 1, Text = "└" + new string('─', 200) };
+            rb.SetScheme(borderScheme);
+            roomsBorderView.Add(rb);
+            usersBorderView.SetNeedsLayout();
+            roomsBorderView.SetNeedsLayout();
+            var actionY = 1 + visibleRows + 2;
+            var chatHeaderY = actionY + 2;
+            actionRow.Y = actionY;
+            chatHeaderLbl.Y = chatHeaderY;
+            chatListView.Y = chatHeaderY + 1;
+            chatListView.Height = Dim.Fill(2);
+            lobbyPanel.SetNeedsLayout();
+            chatHeaderLbl.SetNeedsDraw();
+            chatListView.SetNeedsDraw();
+        }
+
         updateLobby = (users, rooms) =>
         {
+            hasDuplicateSelf = users.Any(u => string.Equals(u, $"{playerName} (me)", StringComparison.OrdinalIgnoreCase));
             usersList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(users));
             roomIds.Clear();
             var roomLabels = new List<string>();
@@ -105,27 +192,38 @@ public static partial class TuiDialogs
                 roomIds.Add(id);
                 roomLabels.Add(summary);
             }
-            roomsList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(roomLabels));
-            var visibleRows = Math.Clamp(Math.Max(users.Count, rooms.Count), 1, 8);
-            var chatHeaderY = 1 + visibleRows + 1;
-            chatLbl.Y = chatHeaderY;
-            chatList.Y = chatHeaderY + 1;
-            chatList.Height = Math.Max(2, 16 - (chatHeaderY + 1));
-            lobbyPanel.SetNeedsLayout();
+            if (roomLabels.Count == 0)
+            {
+                roomsList.SetScheme(roomsPlaceholderScheme);
+                roomsList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(["New rooms appear here..."]));
+            }
+            else
+            {
+                roomsList.SetScheme(roomsActiveScheme);
+                roomsList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(roomLabels));
+            }
+            PositionLobbySections(users.Count, rooms.Count);
             usersList.SetNeedsDraw();
             roomsList.SetNeedsDraw();
-            chatLbl.SetNeedsDraw();
-            chatList.SetNeedsDraw();
             UpdateJoinEnabled();
         };
 
+        void AppendChatInternal(string line, bool isOwn)
+        {
+            if (chatEntries.Count == 0)
+                chatList.SetScheme(chatActiveScheme);
+            if (isOwn && hasDuplicateSelf && line.StartsWith($"{playerName}: ", StringComparison.OrdinalIgnoreCase))
+                line = $"{playerName} (me): {line[(playerName.Length + 2)..]}";
+            chatEntries.Add((line, isOwn));
+            if (chatEntries.Count > 50) chatEntries.RemoveAt(0);
+            RefreshChat(force: true);
+        }
+        registerAppendChatWithOwner?.Invoke(AppendChatInternal);
         appendChat = line =>
         {
-            chatLines.Add(line);
-            if (chatLines.Count > 50) chatLines.RemoveAt(0);
-            chatList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(chatLines));
-            chatList.SelectedItem = Math.Max(0, chatLines.Count - 1);
-            chatList.SetNeedsDraw();
+            var isOwn = line.StartsWith($"{playerName}: ", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith($"{playerName} (me): ", StringComparison.OrdinalIgnoreCase);
+            AppendChatInternal(line, isOwn);
         };
 
         void DoSend()
@@ -156,7 +254,7 @@ public static partial class TuiDialogs
             }
         };
 
-        lobbyPanel.Add(usersLbl, usersList, roomsLbl, roomsList, chatLbl, chatList, chatInput, sendBtn);
+        lobbyPanel.Add(usersBorderView, roomsBorderView, usersLbl, usersList, roomsLbl, roomsList, chatLbl, chatList, chatPromptLbl, chatInput, sendBtn);
 
         // Embedded Create Room step (reuses BotPersonaRoster)
         var onlineInitial = initialSettings?.OnlineRoom;
@@ -360,13 +458,30 @@ public static partial class TuiDialogs
             readyBtn.IsDefault = step == 2 && !isHost;
             joinBtn.Visible = step == 0;
             joinBtn.IsDefault = step == 0;
-            dialog.Buttons = step switch
+            if (step == 0)
             {
-                0 => [backBtn, createBtn, joinBtn],
-                1 => [backBtn, createBtn],
-                2 when !isHost => [backBtn, readyBtn],
-                _ => [backBtn],
-            };
+                dialog.Buttons = [];
+                actionRow.RemoveAll();
+                joinBtn.X = Pos.AnchorEnd();
+                joinBtn.Y = 0;
+                createBtn.X = Pos.Left(joinBtn) - Pos.Func(_ => createBtn.Frame.Width + 1);
+                createBtn.Y = 0;
+                backBtn.X = Pos.Left(createBtn) - Pos.Func(_ => backBtn.Frame.Width + 1);
+                backBtn.Y = 0;
+                actionRow.Add(backBtn, createBtn, joinBtn);
+                actionRow.SetNeedsLayout();
+                actionRow.SetNeedsDraw();
+            }
+            else
+            {
+                actionRow.RemoveAll();
+                dialog.Buttons = step switch
+                {
+                    1 => [backBtn, createBtn],
+                    2 when !isHost => [backBtn, readyBtn],
+                    _ => [backBtn],
+                };
+            }
             breadcrumbLbl.SetNeedsDraw();
             dialog.SetNeedsLayout();
             if (step == 1) createBtn.SetFocus();
@@ -456,10 +571,7 @@ public static partial class TuiDialogs
             e.Handled = true;
         };
 
-        dialog.AddButton(backBtn);
-        dialog.AddButton(createBtn);
-        dialog.AddButton(joinBtn);
-        dialog.AddButton(readyBtn);
+        SetStep(0);
 
         dialog.KeyDown += (_, e) =>
         {
