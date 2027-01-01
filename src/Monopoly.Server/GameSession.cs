@@ -144,7 +144,7 @@ public sealed class GameSession
 
         private static string FormatEvent(GameEvent gameEvent, GameView view, string ccy)
         {
-            string Name(AccountId id) => view.Players.FirstOrDefault(p => p.Id == id)?.Name ?? "?";
+            static string Name(AccountId id) => $"{{player:{id.Value}}}";
             return gameEvent switch
             {
                 GameEvent.TurnStarted t => $"Turn {t.TurnNumber}: {Name(t.AccountId)}",

@@ -279,4 +279,34 @@ public sealed class OnlineGameAdapterTests
         Assert.Equal(new GameAction.PlaceBid(6, 150), seenActions![0]);
         Assert.Equal(new GameAction.EndTurnManagement(), seenActions[1]);
     }
+
+    [Fact]
+    public void HandleGameEvent_ResolvesPlayerPlaceholders_DistinguishingDuplicateNamesWithMe()
+    {
+        var p1 = Guid.NewGuid();
+        var p2 = Guid.NewGuid();
+        string? seenSummary = null;
+
+        var adapter = new OnlineGameAdapter(
+            () => Uk,
+            (_, s, _) => seenSummary = s,
+            (_, _, _) => { },
+            (_, _, _) => { },
+            getLocalUserId: () => "u2");
+
+        adapter.HandleGameEvent(ParseJson($$"""
+        {
+          "turnNumber": 5,
+          "currentPlayerId": "{{p2}}",
+          "eventType": "RentPaid",
+          "summary": "{player:{{p2}}} paid £6 rent to {player:{{p1}}}",
+          "players": [
+            { "id": "{{p1}}", "userId": "u1", "name": "Brad", "token": "Hat", "cash": 1500, "position": 0, "inJail": false, "jailTurns": 0, "isBankrupt": false, "isBot": false, "type": "Player" },
+            { "id": "{{p2}}", "userId": "u2", "name": "Brad", "token": "Car", "cash": 1494, "position": 6, "inJail": false, "jailTurns": 0, "isBankrupt": false, "isBot": false, "type": "Player" }
+          ]
+        }
+        """));
+
+        Assert.Equal("Brad (me) paid £6 rent to Brad", seenSummary);
+    }
 }

@@ -141,6 +141,23 @@ public sealed class OnlineGameAdapter
             .Select(p => p with { OwnedPositions = props.Where(pr => pr.OwnerId == p.Id).Select(pr => pr.Position).ToList() })
             .ToList();
 
+        if (summary is not null && summary.Contains("{player:", StringComparison.Ordinal))
+        {
+            foreach (var p in playersWithOwned)
+            {
+                var token = $"{{player:{p.Id.Value}}}";
+                if (!summary.Contains(token, StringComparison.Ordinal))
+                    continue;
+                var cleanName = p.Name.EndsWith(" 🤖", StringComparison.Ordinal)
+                    ? p.Name[..^" 🤖".Length]
+                    : p.Name;
+                var display = BoardView.LocalPlayerId.HasValue && p.Id == BoardView.LocalPlayerId.Value
+                    ? $"{cleanName} (me)"
+                    : cleanName;
+                summary = summary.Replace(token, display, StringComparison.Ordinal);
+            }
+        }
+
         var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
         LastView = view;
         _updateBoard(view, summary, LastDice);
