@@ -327,14 +327,18 @@ public static partial class TuiDialogs
             }
         }
 
-        var maxLbl = new Label { X = 1, Y = 3, Width = Dim.Fill(1), Height = 1, CanFocus = true };
-        var botLbl = new Label { X = 1, Y = 4, Width = Dim.Fill(1), Height = 1, CanFocus = true };
-        var rankLbl = new Label { X = 1, Y = 5, Width = Dim.Fill(1), Height = 1, CanFocus = true };
-        var auctionLbl = new Label { X = 1, Y = 7, Width = Dim.Fill(1), Height = 1, CanFocus = true };
-        var doubleGoLbl = new Label { X = 1, Y = 8, Width = Dim.Fill(1), Height = 1, CanFocus = true };
-        var freeParkingLbl = new Label { X = 1, Y = 9, Width = Dim.Fill(1), Height = 1, CanFocus = true };
-        var botRows = new View { X = 1, Y = 11, Width = Dim.Fill(1), Height = 4, CanFocus = true };
-        var hintContainer = new View { X = 1, Y = 15, Width = Dim.Fill(1), Height = 1 };
+        var createSettingsHeader = new Label { X = 1, Y = 3, Width = 30, Height = 1, Text = "Players:" };
+        createSettingsHeader.SetScheme(headerScheme);
+        var createRulesHeader = new Label { X = 36, Y = 3, Width = Dim.Fill(1), Height = 1, Text = "House rules:" };
+        createRulesHeader.SetScheme(headerScheme);
+        var maxLbl = new Label { X = 1, Y = 4, Width = 30, Height = 1, CanFocus = true };
+        var botLbl = new Label { X = 1, Y = 5, Width = 30, Height = 1, CanFocus = true };
+        var rankLbl = new Label { X = 1, Y = 6, Width = 30, Height = 1, CanFocus = true };
+        var auctionLbl = new Label { X = 36, Y = 4, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var doubleGoLbl = new Label { X = 36, Y = 5, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var freeParkingLbl = new Label { X = 36, Y = 6, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var botRows = new View { X = 1, Y = 8, Width = Dim.Fill(1), Height = 4, CanFocus = true };
+        var hintContainer = new View { X = 1, Y = 13, Width = Dim.Fill(1), Height = 1 };
 
         void SetCreateHint(string key, string desc)
         {
@@ -368,7 +372,7 @@ public static partial class TuiDialogs
                 {
                     var p = BotPersonaRoster[selectedBots[idx]];
                     row.Text = $"Bot {idx + 1}: [{p.Name,-16}]";
-                    styleLbl.Text = $" - {p.Style}";
+                    styleLbl.Text = $"- {p.Style}";
                     row.SetNeedsDraw();
                     styleLbl.SetNeedsDraw();
                 }
@@ -391,7 +395,7 @@ public static partial class TuiDialogs
                 };
                 botRows.Add(row, styleLbl);
             }
-            hintContainer.Y = 11 + botCount + 1;
+            hintContainer.Y = 8 + botCount + 1;
             botRows.SetNeedsLayout();
             hintContainer.SetNeedsLayout();
         }
@@ -465,7 +469,7 @@ public static partial class TuiDialogs
         };
 
         RefreshCreate();
-        createPanel.Add(roomNameLbl, roomNameInput, maxLbl, botLbl, rankLbl, auctionLbl, doubleGoLbl, freeParkingLbl, botRows, hintContainer);
+        createPanel.Add(roomNameLbl, roomNameInput, createSettingsHeader, createRulesHeader, maxLbl, botLbl, rankLbl, auctionLbl, doubleGoLbl, freeParkingLbl, botRows, hintContainer);
         dialog.Add(breadcrumbLbl, lobbyPanel, createPanel, awaitingPanel);
 
         var step = 0; // 0 = Lobby, 1 = Create Room, 2 = Awaiting Players
@@ -586,9 +590,15 @@ public static partial class TuiDialogs
                 var rulesText = activeRules.Count > 0 ? string.Join(" · ", activeRules) : "Standard rules";
                 awaitingDetails.Add(new Label { X = 0, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = $"Rules: {rulesText}" });
                 detailRow++;
-                var seatsHeader = new Label { X = 0, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = "Players:" };
+                var seatsHeader = new Label { X = 0, Y = detailRow++, Width = 26, Height = 1, Text = "Players:" };
                 seatsHeader.SetScheme(headerScheme);
                 awaitingDetails.Add(seatsHeader);
+                var rulesHeader = new Label { X = 28, Y = 0, Width = Dim.Fill(), Height = 1, Text = "House rules:" };
+                rulesHeader.SetScheme(headerScheme);
+                awaitingDetails.Add(rulesHeader);
+                awaitingDetails.Add(new Label { X = 28, Y = 1, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(auctionOnDecline, "Auction on decline") });
+                awaitingDetails.Add(new Label { X = 28, Y = 2, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(doubleGoOnLanding, "Double GO (£400)") });
+                awaitingDetails.Add(new Label { X = 28, Y = 3, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(freeParkingPot, "Free Parking pot") });
                 void AddReadyRow(string text, bool ready)
                 {
                     if (ready)
@@ -598,7 +608,7 @@ public static partial class TuiDialogs
                             new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightGreen, detailBg)));
                         awaitingDetails.Add(tick);
                     }
-                    awaitingDetails.Add(new Label { X = 2, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = text });
+                    awaitingDetails.Add(new Label { X = 2, Y = detailRow++, Width = 24, Height = 1, Text = text });
                 }
                 AddReadyRow(playerName, ready: true);
                 for (var bi = 0; bi < botCount; bi++)
