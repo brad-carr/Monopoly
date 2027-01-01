@@ -3,6 +3,7 @@ using Monopoly.Core.Data;
 using Monopoly.Core.Engine;
 using Monopoly.Core.Model;
 using Monopoly.Core.Players;
+using NSubstitute;
 
 namespace Monopoly.Core.Tests;
 
@@ -353,21 +354,11 @@ public class GameEngineTests
         Assert.Equal(80, engine.CreateView().GetPlayer(AccountId.FreeParking).Cash);
     }
 
-    private sealed class EventCountRenderer : IGameRenderer
-    {
-        public int BankruptcyEvents { get; private set; }
-        public Task OnEventAsync(GameEvent gameEvent, GameView view, CancellationToken ct = default)
-        {
-            if (gameEvent is GameEvent.PlayerBankrupt) BankruptcyEvents++;
-            return Task.CompletedTask;
-        }
-    }
-
     [Fact]
     public async Task PayEachPlayer_StopsChargingAfterBankruptcy_EmitsSingleBankruptEvent()
     {
         var board = UkEditionLoader.LoadBoard();
-        var renderer = new EventCountRenderer();
+        var renderer = Substitute.For<IGameRenderer>();
         var payEachCard = new Card("chairman", "Pay each player £50", CardEffect.PayEachPlayer, Amount: 50);
         var chanceDeck = new Deck(DeckType.Chance, [payEachCard]);
         var chestDeck = new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1));
@@ -389,7 +380,13 @@ public class GameEngineTests
         await (Task)drawMethod.Invoke(engine, [aliceId, chanceDeck, 4, CancellationToken.None])!;
 
         Assert.True(engine.CreateView().GetPlayer(aliceId).IsBankrupt);
-        Assert.Equal(1, renderer.BankruptcyEvents);
+        var bobId = engine.CreateView().Players[1].Id;
+        await renderer.Received(1).OnEventAsync(
+            Arg.Is<GameEvent>(e => e.GetType() == typeof(GameEvent.PlayerBankrupt)
+                && ((GameEvent.PlayerBankrupt)e).AccountId == aliceId
+                && ((GameEvent.PlayerBankrupt)e).CreditorId == bobId),
+            Arg.Is<GameView>(v => v.GetPlayer(aliceId).IsBankrupt),
+            CancellationToken.None);
     }
 
     [Fact]
