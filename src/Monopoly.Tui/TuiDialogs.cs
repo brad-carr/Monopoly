@@ -10,7 +10,10 @@ public static partial class TuiDialogs
     public static string DescribeAction(GameAction action, GameView view)
     {
         string TileName(int pos) => view.Tiles[pos].Name;
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
 
         return action switch
         {
@@ -183,7 +186,10 @@ public static partial class TuiDialogs
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0)
     {
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var from = view.Players.FirstOrDefault(p => p.Id == trade.FromPlayerId);
         var myName = me?.Name ?? "You";
         if (me is not null && BoardView.LocalPlayerId.HasValue && me.Id == BoardView.LocalPlayerId.Value)
@@ -365,10 +371,15 @@ public static partial class TuiDialogs
         var opponents = view.Players
             .Where(p => p.Id != view.CurrentPlayerId && !p.IsBankrupt && p.Type == AccountType.Player)
             .ToList();
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var target = view.Players.FirstOrDefault(p => p.Id == seed.TargetPlayerId) ?? opponents.FirstOrDefault();
         var targetId = target?.Id ?? seed.TargetPlayerId;
         var myName = me?.Name ?? "You";
+        if (me is not null && BoardView.LocalPlayerId.HasValue && me.Id == BoardView.LocalPlayerId.Value)
+            myName = $"{myName} (me)";
         var targetName = target?.Name ?? "Opponent";
 
         var myProps = me?.OwnedPositions.Where(view.IsTradeable).OrderBy(p => p).ToList() ?? [];
@@ -768,7 +779,7 @@ public static partial class TuiDialogs
                 var confirmPriceW = allAmounts.Count > 0 ? allAmounts.Max(a => a.ToString().Length) : 0;
 
                 string FormatCashFlow(int amount) =>
-                    $"{"Cash$".PadRight(confirmNameW)} ({BoardView.ActiveCurrencySymbol}{amount.ToString().PadLeft(confirmPriceW)})";
+                    $"{"Cash".PadRight(confirmNameW)} ({BoardView.ActiveCurrencySymbol}{amount.ToString().PadLeft(confirmPriceW)})";
 
                 string FormatPropFlow(int pos)
                 {
@@ -1307,7 +1318,10 @@ public static partial class TuiDialogs
         Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null,
         Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var currentCash = me?.Cash ?? 0;
         var bankruptAction = actions.OfType<GameAction.DeclareBankruptcy>().FirstOrDefault();
         var shortfall = bankruptAction?.Shortfall ?? 0;
@@ -1766,7 +1780,10 @@ public static partial class TuiDialogs
         int minTop = 0)
     {
         var tile = view.Tiles[buy.Position];
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var cashAfter = (me?.Cash ?? 0) - tile.Price;
 
         var dialog = new Dialog
@@ -1850,6 +1867,16 @@ public static partial class TuiDialogs
         // Decline first, Buy last so Enter buys by default in Terminal.Gui 2.6
         dialog.AddButton(declineBtn);
         dialog.AddButton(buyBtn);
+        buyBtn.SetFocus();
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
+            {
+                onSelected(declineAction);
+                dialog.RequestStop();
+                e.Handled = true;
+            }
+        };
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);
@@ -1863,7 +1890,10 @@ public static partial class TuiDialogs
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0)
     {
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var attempt = (me?.JailTurns ?? 0) + 1;
 
         var dialog = new Dialog
@@ -1973,7 +2003,10 @@ public static partial class TuiDialogs
             _ => 200,
         };
         var reason = chosen is GameAction.PayIncomeTaxPercent ? "10% of cash" : $"flat {BoardView.ActiveCurrencySymbol}200";
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
 
         var dialog = new Dialog
         {
@@ -2039,7 +2072,10 @@ public static partial class TuiDialogs
         int minTop = 0,
         Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null)
     {
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var myName = me?.Name ?? "Player";
 
         var menuActions = actions
@@ -2384,7 +2420,10 @@ public static partial class TuiDialogs
         int minTop = 0,
         Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var cash = me?.Cash ?? 0;
         var eligibleGroups = buildActions.Select(a => view.Tiles[a.Position].ColorGroup).ToHashSet();
         var positions = view.Tiles
@@ -2702,7 +2741,10 @@ public static partial class TuiDialogs
         int minTop = 0,
         Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var cash = me?.Cash ?? 0;
         var positions = mortgageActions.Select(a => a.Position).Distinct().OrderBy(p => p).ToList();
         var maxNameW = positions.Count > 0 ? positions.Max(p => view.Tiles[p].Name.Length) : 10;
@@ -2872,7 +2914,10 @@ public static partial class TuiDialogs
         int minTop = 0,
         Action<IReadOnlyList<GameAction>>? onBatchSelected = null)
     {
-        var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
+        var me = (BoardView.LocalPlayerId.HasValue
+                ? view.Players.FirstOrDefault(p => p.Id == BoardView.LocalPlayerId.Value)
+                : null)
+            ?? view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var cash = me?.Cash ?? 0;
         var positions = unmortgageActions.Select(a => a.Position).Distinct().OrderBy(p => p).ToList();
         var maxNameW = positions.Count > 0 ? positions.Max(p => view.Tiles[p].Name.Length) : 10;

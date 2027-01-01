@@ -497,7 +497,7 @@ public static partial class TuiDialogs
                 e.Handled = true;
             }
         };
-        var readyBtn = new Button { Text = "Count me in!", Visible = false };
+        var readyBtn = new Button { Text = "Play", Visible = false };
         readyBtn.Accepting += (_, e) =>
         {
             readyBtn.Enabled = false;

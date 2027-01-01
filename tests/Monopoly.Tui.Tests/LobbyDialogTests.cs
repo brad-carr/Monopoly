@@ -722,7 +722,7 @@ public sealed class LobbyDialogTests
         Assert.DoesNotContain("✓ Alice", screen);
         Assert.Contains("Alice", screen);
 
-        var readyBtn = FindBtn(dlg, "Count me in!");
+        var readyBtn = FindBtn(dlg, "Play");
         Assert.True(readyBtn.Visible);
         readyBtn.NewKeyDownEvent(Key.Enter);
         Assert.Equal(1, readyCalls);
@@ -753,7 +753,7 @@ public sealed class LobbyDialogTests
         var waitingLbl = awaitingPanel.SubViews.OfType<Label>().First(l => l.Text.Contains("Waiting for"));
         // Waiting label should be dynamically positioned below the last player row (not hardcoded at Y=14)
         Assert.True(waitingLbl.Frame.Y < 14);
-        Assert.True(FindBtn(dlg, "Count me in!").Visible);
+        Assert.True(FindBtn(dlg, "Play").Visible);
     }
 
     [Fact]
@@ -777,7 +777,7 @@ public sealed class LobbyDialogTests
         app.LayoutAndDraw(true);
 
         var backBtn = FindBtn(dlg, "Back");
-        var readyBtn = FindBtn(dlg, "Count me in!");
+        var readyBtn = FindBtn(dlg, "Play");
         var gap = readyBtn.Frame.X - (backBtn.Frame.X + backBtn.Frame.Width);
         Assert.InRange(gap, 0, 2);
     }
