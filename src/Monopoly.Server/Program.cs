@@ -349,8 +349,38 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                     var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
                     var requestId = root.TryGetProperty("requestId", out var reqId) ? reqId.GetString() ?? "" : "";
                     var actionIndex = root.TryGetProperty("actionIndex", out var ai) ? ai.GetInt32() : 0;
+                    Monopoly.Core.Abstractions.GameAction? explicitAction = null;
+                    if (root.TryGetProperty("action", out var actEl) && actEl.ValueKind == JsonValueKind.Object)
+                    {
+                        var kind = actEl.TryGetProperty("kind", out var k) ? k.GetString() : null;
+                        if (kind == "ProposeTrade"
+                            && actEl.TryGetProperty("targetPlayerId", out var tid)
+                            && Guid.TryParse(tid.GetString(), out var tGuid))
+                        {
+                            var offeredCash = actEl.TryGetProperty("offeredCash", out var oc) ? oc.GetInt32() : 0;
+                            var requestedCash = actEl.TryGetProperty("requestedCash", out var rc) ? rc.GetInt32() : 0;
+                            var offeredPos = actEl.TryGetProperty("offeredPositions", out var op) && op.ValueKind == JsonValueKind.Array
+                                ? op.EnumerateArray().Select(x => x.GetInt32()).ToList()
+                                : new List<int>();
+                            var requestedPos = actEl.TryGetProperty("requestedPositions", out var rp) && rp.ValueKind == JsonValueKind.Array
+                                ? rp.EnumerateArray().Select(x => x.GetInt32()).ToList()
+                                : new List<int>();
+                            explicitAction = new Monopoly.Core.Abstractions.GameAction.ProposeTrade(
+                                new Monopoly.Core.Model.AccountId(tGuid),
+                                offeredCash,
+                                requestedCash,
+                                offeredPos,
+                                requestedPos);
+                        }
+                        else if (kind == "PlaceBid")
+                        {
+                            var pos = actEl.TryGetProperty("position", out var p) ? p.GetInt32() : 0;
+                            var amt = actEl.TryGetProperty("amount", out var a) ? a.GetInt32() : 0;
+                            explicitAction = new Monopoly.Core.Abstractions.GameAction.PlaceBid(pos, amt);
+                        }
+                    }
                     if (activeSessions.TryGetValue(roomId, out var session))
-                        session.TrySubmitAction(requestId, actionIndex);
+                        session.TrySubmitAction(requestId, actionIndex, explicitAction);
                     break;
                 }
             }

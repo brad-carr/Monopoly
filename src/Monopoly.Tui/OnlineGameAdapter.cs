@@ -15,6 +15,7 @@ public sealed class OnlineGameAdapter
     private readonly Func<EditionData> _loadEdition;
     private readonly Action<GameView, string?, (int Die1, int Die2, bool IsDouble, string PlayerName)?> _updateBoard;
     private readonly Action<string, string, int> _sendActionResponse;
+    private readonly Action<string, string, int, GameAction>? _sendExplicitAction;
     private readonly Action<GameView, IReadOnlyList<GameAction>, Action<GameAction>> _showActionPrompt;
     private readonly Action? _onGameStarted;
     private readonly Action? _onGameEnded;
@@ -25,7 +26,8 @@ public sealed class OnlineGameAdapter
         Action<string, string, int> sendActionResponse,
         Action<GameView, IReadOnlyList<GameAction>, Action<GameAction>> showActionPrompt,
         Action? onGameStarted = null,
-        Action? onGameEnded = null)
+        Action? onGameEnded = null,
+        Action<string, string, int, GameAction>? sendExplicitAction = null)
     {
         _loadEdition = loadEdition;
         _updateBoard = updateBoard;
@@ -33,6 +35,7 @@ public sealed class OnlineGameAdapter
         _showActionPrompt = showActionPrompt;
         _onGameStarted = onGameStarted;
         _onGameEnded = onGameEnded;
+        _sendExplicitAction = sendExplicitAction;
     }
 
     public GameView? LastView { get; private set; }
@@ -160,7 +163,11 @@ public sealed class OnlineGameAdapter
         _showActionPrompt(viewForPrompt, parsedActions, action =>
         {
             var idx = parsedActions.IndexOf(action);
-            _sendActionResponse(roomId, requestId, idx >= 0 ? idx : 0);
+            var safeIdx = idx >= 0 ? idx : 0;
+            if (_sendExplicitAction is not null)
+                _sendExplicitAction(roomId, requestId, safeIdx, action);
+            else
+                _sendActionResponse(roomId, requestId, safeIdx);
         });
     }
 

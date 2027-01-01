@@ -45,10 +45,12 @@ public sealed class GameSession
 
     public string RoomId => _roomId;
 
-    public bool TrySubmitAction(string requestId, int actionIndex)
+    public bool TrySubmitAction(string requestId, int actionIndex, GameAction? explicitAction = null)
     {
         if (_pendingActions.TryRemove(requestId, out var pending))
         {
+            if (explicitAction is not null)
+                return pending.Tcs.TrySetResult(explicitAction);
             if (actionIndex >= 0 && actionIndex < pending.ValidActions.Count)
                 return pending.Tcs.TrySetResult(pending.ValidActions[actionIndex]);
             return pending.Tcs.TrySetResult(pending.ValidActions[0]);

@@ -329,7 +329,44 @@ _ = Task.Run(async () =>
                         activeOnlineGame = onlineGameTcs.Task;
                         app.OnLeaveGame = () => onlineGameTcs?.TrySetResult();
                     },
-                    onGameEnded: () => onlineGameTcs?.TrySetResult());
+                    onGameEnded: () => onlineGameTcs?.TrySetResult(),
+                    sendExplicitAction: (roomId, requestId, actionIndex, action) =>
+                    {
+                        object? actionPayload = action switch
+                        {
+                            GameAction.ProposeTrade pt => new
+                            {
+                                kind = "ProposeTrade",
+                                targetPlayerId = pt.TargetPlayerId.Value.ToString(),
+                                offeredCash = pt.OfferedCash,
+                                requestedCash = pt.RequestedCash,
+                                offeredPositions = pt.OfferedPositions,
+                                requestedPositions = pt.RequestedPositions,
+                            },
+                            GameAction.PlaceBid pb => new
+                            {
+                                kind = "PlaceBid",
+                                position = pb.Position,
+                                amount = pb.Amount,
+                            },
+                            _ => null,
+                        };
+                        _ = Task.Run(async () =>
+                        {
+                            try
+                            {
+                                await client.SendAsync(new
+                                {
+                                    type = "player_action_response",
+                                    roomId,
+                                    requestId,
+                                    actionIndex,
+                                    action = actionPayload,
+                                }, ct);
+                            }
+                            catch { }
+                        });
+                    });
 
             void SaveConfig(TuiDialogs.GameSettings saved)
             {
