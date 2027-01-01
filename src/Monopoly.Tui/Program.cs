@@ -514,6 +514,7 @@ _ = Task.Run(async () =>
                                         app.SetDimmed(false);
                                         onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                                         activeOnlineGame = onlineGameTcs.Task;
+                                        app.OnLeaveGame = () => onlineGameTcs?.TrySetResult();
                                         lastOnlineDice = null;
                                         var initEdition = EditionLoader.Load(currentSettings.Edition);
                                         BoardView.ActiveEditionName = initEdition.Name;
@@ -777,6 +778,7 @@ _ = Task.Run(async () =>
             if (activeOnlineGame is not null)
             {
                 await activeOnlineGame;
+                app.OnLeaveGame = null;
                 continue;
             }
             if (menuChoice == TuiDialogs.MainMenuChoice.Quit || menuChoice == TuiDialogs.MainMenuChoice.None)
@@ -933,6 +935,7 @@ _ = Task.Run(async () =>
                                         app.SetDimmed(false);
                                         onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                                         activeOnlineGame = onlineGameTcs.Task;
+                                        app.OnLeaveGame = () => onlineGameTcs?.TrySetResult();
                                         lastOnlineDice = null;
                                         var initEdition = EditionLoader.Load(currentSettings.Edition);
                                         BoardView.ActiveEditionName = initEdition.Name;
