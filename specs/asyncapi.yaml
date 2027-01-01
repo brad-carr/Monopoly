@@ -75,8 +75,8 @@ channels:
         $ref: '#/components/messages/AuctionBidPlaced'
       auctionClosed:
         $ref: '#/components/messages/AuctionClosed'
-      playerForfeited:
-        $ref: '#/components/messages/PlayerForfeited'
+      playerRetired:
+        $ref: '#/components/messages/PlayerRetired'
       gameOver:
         $ref: '#/components/messages/GameOver'
       roomChatMessage:
@@ -130,7 +130,7 @@ operations:
       - $ref: '#/channels/room/messages/auctionStarted'
       - $ref: '#/channels/room/messages/auctionBidPlaced'
       - $ref: '#/channels/room/messages/auctionClosed'
-      - $ref: '#/channels/room/messages/playerForfeited'
+      - $ref: '#/channels/room/messages/playerRetired'
       - $ref: '#/channels/room/messages/gameOver'
       - $ref: '#/channels/room/messages/roomChatMessage'
       - $ref: '#/channels/room/messages/error'
@@ -295,15 +295,19 @@ components:
           winnerAccountId: { type: [string, 'null'] }
           winningBid: { type: integer, minimum: 0 }
 
-    PlayerForfeited:
-      description: Broadcast when a player disconnects or leaves. Assets return to the Bank; no reconnect.
+    PlayerRetired:
+      description: >
+        Broadcast when a player disconnects or leaves. Seat control passes seamlessly
+        to a random in-process bot keeping all cash and assets intact; no reconnect.
+        The departing player receives no credit if the bot goes on to win.
       payload:
         type: object
-        required: [type, accountId, reason, view]
+        required: [type, accountId, reason, botName, view]
         properties:
-          type: { const: player_forfeited }
+          type: { const: player_retired }
           accountId: { type: string }
           reason: { type: string, enum: [disconnected, left] }
+          botName: { type: string, description: Random bot persona taking over the seat }
           view: { $ref: '#/components/schemas/GameView' }
 
     SendRoomChat:
