@@ -253,12 +253,65 @@ components:
           type: { const: room_removed }
           roomId: { type: string }
 
+    GameStarted:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/ServerMessageBase'
+          - type: object
+            required: [type, roomId, roomName]
+            properties:
+              type: { const: game_started }
+              roomId: { type: string }
+              roomName: { type: string }
+
+    GameEnded:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/ServerMessageBase'
+          - type: object
+            required: [type, roomId, roomName, winnerUserId, winnerName]
+            properties:
+              type: { const: game_ended }
+              roomId: { type: string }
+              roomName: { type: string }
+              winnerUserId: { type: string }
+              winnerName: { type: string }
+
+    InitialiseGame:
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/ServerMessageBase'
+          - type: object
+            required: [type, seq, roomId, roster, houseRules]
+            properties:
+              type: { const: initialise_game }
+              seq: { type: integer, const: 0 }
+              roomId: { type: string }
+              roster:
+                type: array
+                items:
+                  type: object
+                  required: [userId, displayName, token, isBot]
+                  properties:
+                    userId: { type: [string, 'null'] }
+                    displayName: { type: string }
+                    token: { type: string }
+                    isBot: { type: boolean }
+              houseRules:
+                type: object
+                required: [auctionOnDecline, doubleGoOnLanding, freeParkingPot]
+                properties:
+                  auctionOnDecline: { type: boolean }
+                  doubleGoOnLanding: { type: boolean }
+                  freeParkingPot: { type: boolean }
+
     LobbyChatMessage:
       payload:
         type: object
-        required: [type, from, text, timestamp]
+        required: [type, userId, from, text, timestamp]
         properties:
           type: { const: lobby_chat_message }
+          userId: { type: string }
           from: { type: string }
           text: { type: string }
           timestamp: { type: string, format: date-time }

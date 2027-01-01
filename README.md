@@ -14,6 +14,8 @@ A modular, strongly-typed **UK Edition Monopoly** engine, flicker-free console U
 * **Config, Tokens & Table Limits (`GameConfig`):** auto-creates `~/.config/monopoly/config.toml` with `[Description]`-generated documentation on first run. Supports 8 player tokens (`Top Hat`, `Car`, `Boot`, `Dog`, `Thimble`, `Battleship`, `Iron`, `Wheelbarrow`), enforces **2–5 players** (matching compact 2-line card spacing), and runs until a winner is reached (no default turn cap).
 * **Evolutionary ML & Self-Play (`Trainer`):** optimize `SmartBotWeights` against static bots (`--train`), via mixed-pool Recursive Self-Improvement (`--rsi` — rotating 4-player table with `Champion`, `Dealmaker`, `Builder`, `AlwaysBuyBot`, and `CautiousBot`), against 3× Dealmakers (`--train-dealmaker`), or run 100-game table benchmarks (`--bench`).
 
+* **Multiplayer & Realtime Protocol ([specs/asyncapi.yaml](specs/asyncapi.yaml)):** authoritative ASP.NET Core WebSocket server (`Monopoly.Server`) and thin client (`Monopoly.Client`) speaking an **AsyncAPI 3.0.0** contract over a single multiplexed **`/ws`** endpoint (with `ServerMessageBase` Unix nanosecond `serverTime` and `Interlocked.Increment` user IDs). Supports live presence, room creation with house rules, ready-state ticks with a cancellable 5-second start countdown, event-sourced gameplay (`initialise_game` `seq: 0` + ordered `game_event` stream), lobby chat with per-user right alignment & styled system notices (`* Room '...' created/closed`), `game_started` / `game_ended`, and graceful `1001` (Going Away) shutdown.
+
 ## The Cast (ML-Trained Personas)
 
 Each new console game seats **you + 3 randomly selected ML-trained opponents** (with non-colliding first initials). Their true identities are revealed at the end of the game alongside a random victory catchphrase:
@@ -41,6 +43,12 @@ Each new console game seats **you + 3 randomly selected ML-trained opponents** (
 ```bash
 dotnet run --project src/Monopoly.Tui
 ```
+
+### Run Multiplayer Server
+```bash
+dotnet run --project src/Monopoly.Server
+```
+See the full published WebSocket contract in [specs/asyncapi.yaml](specs/asyncapi.yaml).
 
 ### Run Tests
 ```bash
@@ -88,8 +96,13 @@ Monopoly/
 │   │   ├── HumanConsolePersona.cs
 │   │   ├── Trainer.cs
 │   │   └── Program.cs
-│   └── Monopoly.Tui/           # Terminal.Gui frontend (borderless BoardView, modal dialogs, --scenario runner)
+│   ├── Monopoly.Tui/           # Terminal.Gui frontend (BoardView, ChatListView, ConfigStore, Dialogs/, --scenario runner)
+│   ├── Monopoly.Client/        # Thin ClientWebSocket library speaking specs/asyncapi.yaml
+│   └── Monopoly.Server/        # Authoritative ASP.NET Core WebSocket server (/health, /ws, LobbyManager)
+├── specs/
+│   └── asyncapi.yaml           # AsyncAPI 3.0.0 WebSocket protocol contract
 └── tests/
     ├── Monopoly.Core.Tests/    # Engine, ledger, SmartBot, event-log replay, and golden render tests
-    └── Monopoly.Tui.Tests/     # Headless Terminal.Gui tests for BoardView, dialogs, and scenarios
+    ├── Monopoly.Tui.Tests/     # Headless Terminal.Gui tests for BoardView, LobbyDialog, ChatListView, ConfigStore
+    └── Monopoly.Server.Tests/  # LobbyManager, room house rules, ready gate, and countdown tests
 ```
