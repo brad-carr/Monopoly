@@ -144,7 +144,7 @@ public sealed class TuiDialogsTests
         Assert.Contains("£400", screen);
         Assert.Contains("£220", screen);
         Assert.Contains("Bid £250", screen);
-        Assert.Contains("Withdraw", screen);
+        Assert.Contains("Pass", screen);
         Assert.Contains("vs face", screen);
     }
 
@@ -464,7 +464,7 @@ public sealed class TuiDialogsTests
                 sbBefore.Append(contents[r, c].Grapheme);
             sbBefore.AppendLine();
         }
-        Assert.Contains("⟦► Withdraw ◄⟧", sbBefore.ToString());
+        Assert.Contains("⟦► Pass ◄⟧", sbBefore.ToString());
 
         var nextBid = new GameAction.PlaceBid(39, 370, HighBid: 340, HighBidderId: aliceId);
         update(scenario.View, nextBid, [nextBid, new GameAction.PassAuction(39)], _ => { });

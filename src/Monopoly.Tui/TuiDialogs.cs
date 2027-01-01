@@ -1063,7 +1063,7 @@ public static class TuiDialogs
         GameAction.PlaceBid currentBid = initialBid;
 
         var waitingForRound = false;
-        var passBtn = new Button { Text = "Withdraw" };
+        var passBtn = new Button { Text = "Pass" };
         var bidBtn = new Button { Text = $"Bid £{initialBid.Amount}", IsDefault = true };
 
         passBtn.Accepting += (_, e) =>
@@ -1236,7 +1236,7 @@ public static class TuiDialogs
             waitingForRound = false;
             if (bid.Amount == 0)
             {
-                AddSeg("⚠ Out of funds — you can only withdraw.", Terminal.Gui.Drawing.Color.BrightRed);
+                AddSeg("⚠ Out of funds — you can only pass.", Terminal.Gui.Drawing.Color.BrightRed);
                 rowY++;
                 bidBtn.Text = "Out of funds";
                 bidBtn.Enabled = false;

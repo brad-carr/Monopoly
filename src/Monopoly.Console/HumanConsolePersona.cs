@@ -234,7 +234,7 @@ public sealed class HumanConsolePersona(string name, string token) : IPlayerPers
             var options = validActions.Select((a, i) => a switch
             {
                 GameAction.PlaceBid b => FormatBidOption(i + 1, b.Amount, tile.Price, me.Cash),
-                GameAction.PassAuction => $"[{i + 1}] Withdraw",
+                GameAction.PassAuction => $"[{i + 1}] Pass",
                 _ => $"[{i + 1}] {Describe(a, view)}"
             }).ToList();
             _lastMenuTop = ConsoleWorkflow.RenderMenu(["Auction", $"{tile.Name} (£{tile.Price})"], options, subtitle: $"Best bid: {bestBidText}");
