@@ -95,7 +95,7 @@ public static partial class TuiDialogs
         roomsList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(["New rooms appear here..."]));
         var chatLbl = new Label { X = 1, Y = 10, Width = Dim.Fill(1), Height = 1, Text = "Lobby chat:" };
         chatLbl.SetScheme(headerScheme);
-        var chatList = new ListView { X = 3, Y = 11, Width = Dim.Fill(2), Height = 5 };
+        var chatList = new ChatListView { X = 3, Y = 11, Width = Dim.Fill(2), Height = 5 };
         var chatPlaceholderScheme = new Terminal.Gui.Drawing.Scheme(
             new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, Terminal.Gui.Drawing.Color.Black, Terminal.Gui.Drawing.TextStyle.Italic));
         var chatActiveScheme = new Terminal.Gui.Drawing.Scheme(
@@ -111,6 +111,8 @@ public static partial class TuiDialogs
         var chatLines = new List<string>();
         var chatEntries = new List<(string Text, bool IsOwn)>();
         var hasDuplicateSelf = false;
+        Dictionary<string, int>? previousUserCounts = null;
+        Dictionary<string, string>? previousRooms = null;
         var lastChatWidth = -1;
         void RefreshChat(bool force = false)
         {
@@ -183,6 +185,48 @@ public static partial class TuiDialogs
 
         updateLobby = (users, rooms) =>
         {
+            var currentCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var u in users)
+            {
+                var baseName = u.EndsWith(" (me)", StringComparison.OrdinalIgnoreCase) ? u[..^5] : u;
+                currentCounts[baseName] = currentCounts.GetValueOrDefault(baseName) + 1;
+            }
+            if (previousUserCounts is not null)
+            {
+                foreach (var (name, count) in currentCounts)
+                {
+                    var diff = count - previousUserCounts.GetValueOrDefault(name);
+                    for (var i = 0; i < diff; i++)
+                        AppendChatInternal($"* {name} joined", isOwn: false);
+                }
+                foreach (var (name, count) in previousUserCounts)
+                {
+                    var diff = count - currentCounts.GetValueOrDefault(name);
+                    for (var i = 0; i < diff; i++)
+                        AppendChatInternal($"* {name} left", isOwn: false);
+                }
+            }
+            previousUserCounts = currentCounts;
+            var currentRooms = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (id, summary) in rooms)
+            {
+                var parenIdx = summary.IndexOf(" (", StringComparison.Ordinal);
+                currentRooms[id] = parenIdx > 0 ? summary[..parenIdx] : summary;
+            }
+            if (previousRooms is not null)
+            {
+                foreach (var (id, name) in currentRooms)
+                {
+                    if (!previousRooms.ContainsKey(id))
+                        AppendChatInternal($"* Room '{name}' created", isOwn: false);
+                }
+                foreach (var (id, name) in previousRooms)
+                {
+                    if (!currentRooms.ContainsKey(id))
+                        AppendChatInternal($"* Room '{name}' closed", isOwn: false);
+                }
+            }
+            previousRooms = currentRooms;
             hasDuplicateSelf = users.Any(u => string.Equals(u, $"{playerName} (me)", StringComparison.OrdinalIgnoreCase));
             usersList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(users));
             roomIds.Clear();
@@ -462,11 +506,11 @@ public static partial class TuiDialogs
             {
                 dialog.Buttons = [];
                 actionRow.RemoveAll();
-                joinBtn.X = Pos.AnchorEnd();
+                joinBtn.X = Pos.AnchorEnd(joinBtn.Text.Length + 6);
                 joinBtn.Y = 0;
-                createBtn.X = Pos.Left(joinBtn) - Pos.Func(_ => createBtn.Frame.Width + 1);
+                createBtn.X = Pos.AnchorEnd(joinBtn.Text.Length + createBtn.Text.Length + 13);
                 createBtn.Y = 0;
-                backBtn.X = Pos.Left(createBtn) - Pos.Func(_ => backBtn.Frame.Width + 1);
+                backBtn.X = Pos.AnchorEnd(joinBtn.Text.Length + createBtn.Text.Length + backBtn.Text.Length + 20);
                 backBtn.Y = 0;
                 actionRow.Add(backBtn, createBtn, joinBtn);
                 actionRow.SetNeedsLayout();

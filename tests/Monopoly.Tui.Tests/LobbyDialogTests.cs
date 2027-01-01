@@ -1240,4 +1240,98 @@ public sealed class LobbyDialogTests
         Assert.EndsWith("Brad: Hello!", narrowItem);
         Assert.True(narrowItem.Length < wideItem.Length);
     }
+
+    [Fact]
+    public void LobbyDialog_AnnouncesUserJoinsAndLeavesInChat()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out var updateLobby,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Initial snapshot should NOT announce existing players
+        updateLobby(["Brad"], []);
+        app.LayoutAndDraw(true);
+        Assert.DoesNotContain("* Brad joined", app.Driver.ToString()!);
+
+        // Alice arrives
+        updateLobby(["Brad", "Alice"], []);
+        app.LayoutAndDraw(true);
+        Assert.Contains("* Alice joined", app.Driver.ToString()!);
+
+        // Alice leaves
+        updateLobby(["Brad"], []);
+        app.LayoutAndDraw(true);
+        Assert.Contains("* Alice left", app.Driver.ToString()!);
+    }
+
+    [Fact]
+    public void LobbyDialog_DoesNotAnnounceSelfWhenRenamedToMe()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out var updateLobby,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Initial snapshot: only me
+        updateLobby(["Brad"], []);
+        app.LayoutAndDraw(true);
+
+        // Second Brad joins -> my entry becomes "Brad (me)"
+        updateLobby(["Brad (me)", "Brad"], []);
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver.ToString()!;
+        Assert.DoesNotContain("* Brad (me) joined", screen);
+        Assert.DoesNotContain("* Brad left", screen);
+        Assert.Contains("* Brad joined", screen);
+    }
+
+    [Fact]
+    public void LobbyDialog_AnnouncesRoomCreationAndRemovalInChat()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out var updateLobby,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Initial snapshot does not announce existing rooms
+        updateLobby(["Brad"], [("r1", "Existing (1/4)")]);
+        app.LayoutAndDraw(true);
+        Assert.DoesNotContain("* Room 'Existing' created", app.Driver.ToString()!);
+
+        // New room created
+        updateLobby(["Brad"], [("r1", "Existing (1/4)"), ("r2", "Friday Night (1/4)")]);
+        app.LayoutAndDraw(true);
+        Assert.Contains("* Room 'Friday Night' created", app.Driver.ToString()!);
+
+        // Room removed
+        updateLobby(["Brad"], [("r2", "Friday Night (1/4)")]);
+        app.LayoutAndDraw(true);
+        Assert.Contains("* Room 'Existing' closed", app.Driver.ToString()!);
+    }
 }
