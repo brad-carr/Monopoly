@@ -296,6 +296,8 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                 case "leave_room":
                 {
                     var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
+                    if (activeSessions.TryGetValue(roomId, out var activeSession))
+                        activeSession.MarkUserLeft(userId);
                     var (ok, room, removed, err) = lobby.LeaveRoom(userId, roomId);
                     if (!ok)
                     {

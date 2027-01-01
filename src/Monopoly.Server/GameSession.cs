@@ -58,6 +58,11 @@ public sealed class GameSession
         return false;
     }
 
+    public void MarkUserLeft(string userId)
+    {
+        _replacedUsers[userId] = true;
+    }
+
     public async Task RunAsync(CancellationToken ct = default)
     {
         var edition = EditionLoader.Load(EditionLoader.DefaultEdition);
@@ -266,8 +271,11 @@ public sealed class GameSession
             IReadOnlyList<GameAction> validActions,
             CancellationToken ct = default)
         {
-            if (_replacedByBot)
+            if (_replacedByBot || session._replacedUsers.ContainsKey(userId))
+            {
+                await ReplaceWithBotAsync(view, ct);
                 return await _fallbackBot.ChooseActionAsync(view, validActions, ct);
+            }
 
             var ws = session._getSocket(userId);
             if (ws is null || ws.State != WebSocketState.Open)
