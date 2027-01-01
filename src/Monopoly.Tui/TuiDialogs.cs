@@ -3451,6 +3451,16 @@ public static class TuiDialogs
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
         Action? onSettings = null,
+        Action? onLobby = null) =>
+        CreateMainMenuDialog(isOnlineConnected, onChoice, out _, scheme, minTop, onSettings, onLobby);
+
+    public static Dialog CreateMainMenuDialog(
+        bool isOnlineConnected,
+        Action<MainMenuChoice> onChoice,
+        out Action<bool> setOnlineStatus,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0,
+        Action? onSettings = null,
         Action? onLobby = null)
     {
         var dialog = new Dialog
@@ -3522,13 +3532,16 @@ public static class TuiDialogs
             e.Handled = true;
         };
 
+        const string ServerOnlineText = "Server status: 🔌 Online";
+        const string ServerUnavailableTextA = "Server status: ⏳ Unavailable";
+        const string ServerUnavailableTextB = "Server status: ⌛ Unavailable";
         var statusLbl = new Label
         {
             X = 2,
             Y = 8,
             Width = Dim.Fill(2),
             Height = 1,
-            Text = isOnlineConnected ? "Server status: 🔌 Online" : "Server status: ⏳ Unavailable",
+            Text = isOnlineConnected ? ServerOnlineText : ServerUnavailableTextA,
         };
         if (!isOnlineConnected)
         {
@@ -3542,9 +3555,9 @@ public static class TuiDialogs
                 {
                     dialog.App?.Invoke(() =>
                     {
-                        if (!disposed)
+                        if (!disposed && !isOnlineConnected)
                         {
-                            statusLbl.Text = flip ? "Server status: ⌛ Unavailable" : "Server status: ⏳ Unavailable";
+                            statusLbl.Text = flip ? ServerUnavailableTextB : ServerUnavailableTextA;
                             statusLbl.SetNeedsDraw();
                         }
                     });
@@ -3556,6 +3569,14 @@ public static class TuiDialogs
             }, null, 600, 600);
             dialog.Disposing += (_, _) => { disposed = true; timer.Dispose(); };
         }
+        setOnlineStatus = online =>
+        {
+            isOnlineConnected = online;
+            lobbyBtn.Enabled = online;
+            statusLbl.Text = online ? ServerOnlineText : ServerUnavailableTextA;
+            lobbyBtn.SetNeedsDraw();
+            statusLbl.SetNeedsDraw();
+        };
         dialog.Add(lobbyBtn, offlineBtn, settingsBtn, statusLbl);
 
         var quitBtn = new Button { Text = "Quit" };
@@ -3869,7 +3890,36 @@ public static class TuiDialogs
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
         GameSettings? initialSettings = null,
-        Action<OnlineRoomSettings>? onSaveOnlineSettings = null)
+        Action<OnlineRoomSettings>? onSaveOnlineSettings = null,
+        Action? onReady = null,
+        Action? onLeaveRoom = null) =>
+        CreateLobbyDialog(
+            playerName,
+            onSendChat,
+            onCreateRoom,
+            onJoinRoom,
+            out updateLobby,
+            out appendChat,
+            out _,
+            scheme,
+            minTop,
+            initialSettings,
+            onSaveOnlineSettings);
+
+    public static Dialog CreateLobbyDialog(
+        string playerName,
+        Action<string> onSendChat,
+        Action<string, int, int, int> onCreateRoom,
+        Action<string> onJoinRoom,
+        out Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>> updateLobby,
+        out Action<string> appendChat,
+        out Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?> showRoom,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0,
+        GameSettings? initialSettings = null,
+        Action<OnlineRoomSettings>? onSaveOnlineSettings = null,
+        Action? onReady = null,
+        Action? onLeaveRoom = null)
     {
         var dialog = new Dialog
         {
@@ -3882,21 +3932,41 @@ public static class TuiDialogs
         if (scheme is not null)
             dialog.SetScheme(scheme);
 
-        var breadcrumbLbl = new Label { X = 1, Y = 0, Width = Dim.Fill(1), Height = 1, Text = "Lobby" };
+        var breadcrumbLbl = new Label { X = 1, Y = 0, Width = Dim.Fill(1), Height = 1, Text = "Lobby", Visible = false };
         var lobbyPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = 19, CanFocus = true };
         var createPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = 19, Visible = false, CanFocus = true };
+        var awaitingPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = 19, Visible = false, CanFocus = true };
+        var awaitingTitleLbl = new Label { X = 1, Y = 1, Width = Dim.Fill(1), Height = 1, Text = "Awaiting players..." };
+        var awaitingDetails = new View { X = 1, Y = 3, Width = Dim.Fill(1), Height = 10 };
+        var awaitingCountdownLbl = new Label { X = 1, Y = 14, Width = Dim.Fill(1), Height = 1, Text = "" };
+        awaitingPanel.Add(awaitingTitleLbl, awaitingDetails, awaitingCountdownLbl);
 
+        var headerBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
+        var headerScheme = new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, headerBg, Terminal.Gui.Drawing.TextStyle.Bold));
         var usersLbl = new Label { X = 1, Y = 0, Width = 24, Height = 1, Text = "Online players:" };
+        usersLbl.SetScheme(headerScheme);
         var usersList = new ListView { X = 1, Y = 1, Width = 24, Height = 8 };
         var roomsLbl = new Label { X = 27, Y = 0, Width = Dim.Fill(1), Height = 1, Text = "Rooms:" };
+        roomsLbl.SetScheme(headerScheme);
         var roomsList = new ListView { X = 27, Y = 1, Width = Dim.Fill(1), Height = 8 };
         var chatLbl = new Label { X = 1, Y = 10, Width = Dim.Fill(1), Height = 1, Text = "Lobby chat:" };
+        chatLbl.SetScheme(headerScheme);
         var chatList = new ListView { X = 1, Y = 11, Width = Dim.Fill(1), Height = 5 };
         var chatInput = new TextField { X = 1, Y = 17, Width = Dim.Fill(12), Height = 1 };
         var sendBtn = new Button { X = Pos.Right(chatInput) + 1, Y = 17, Text = "Send" };
 
         var roomIds = new List<string>();
         var chatLines = new List<string>();
+
+        Button? joinBtn = null;
+        void UpdateJoinEnabled()
+        {
+            if (joinBtn is null) return;
+            joinBtn.Enabled = roomsList.SelectedItem is { } sel && sel >= 0 && sel < roomIds.Count;
+            joinBtn.SetNeedsDraw();
+        }
+        roomsList.ValueChanged += (_, _) => UpdateJoinEnabled();
 
         updateLobby = (users, rooms) =>
         {
@@ -3909,8 +3979,17 @@ public static class TuiDialogs
                 roomLabels.Add(summary);
             }
             roomsList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(roomLabels));
+            var visibleRows = Math.Clamp(Math.Max(users.Count, rooms.Count), 1, 8);
+            var chatHeaderY = 1 + visibleRows + 1;
+            chatLbl.Y = chatHeaderY;
+            chatList.Y = chatHeaderY + 1;
+            chatList.Height = Math.Max(2, 16 - (chatHeaderY + 1));
+            lobbyPanel.SetNeedsLayout();
             usersList.SetNeedsDraw();
             roomsList.SetNeedsDraw();
+            chatLbl.SetNeedsDraw();
+            chatList.SetNeedsDraw();
+            UpdateJoinEnabled();
         };
 
         appendChat = line =>
@@ -3936,6 +4015,16 @@ public static class TuiDialogs
             if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
             {
                 DoSend();
+                e.Handled = true;
+            }
+        };
+
+        roomsList.Accepting += (_, e) =>
+        {
+            var idx = roomsList.SelectedItem ?? -1;
+            if (idx >= 0 && idx < roomIds.Count)
+            {
+                onJoinRoom(roomIds[idx]);
                 e.Handled = true;
             }
         };
@@ -4039,9 +4128,9 @@ public static class TuiDialogs
 
         void RefreshCreate()
         {
-            maxLbl.Text = $"Max players:    [{maxPlayers}]  (←/→)";
-            botLbl.Text = $"Bot opponents:  [{botCount}]  (←/→)";
-            rankLbl.Text = $"Min rank:       [{minRank}]  (←/→)";
+            maxLbl.Text = $"Max players:    [{maxPlayers}]";
+            botLbl.Text = $"Bot opponents:  [{botCount}]";
+            rankLbl.Text = $"Min rank:       [{minRank}]";
             auctionLbl.Text = FormatRuleToggle(auctionOnDecline, "Auction on decline");
             doubleGoLbl.Text = FormatRuleToggle(doubleGoOnLanding, "Double GO on landing (£400)");
             freeParkingLbl.Text = FormatRuleToggle(freeParkingPot, "Free Parking pot");
@@ -4107,40 +4196,61 @@ public static class TuiDialogs
 
         RefreshCreate();
         createPanel.Add(roomNameLbl, roomNameInput, maxLbl, botLbl, rankLbl, auctionLbl, doubleGoLbl, freeParkingLbl, botRows, hintContainer);
-        dialog.Add(breadcrumbLbl, lobbyPanel, createPanel);
+        dialog.Add(breadcrumbLbl, lobbyPanel, createPanel, awaitingPanel);
 
-        var inCreateStep = false;
+        var step = 0; // 0 = Lobby, 1 = Create Room, 2 = Awaiting Players
         var backBtn = new Button { Text = "Back" };
         var createBtn = new Button { Text = "Create Room" };
-        var joinBtn = new Button { Text = "Join Room", IsDefault = true };
-
-        void SetStep(bool creating)
+        var readyBtn = new Button { Text = "Count me in!", Visible = false };
+        readyBtn.Accepting += (_, e) =>
         {
-            inCreateStep = creating;
-            lobbyPanel.Visible = !creating;
-            createPanel.Visible = creating;
-            breadcrumbLbl.Text = creating ? "Lobby  ▸  Create Room" : "Lobby";
-            createBtn.Text = creating ? "Create" : "Create Room";
-            joinBtn.Visible = !creating;
+            onReady?.Invoke();
+            e.Handled = true;
+        };
+        joinBtn = new Button { Text = "Join Room", IsDefault = true, Enabled = false };
+
+        var isHost = false;
+        void SetStep(int nextStep)
+        {
+            step = nextStep;
+            lobbyPanel.Visible = step == 0;
+            createPanel.Visible = step == 1;
+            awaitingPanel.Visible = step == 2;
+            breadcrumbLbl.Visible = step > 0;
+            breadcrumbLbl.Text = step switch
+            {
+                1 => "Lobby  ▸  Create Room",
+                2 => "Lobby  ▸  Create Room  ▸  Awaiting Players",
+                _ => "Lobby",
+            };
+            createBtn.Visible = step < 2;
+            createBtn.Text = step == 1 ? "Create" : "Create Room";
+            createBtn.IsDefault = step == 1;
+            readyBtn.Visible = step == 2 && !isHost;
+            readyBtn.IsDefault = step == 2 && !isHost;
+            joinBtn.Visible = step == 0;
+            joinBtn.IsDefault = step == 0;
             breadcrumbLbl.SetNeedsDraw();
             dialog.SetNeedsLayout();
-            if (creating) roomNameInput.SetFocus();
-            else chatInput.SetFocus();
+            if (step == 1) createBtn.SetFocus();
+            else if (step == 2) (readyBtn.Visible ? readyBtn : backBtn).SetFocus();
+            else createBtn.SetFocus();
         }
 
         backBtn.Accepting += (_, e) =>
         {
-            if (inCreateStep) SetStep(false);
+            if (step == 2) { onLeaveRoom?.Invoke(); SetStep(0); }
+            else if (step == 1) SetStep(0);
             else dialog.RequestStop();
             e.Handled = true;
         };
         createBtn.Accepting += (_, e) =>
         {
-            if (!inCreateStep)
+            if (step == 0)
             {
-                SetStep(true);
+                SetStep(1);
             }
-            else
+            else if (step == 1)
             {
                 var name = roomNameInput.Text?.ToString()?.Trim();
                 if (string.IsNullOrWhiteSpace(name)) name = $"{playerName}'s Room";
@@ -4153,8 +4263,48 @@ public static class TuiDialogs
                     DoubleGoOnLanding: doubleGoOnLanding,
                     FreeParkingPot: freeParkingPot,
                     BotPersonas: selectedBots.Take(botCount).Select(idx => BotPersonaRoster[idx].Name).ToArray()));
+                awaitingTitleLbl.Text = $"Awaiting players in {name}...";
+                awaitingDetails.RemoveAll();
+                var detailBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
+                var detailRow = 0;
+                var activeRules = new List<string>();
+                if (auctionOnDecline) activeRules.Add("Auction on decline");
+                if (doubleGoOnLanding) activeRules.Add("Double GO on landing (£400)");
+                if (freeParkingPot) activeRules.Add("Free Parking pot");
+                var rulesText = activeRules.Count > 0 ? string.Join(" · ", activeRules) : "Standard rules";
+                awaitingDetails.Add(new Label { X = 0, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = $"Rules: {rulesText}" });
+                detailRow++;
+                var seatsHeader = new Label { X = 0, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = "Players:" };
+                seatsHeader.SetScheme(headerScheme);
+                awaitingDetails.Add(seatsHeader);
+                void AddReadyRow(string text, bool ready)
+                {
+                    if (ready)
+                    {
+                        var tick = new Label { X = 0, Y = detailRow, Width = 2, Height = 1, Text = "✓ " };
+                        tick.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                            new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightGreen, detailBg)));
+                        awaitingDetails.Add(tick);
+                    }
+                    awaitingDetails.Add(new Label { X = 2, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = text });
+                }
+                AddReadyRow(playerName, ready: true);
+                for (var bi = 0; bi < botCount; bi++)
+                    AddReadyRow(BotPersonaRoster[selectedBots[bi]].Name, ready: true);
+                var openSlots = Math.Max(0, maxPlayers - 1 - botCount);
+                for (var oi = 0; oi < openSlots; oi++)
+                {
+                    var availLbl = new Label { X = 2, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = "Available" };
+                    availLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                        new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, detailBg)));
+                    awaitingDetails.Add(availLbl);
+                }
+                awaitingDetails.SetNeedsLayout();
+                awaitingDetails.SetNeedsDraw();
+                awaitingCountdownLbl.Text = "Waiting for remaining players to join...";
                 onCreateRoom(name, maxPlayers, botCount, minRank);
-                SetStep(false);
+                isHost = true;
+                SetStep(2);
             }
             e.Handled = true;
         };
@@ -4169,18 +4319,63 @@ public static class TuiDialogs
         dialog.AddButton(backBtn);
         dialog.AddButton(createBtn);
         dialog.AddButton(joinBtn);
+        dialog.AddButton(readyBtn);
 
         dialog.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
             {
-                if (inCreateStep) SetStep(false);
+                if (step == 2) { onLeaveRoom?.Invoke(); SetStep(0); }
+                else if (step > 0) SetStep(0);
                 else dialog.RequestStop();
                 e.Handled = true;
             }
         };
 
-        chatInput.SetFocus();
+        showRoom = (roomName, max, seats, startDeadline) =>
+        {
+            awaitingTitleLbl.Text = $"Awaiting players in {roomName}...";
+            awaitingDetails.RemoveAll();
+            var detailBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
+            var detailRow = 0;
+            var seatsHeader = new Label { X = 0, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = "Players:" };
+            seatsHeader.SetScheme(headerScheme);
+            awaitingDetails.Add(seatsHeader);
+            foreach (var (seatName, isReady) in seats)
+            {
+                if (isReady)
+                {
+                    var tick = new Label { X = 0, Y = detailRow, Width = 2, Height = 1, Text = "✓ " };
+                    tick.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                        new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightGreen, detailBg)));
+                    awaitingDetails.Add(tick);
+                }
+                awaitingDetails.Add(new Label { X = 2, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = seatName });
+            }
+            var openSlots = Math.Max(0, max - seats.Count);
+            for (var oi = 0; oi < openSlots; oi++)
+            {
+                var availLbl = new Label { X = 2, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = "Available" };
+                availLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                    new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Gold, detailBg)));
+                awaitingDetails.Add(availLbl);
+            }
+            awaitingDetails.SetNeedsLayout();
+            awaitingDetails.SetNeedsDraw();
+            if (startDeadline is { } deadline)
+            {
+                var secs = Math.Max(0, (int)Math.Ceiling((deadline - DateTimeOffset.UtcNow).TotalSeconds));
+                awaitingCountdownLbl.Text = $"Starting in {secs}s...";
+            }
+            else
+            {
+                awaitingCountdownLbl.Text = "Waiting for remaining players to join...";
+            }
+            awaitingCountdownLbl.SetNeedsDraw();
+            SetStep(2);
+        };
+
+        createBtn.SetFocus();
         return dialog;
     }
 }

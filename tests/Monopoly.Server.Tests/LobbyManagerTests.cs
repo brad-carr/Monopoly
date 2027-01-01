@@ -210,4 +210,72 @@ public sealed class LobbyManagerTests
         Assert.Equal("u1", afterU2[0].HostUserId);
         Assert.Single(afterU2[0].Seats);
     }
+
+    [Fact]
+    public void JoinRoom_StartsCountdownWhenFull_AndLeaveRoomAbortsIt()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Brad");
+        lobby.Identify("u2", "Alice");
+
+        var created = lobby.CreateRoom("u1", "Duel", maxPlayers: 2);
+        Assert.True(created.Ok);
+        Assert.Null(created.Room!.StartDeadline);
+        Assert.True(created.Room.Seats.Single(s => s.UserId == "u1").IsReady);
+
+        var joined = lobby.JoinRoom("u2", created.Room.RoomId);
+        Assert.True(joined.Ok);
+        Assert.Null(joined.Room!.StartDeadline);
+
+        var ready = lobby.SetPlayerReady("u2", created.Room.RoomId, true);
+        Assert.NotNull(ready.Room!.StartDeadline);
+
+        var left = lobby.LeaveRoom("u2", created.Room.RoomId);
+        Assert.True(left.Ok);
+        Assert.Null(left.Room!.StartDeadline);
+    }
+
+    [Fact]
+    public void CreateRoom_AssignsRealisticNonConflictingBotNames()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Arthur");
+
+        var created = lobby.CreateRoom("u1", "Named Bots", maxPlayers: 5, botCount: 4);
+        Assert.True(created.Ok);
+
+        var botNames = created.Room!.Seats.Where(s => s.IsBot).Select(s => s.DisplayName).ToList();
+        Assert.Equal(4, botNames.Count);
+        Assert.All(botNames, name => Assert.DoesNotMatch(@"^Bot \d+$", name));
+        Assert.DoesNotContain("Arthur", botNames);
+        Assert.Equal(4, botNames.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void SetPlayerReady_StartsCountdownOnlyWhenFullAndAllReady_AndUnreadyAbortsIt()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Brad");
+        lobby.Identify("u2", "Alice");
+
+        var created = lobby.CreateRoom("u1", "Ready Room", maxPlayers: 2);
+        var roomId = created.Room!.RoomId;
+
+        // Host is already ready; full room alone does NOT start countdown until joiner is ready
+        var joined = lobby.JoinRoom("u2", roomId);
+        Assert.True(joined.Ok);
+        Assert.Null(joined.Room!.StartDeadline);
+        Assert.True(joined.Room.Seats.Single(s => s.UserId == "u1").IsReady);
+        Assert.False(joined.Room.Seats.Single(s => s.UserId == "u2").IsReady);
+
+        // Joiner ready -> all players ready -> countdown starts
+        var r2 = lobby.SetPlayerReady("u2", roomId, true);
+        Assert.True(r2.Ok);
+        Assert.NotNull(r2.Room!.StartDeadline);
+
+        // One player unreadies -> countdown aborts
+        var r3 = lobby.SetPlayerReady("u2", roomId, false);
+        Assert.True(r3.Ok);
+        Assert.Null(r3.Room!.StartDeadline);
+    }
 }

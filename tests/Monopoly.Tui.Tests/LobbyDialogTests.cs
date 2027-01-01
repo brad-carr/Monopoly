@@ -123,12 +123,12 @@ public sealed class LobbyDialogTests
         Assert.Contains("Free Parking pot", app.Driver.ToString()!);
         Assert.Contains("Bot 1:", app.Driver.ToString()!);
 
-        // Submit Create returns to Lobby and fires callback
+        // Submit Create transitions to Awaiting Players and fires callback
         createBtn.NewKeyDownEvent(Key.Enter);
         app.LayoutAndDraw(true);
         Assert.Single(created);
         Assert.Equal(("Brad's Room", 4, 1, 0), created[0]);
-        Assert.DoesNotContain("Lobby  ▸  Create Room", app.Driver.ToString()!);
+        Assert.Contains("Awaiting Players", app.Driver.ToString()!);
     }
 
     [Fact]
@@ -171,6 +171,11 @@ public sealed class LobbyDialogTests
 
         var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
         createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var createPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<TextField>().Any());
+        var roomNameInput = createPanel.SubViews.OfType<TextField>().First();
+        roomNameInput.SetFocus();
         app.LayoutAndDraw(true);
 
         var focusedLabels = new List<string>();
@@ -269,7 +274,10 @@ public sealed class LobbyDialogTests
         createBtn.NewKeyDownEvent(Key.Enter);
         app.LayoutAndDraw(true);
 
-        // Room name input focused by default
+        // Focus room name input
+        var createPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<TextField>().Any());
+        createPanel.SubViews.OfType<TextField>().First().SetFocus();
+        app.LayoutAndDraw(true);
         Assert.Contains("Type room name", app.Driver.ToString()!);
 
         // Advance to Max players
@@ -326,5 +334,406 @@ public sealed class LobbyDialogTests
         // Blank line between last bot row (botCount = 1 => Y = 11) and hint line (Y = 13)
         var hintContainer = createPanel.SubViews.OfType<View>().First(v => v.SubViews.OfType<Label>().Any(l => l.Text == "Type"));
         Assert.Equal(botRows.Frame.Y + 1 + 1, hintContainer.Frame.Y);
+    }
+
+    [Fact]
+    public void LobbyDialog_HidesBreadcrumbOnLobby_AndStylesSectionHeaders()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Breadcrumb hidden on Lobby step
+        var breadcrumb = dlg.SubViews.OfType<Label>().First(l => l.Text == "Lobby");
+        Assert.False(breadcrumb.Visible);
+
+        // Section headers bold
+        var lobbyPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<ListView>().Any());
+        foreach (var headerText in new[] { "Online players:", "Rooms:", "Lobby chat:" })
+        {
+            var lbl = lobbyPanel.SubViews.OfType<Label>().First(l => l.Text == headerText);
+            Assert.True(lbl.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Style.HasFlag(Terminal.Gui.Drawing.TextStyle.Bold));
+        }
+
+        // Entering Create Room shows breadcrumb
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+        Assert.True(breadcrumb.Visible);
+        Assert.Contains("Lobby  ▸  Create Room", breadcrumb.Text);
+    }
+
+    [Fact]
+    public void LobbyDialog_PositionsLobbyChatTwoRowsBelowOnlinePlayers()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out var updateLobby,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var lobbyPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<ListView>().Any());
+        var chatLbl = lobbyPanel.SubViews.OfType<Label>().First(l => l.Text == "Lobby chat:");
+
+        // 1 online player -> usersList starts at Y=1, 1 row => ends at Y=2, blank row at Y=3, chatLbl at Y=3 (2 rows below last player row Y=1)
+        updateLobby(["Brad"], []);
+        app.LayoutAndDraw(true);
+        Assert.Equal(3, chatLbl.Frame.Y);
+
+        // 3 online players -> last player at Y=3, chatLbl at Y=5
+        updateLobby(["Brad", "Alice", "Bob"], []);
+        app.LayoutAndDraw(true);
+        Assert.Equal(5, chatLbl.Frame.Y);
+    }
+
+    [Fact]
+    public void LobbyDialog_FocusesCreateRoomByDefault()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var focused = dlg.MostFocused;
+        Assert.IsType<Button>(focused);
+        Assert.Contains("Create Room", focused!.Text);
+    }
+
+    [Fact]
+    public void CreateRoom_TransitionsToAwaitingPlayersStep()
+    {
+        var created = new List<(string Name, int Max, int Bots, int MinRank)>();
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (name, max, bots, minRank) => created.Add((name, max, bots, minRank)),
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        // Submit Create -> transitions to Awaiting Players
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver.ToString()!;
+        Assert.Single(created);
+        Assert.Contains("Lobby  ▸  Create Room  ▸  Awaiting Players", screen);
+        Assert.Contains("Awaiting players", screen);
+    }
+
+    [Fact]
+    public void LobbyDialog_DoubleClickRoomJoinsRoom()
+    {
+        var joined = new List<string>();
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: rid => joined.Add(rid),
+            out var updateLobby,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        updateLobby(["Brad"], [("r1", "Friday (2/4)"), ("r2", "High (1/2)")]);
+        app.LayoutAndDraw(true);
+
+        var lobbyPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<ListView>().Any());
+        var roomsList = lobbyPanel.SubViews.OfType<ListView>().ElementAt(1);
+        roomsList.SelectedItem = 1;
+        roomsList.NewKeyDownEvent(Key.Enter);
+        Assert.Equal(["r2"], joined);
+    }
+
+    [Fact]
+    public void CreateRoom_AwaitingPlayers_ShowsHouseRulesBotNamesAndAvailableSlots()
+    {
+        var settings = new TuiDialogs.GameSettings(
+            AuctionOnDecline: true,
+            DoubleGoOnLanding: false,
+            FreeParkingPot: true);
+
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _,
+            initialSettings: settings);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        // Submit Create (default: maxPlayers=4, botCount=1)
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver.ToString()!;
+        Assert.Contains("Auction on decline", screen);
+        Assert.Contains("Free Parking pot", screen);
+        Assert.Contains("Brad", screen);
+        Assert.Contains("Del-boy", screen);
+        Assert.DoesNotContain("The Broker", screen);
+        Assert.Contains("Available", screen);
+    }
+
+    [Fact]
+    public void LobbyDialog_RoomUpdatedTransitionsToAwaitingPlayers_AndShowsCountdownOrAbort()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Alice",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _,
+            out var showRoom);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        // Room full -> countdown active
+        showRoom("Brad's Room", 3, [("Brad", true), ("Del-boy", true), ("Alice", true)], DateTimeOffset.UtcNow.AddSeconds(5));
+        app.LayoutAndDraw(true);
+        var fullScreen = app.Driver.ToString()!;
+        Assert.Contains("Awaiting Players", fullScreen);
+        Assert.Contains("Brad", fullScreen);
+        Assert.Contains("Alice", fullScreen);
+        Assert.Contains("Starting in", fullScreen);
+
+        // Player leaves -> countdown aborted
+        showRoom("Brad's Room", 3, [("Brad", true), ("Del-boy", true)], null);
+        app.LayoutAndDraw(true);
+        var abortedScreen = app.Driver.ToString()!;
+        Assert.Contains("Available", abortedScreen);
+        Assert.DoesNotContain("Starting in", abortedScreen);
+    }
+
+    [Fact]
+    public void CreateRoom_FocusesCreateButtonByDefault()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        Assert.True(createBtn.IsDefault);
+        Assert.Same(createBtn, dlg.MostFocused);
+    }
+
+    [Fact]
+    public void LobbyDialog_JoinRoomDisabledWhenNoRoomSelected()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out var updateLobby,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var joinBtn = dlg.Buttons.First(b => b.Text.Contains("Join Room"));
+        Assert.False(joinBtn.Enabled);
+
+        updateLobby(["Brad"], [("r1", "Friday (2/4)")]);
+        app.LayoutAndDraw(true);
+        var lobbyPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<ListView>().Any());
+        var roomsList = lobbyPanel.SubViews.OfType<ListView>().ElementAt(1);
+        roomsList.SelectedItem = 0;
+        app.LayoutAndDraw(true);
+        Assert.True(joinBtn.Enabled);
+    }
+
+    [Fact]
+    public void LobbyDialog_RequestStopClosesDialogOnServerDisconnect()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var ex = Record.Exception(() => dlg.RequestStop());
+        Assert.Null(ex);
+    }
+
+    [Fact]
+    public void MainMenuDialog_UpdatesLobbyButtonAndStatusWhenServerReconnects()
+    {
+        var dlg = TuiDialogs.CreateMainMenuDialog(
+            isOnlineConnected: false,
+            _ => { },
+            out var setOnlineStatus);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var enterLobbyBtn = dlg.SubViews.OfType<Button>().First(b => b.Text.Contains("Enter Lobby"));
+        Assert.False(enterLobbyBtn.Enabled);
+        Assert.Contains("Unavailable", app.Driver.ToString()!);
+
+        setOnlineStatus(true);
+        app.LayoutAndDraw(true);
+        Assert.True(enterLobbyBtn.Enabled);
+        Assert.Contains("Server status: 🔌 Online", app.Driver.ToString()!);
+
+        setOnlineStatus(false);
+        app.LayoutAndDraw(true);
+        Assert.False(enterLobbyBtn.Enabled);
+        Assert.Contains("Server status: ⏳ Unavailable", app.Driver.ToString()!);
+    }
+
+    [Fact]
+    public void CreateRoom_CounterLabelsDoNotIncludeInlineArrows()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver.ToString()!;
+        Assert.DoesNotContain("(←/→)", screen);
+        Assert.Contains("Max players:    [4]", screen);
+        Assert.Contains("Bot opponents:  [1]", screen);
+        Assert.Contains("Min rank:       [0]", screen);
+    }
+
+    [Fact]
+    public void CreateRoom_AwaitingPlayers_ShowsGreenReadyTicks_AndCountMeInButton()
+    {
+        var readyCalls = 0;
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Alice",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _,
+            out var showRoom,
+            onReady: () => readyCalls++);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        showRoom("Brad's Room", 3, [("Brad", true), ("Del-boy", true), ("Alice", false)], null);
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver.ToString()!;
+        Assert.Contains("✓ Brad", screen);
+        Assert.Contains("✓ Del-boy", screen);
+        Assert.DoesNotContain("✓ Alice", screen);
+        Assert.Contains("Alice", screen);
+
+        var readyBtn = dlg.Buttons.First(b => b.Text.Contains("Count me in!"));
+        Assert.True(readyBtn.Visible);
+        readyBtn.NewKeyDownEvent(Key.Enter);
+        Assert.Equal(1, readyCalls);
+    }
+
+    [Fact]
+    public void LobbyDialog_NoGapBetweenVisibleButtons()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        var joinBtn = dlg.Buttons.First(b => b.Text.Contains("Join Room"));
+        var gap = joinBtn.Frame.X - (createBtn.Frame.X + createBtn.Frame.Width);
+        Assert.InRange(gap, 0, 2);
     }
 }

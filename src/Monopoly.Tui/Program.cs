@@ -113,18 +113,51 @@ string[]? configuredBotPersonas = null;
 var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "monopoly", "config.toml");
 string? configuredTheme = null;
 string? configuredAlignment = null;
+string? onlineRoomName = null;
+int onlineMaxPlayers = 4;
+int onlineBotCount = 1;
+int onlineMinRank = 0;
+bool? onlineAuctionOnDecline = null;
+bool? onlineDoubleGoOnLanding = null;
+bool? onlineFreeParkingPot = null;
+string[]? onlineBotPersonas = null;
+var hasOnlineSection = false;
 if (File.Exists(configPath))
 {
+    var section = "";
     foreach (var raw in File.ReadAllLines(configPath))
     {
         var line = raw.Trim();
         if (line.Length == 0 || line.StartsWith('#'))
             continue;
+        if (line.StartsWith('[') && line.EndsWith(']'))
+        {
+            section = line[1..^1].Trim().ToLowerInvariant();
+            if (section == "online") hasOnlineSection = true;
+            continue;
+        }
         var eq = line.IndexOf('=');
         if (eq <= 0)
             continue;
         var key = line[..eq].Trim();
         var val = line[(eq + 1)..].Trim().Trim('"');
+        if (section == "online")
+        {
+            switch (key)
+            {
+                case "room_name" when !string.IsNullOrWhiteSpace(val): onlineRoomName = val; break;
+                case "max_players" when int.TryParse(val, out var mp) && mp is >= 2 and <= 5: onlineMaxPlayers = mp; break;
+                case "bot_count" when int.TryParse(val, out var bc) && bc is >= 0 and <= 4: onlineBotCount = bc; break;
+                case "min_rank" when int.TryParse(val, out var mr) && mr >= 0: onlineMinRank = mr; break;
+                case "auction_on_decline" when bool.TryParse(val, out var b): onlineAuctionOnDecline = b; break;
+                case "double_go_on_landing" when bool.TryParse(val, out var b): onlineDoubleGoOnLanding = b; break;
+                case "free_parking_pot" when bool.TryParse(val, out var b): onlineFreeParkingPot = b; break;
+                case "bot_personas" when !string.IsNullOrWhiteSpace(val):
+                    onlineBotPersonas = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    break;
+            }
+            continue;
+        }
         switch (key)
         {
             case "auction_on_decline" when bool.TryParse(val, out var b): auctionOnDecline = b; break;
@@ -203,7 +236,18 @@ var currentSettings = new TuiDialogs.GameSettings(
     Alignment: configuredAlignment,
     RenderDelayMs: renderDelayMs,
     HumanNames: configuredNames,
-    BotPersonas: configuredBotPersonas);
+    BotPersonas: configuredBotPersonas,
+    OnlineRoom: hasOnlineSection
+        ? new TuiDialogs.OnlineRoomSettings(
+            RoomName: onlineRoomName,
+            MaxPlayers: onlineMaxPlayers,
+            BotCount: onlineBotCount,
+            MinRank: onlineMinRank,
+            AuctionOnDecline: onlineAuctionOnDecline,
+            DoubleGoOnLanding: onlineDoubleGoOnLanding,
+            FreeParkingPot: onlineFreeParkingPot,
+            BotPersonas: onlineBotPersonas)
+        : null);
 
 using var cts = new CancellationTokenSource();
 
@@ -227,6 +271,7 @@ _ = Task.Run(async () =>
                     $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? Environment.UserName}\"",
                     $"render_delay_ms = {saved.RenderDelayMs}",
                     $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",
+                    $"alignment = \"{saved.Alignment ?? "Top Left"}\"",
                     "",
                     "[offline]",
                     $"human_players = {saved.HumanPlayers}",
@@ -282,6 +327,7 @@ _ = Task.Run(async () =>
                 isOnlineConnected = false;
             }
 
+            Action<bool>? setOnlineStatus = null;
             void ShowLobby()
             {
                 var playerName = currentSettings.HumanNames?.FirstOrDefault() ?? Environment.UserName;
@@ -289,6 +335,9 @@ _ = Task.Run(async () =>
                 using var lobbyCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
                 Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>>? updateLobby = null;
                 Action<string>? appendChat = null;
+                Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?>? showRoom = null;
+                Terminal.Gui.Views.Dialog? activeDlg = null;
+                string? currentRoomId = null;
 
                 var users = new List<string>();
                 var rooms = new Dictionary<string, (string RoomId, string Summary)>();
@@ -346,10 +395,38 @@ _ = Task.Run(async () =>
                                 {
                                     var rid = r.GetProperty("RoomId").GetString() ?? "";
                                     var rname = r.GetProperty("Name").GetString() ?? "Room";
-                                    var seats = r.GetProperty("Seats").GetArrayLength();
+                                    var seatsEl = r.GetProperty("Seats");
+                                    var seats = seatsEl.GetArrayLength();
                                     var max = r.GetProperty("MaxPlayers").GetInt32();
                                     rooms[rid] = (rid, $"{rname} ({seats}/{max})");
                                     PushLobby();
+                                    var readyCount = 0;
+                                    var seatUsers = new List<(string? Id, string Name)>();
+                                    var seatReady = new List<bool>();
+                                    var iAmInRoom = false;
+                                    foreach (var seat in seatsEl.EnumerateArray())
+                                    {
+                                        var seatId = seat.TryGetProperty("UserId", out var uid) ? uid.GetString() : null;
+                                        var seatName = seat.TryGetProperty("DisplayName", out var dn) ? dn.GetString() ?? "?" : "?";
+                                        var isReady = seat.TryGetProperty("IsReady", out var rdy) && rdy.GetBoolean();
+                                        if (isReady) readyCount++;
+                                        seatUsers.Add((seatId, seatName));
+                                        seatReady.Add(isReady);
+                                        if (myUserId is not null && seatId == myUserId)
+                                            iAmInRoom = true;
+                                    }
+                                    rooms[rid] = (rid, $"{rname} ({seats}/{max}, {readyCount} ready)");
+                                    PushLobby();
+                                    var seatNames = TuiDialogs.FormatOnlineUsers(seatUsers, myUserId);
+                                    var seatEntries = seatNames.Select((n, idx) => (n, seatReady[idx])).ToList();
+                                    DateTimeOffset? startDeadline = null;
+                                    if (r.TryGetProperty("StartDeadline", out var sd) && sd.ValueKind == System.Text.Json.JsonValueKind.String && DateTimeOffset.TryParse(sd.GetString(), out var parsedSd))
+                                        startDeadline = parsedSd;
+                                    if (iAmInRoom)
+                                    {
+                                        currentRoomId = rid;
+                                        uiApp.Invoke(() => showRoom?.Invoke(rname, max, seatEntries, startDeadline));
+                                    }
                                 }
                                 else if (t == "room_removed" && root.TryGetProperty("roomId", out var rem))
                                 {
@@ -363,6 +440,15 @@ _ = Task.Run(async () =>
                                     uiApp.Invoke(() => appendChat?.Invoke($"{from}: {text}"));
                                 }
                             }
+                        }
+                        if (!lobbyCts.IsCancellationRequested)
+                        {
+                            isOnlineConnected = false;
+                            uiApp.Invoke(() =>
+                            {
+                                setOnlineStatus?.Invoke(false);
+                                activeDlg?.RequestStop();
+                            });
                         }
                     }
                     catch (OperationCanceledException) { }
@@ -379,10 +465,14 @@ _ = Task.Run(async () =>
                     onJoinRoom: rid => _ = wsClient.JoinRoomAsync(rid, ct: lobbyCts.Token),
                     out updateLobby,
                     out appendChat,
+                    out showRoom,
                     app.GetScheme(),
                     app.StatsTableBottomY,
                     initialSettings: currentSettings,
-                    onSaveOnlineSettings: online => SaveConfig(currentSettings with { OnlineRoom = online }));
+                    onSaveOnlineSettings: online => SaveConfig(currentSettings with { OnlineRoom = online }),
+                    onReady: () => { if (currentRoomId is not null) _ = wsClient.SendAsync(new { type = "set_ready", roomId = currentRoomId, ready = true }, lobbyCts.Token); },
+                    onLeaveRoom: () => { if (currentRoomId is { } rid) { _ = wsClient.LeaveRoomAsync(rid, lobbyCts.Token); currentRoomId = null; } });
+                activeDlg = dlg;
                 try { uiApp.Run(dlg); }
                 finally
                 {
@@ -398,6 +488,31 @@ _ = Task.Run(async () =>
             }
 
             var menuTcs = new TaskCompletionSource<TuiDialogs.MainMenuChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var menuCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+            _ = Task.Run(async () =>
+            {
+                using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(400) };
+                while (!menuCts.IsCancellationRequested)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2), menuCts.Token).ConfigureAwait(false);
+                    bool online;
+                    try
+                    {
+                        using var resp = await http.GetAsync("http://localhost:5000/health", menuCts.Token);
+                        online = resp.IsSuccessStatusCode;
+                    }
+                    catch
+                    {
+                        online = false;
+                    }
+                    if (online != isOnlineConnected)
+                    {
+                        isOnlineConnected = online;
+                        uiApp.Invoke(() => setOnlineStatus?.Invoke(online));
+                    }
+                }
+            }, menuCts.Token);
+
             uiApp.Invoke(() =>
             {
                 app.ResetState();
@@ -406,6 +521,7 @@ _ = Task.Run(async () =>
                 var menuDlg = TuiDialogs.CreateMainMenuDialog(
                     isOnlineConnected: isOnlineConnected,
                     choice => menuTcs.TrySetResult(choice),
+                    out setOnlineStatus,
                     app.GetScheme(),
                     app.StatsTableBottomY,
                     onSettings: ShowSettings,
@@ -416,6 +532,7 @@ _ = Task.Run(async () =>
                 }
                 finally
                 {
+                    menuCts.Cancel();
                     menuDlg.Dispose();
                     app.SetDimmed(false);
                 }
@@ -436,6 +553,9 @@ _ = Task.Run(async () =>
                 using var lobbyCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
                 Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>>? updateLobby = null;
                 Action<string>? appendChat = null;
+                Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?>? showRoom = null;
+                Terminal.Gui.Views.Dialog? activeDlg = null;
+                string? currentRoomId = null;
 
                 var users = new List<string>();
                 var rooms = new Dictionary<string, (string RoomId, string Summary)>();
@@ -493,10 +613,38 @@ _ = Task.Run(async () =>
                                 {
                                     var rid = r.GetProperty("RoomId").GetString() ?? "";
                                     var rname = r.GetProperty("Name").GetString() ?? "Room";
-                                    var seats = r.GetProperty("Seats").GetArrayLength();
+                                    var seatsEl = r.GetProperty("Seats");
+                                    var seats = seatsEl.GetArrayLength();
                                     var max = r.GetProperty("MaxPlayers").GetInt32();
                                     rooms[rid] = (rid, $"{rname} ({seats}/{max})");
                                     PushLobby();
+                                    var readyCount = 0;
+                                    var seatUsers = new List<(string? Id, string Name)>();
+                                    var seatReady = new List<bool>();
+                                    var iAmInRoom = false;
+                                    foreach (var seat in seatsEl.EnumerateArray())
+                                    {
+                                        var seatId = seat.TryGetProperty("UserId", out var uid) ? uid.GetString() : null;
+                                        var seatName = seat.TryGetProperty("DisplayName", out var dn) ? dn.GetString() ?? "?" : "?";
+                                        var isReady = seat.TryGetProperty("IsReady", out var rdy) && rdy.GetBoolean();
+                                        if (isReady) readyCount++;
+                                        seatUsers.Add((seatId, seatName));
+                                        seatReady.Add(isReady);
+                                        if (myUserId is not null && seatId == myUserId)
+                                            iAmInRoom = true;
+                                    }
+                                    rooms[rid] = (rid, $"{rname} ({seats}/{max}, {readyCount} ready)");
+                                    PushLobby();
+                                    var seatNames = TuiDialogs.FormatOnlineUsers(seatUsers, myUserId);
+                                    var seatEntries = seatNames.Select((n, idx) => (n, seatReady[idx])).ToList();
+                                    DateTimeOffset? startDeadline = null;
+                                    if (r.TryGetProperty("StartDeadline", out var sd) && sd.ValueKind == System.Text.Json.JsonValueKind.String && DateTimeOffset.TryParse(sd.GetString(), out var parsedSd))
+                                        startDeadline = parsedSd;
+                                    if (iAmInRoom)
+                                    {
+                                        currentRoomId = rid;
+                                        uiApp.Invoke(() => showRoom?.Invoke(rname, max, seatEntries, startDeadline));
+                                    }
                                 }
                                 else if (t == "room_removed" && root.TryGetProperty("roomId", out var rem))
                                 {
@@ -510,6 +658,15 @@ _ = Task.Run(async () =>
                                     uiApp.Invoke(() => appendChat?.Invoke($"{from}: {text}"));
                                 }
                             }
+                        }
+                        if (!lobbyCts.IsCancellationRequested)
+                        {
+                            isOnlineConnected = false;
+                            uiApp.Invoke(() =>
+                            {
+                                setOnlineStatus?.Invoke(false);
+                                activeDlg?.RequestStop();
+                            });
                         }
                     }
                     catch (OperationCanceledException) { }
@@ -529,11 +686,15 @@ _ = Task.Run(async () =>
                         onJoinRoom: rid => _ = wsClient.JoinRoomAsync(rid, ct: lobbyCts.Token),
                         out updateLobby,
                         out appendChat,
+                        out showRoom,
                         app.GetScheme(),
                         app.StatsTableBottomY,
                         initialSettings: currentSettings,
-                        onSaveOnlineSettings: online => SaveConfig(currentSettings with { OnlineRoom = online }));
-                    try { uiApp.Run(dlg); }
+                        onSaveOnlineSettings: online => SaveConfig(currentSettings with { OnlineRoom = online }),
+                        onReady: () => { if (currentRoomId is not null) _ = wsClient.SendAsync(new { type = "set_ready", roomId = currentRoomId, ready = true }, lobbyCts.Token); },
+                    onLeaveRoom: () => { if (currentRoomId is { } rid) { _ = wsClient.LeaveRoomAsync(rid, lobbyCts.Token); currentRoomId = null; } });
+                    activeDlg = dlg;
+                try { uiApp.Run(dlg); }
                     finally
                     {
                         _ = Task.Run(async () =>

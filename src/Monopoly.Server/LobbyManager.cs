@@ -10,7 +10,7 @@ public static class ServerTime
 
 public sealed record OnlineUser(string UserId, string DisplayName, int Rank = 0, string? RoomId = null);
 
-public sealed record RoomSeat(string? UserId, string DisplayName, string Token, bool IsBot, bool Connected);
+public sealed record RoomSeat(string? UserId, string DisplayName, string Token, bool IsBot, bool Connected, bool IsReady = false);
 
 public sealed record RoomSummary(
     string RoomId,
@@ -20,7 +20,8 @@ public sealed record RoomSummary(
     int MaxPlayers,
     int BotCount,
     int MinRank,
-    IReadOnlyList<RoomSeat> Seats);
+    IReadOnlyList<RoomSeat> Seats,
+    DateTimeOffset? StartDeadline = null);
 
 public sealed record LobbySnapshotPayload(
     IReadOnlyList<OnlineUser> OnlineUsers,
@@ -67,7 +68,7 @@ public sealed class LobbyManager
                     var hostId = room.HostUserId == userId
                         ? remaining.First(s => !s.IsBot).UserId!
                         : room.HostUserId;
-                    var updated = room with { HostUserId = hostId, Seats = remaining };
+                    var updated = room with { HostUserId = hostId, Seats = remaining, StartDeadline = null };
                     _rooms[roomId] = updated;
                     updatedRooms.Add(updated);
                 }
@@ -98,10 +99,17 @@ public sealed class LobbyManager
             var roomId = Guid.NewGuid().ToString("N")[..8];
             var seats = new List<RoomSeat>
             {
-                new(host.UserId, host.DisplayName, preferredToken, IsBot: false, Connected: true),
+                new(host.UserId, host.DisplayName, preferredToken, IsBot: false, Connected: true, IsReady: true),
             };
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { host.DisplayName };
+            string[] botNamePool = ["Arthur", "Beatrice", "Clara", "Edward", "Eleanor", "George", "Harriet", "Oliver", "Sophie", "Victor"];
+            var availableNames = botNamePool.Where(n => !usedNames.Contains(n)).ToList();
             for (var i = 0; i < botCount; i++)
-                seats.Add(new(null, $"Bot {i + 1}", $"BotToken{i + 1}", IsBot: true, Connected: true));
+            {
+                var botName = i < availableNames.Count ? availableNames[i] : $"Guest {i + 1}";
+                usedNames.Add(botName);
+                seats.Add(new(null, botName, $"BotToken{i + 1}", IsBot: true, Connected: true, IsReady: true));
+            }
 
             var room = new RoomSummary(
                 RoomId: roomId,
@@ -141,7 +149,10 @@ public sealed class LobbyManager
 
             var updatedSeats = room.Seats.ToList();
             updatedSeats.Add(new RoomSeat(user.UserId, user.DisplayName, preferredToken, IsBot: false, Connected: true));
-            var updated = room with { Seats = updatedSeats };
+            var startDeadline = updatedSeats.Count >= room.MaxPlayers && updatedSeats.All(s => s.IsReady)
+                ? DateTimeOffset.UtcNow.AddSeconds(5)
+                : (DateTimeOffset?)null;
+            var updated = room with { Seats = updatedSeats, StartDeadline = startDeadline };
             _rooms[roomId] = updated;
             _users[userId] = user with { RoomId = roomId };
             return (true, updated, null);
@@ -167,9 +178,30 @@ public sealed class LobbyManager
             var hostId = room.HostUserId == userId
                 ? remaining.First(s => !s.IsBot).UserId!
                 : room.HostUserId;
-            var updated = room with { HostUserId = hostId, Seats = remaining };
+            var updated = room with { HostUserId = hostId, Seats = remaining, StartDeadline = null };
             _rooms[roomId] = updated;
             return (true, updated, false, null);
+        }
+    }
+
+    public (bool Ok, RoomSummary? Room, string? Error) SetPlayerReady(string userId, string roomId, bool ready)
+    {
+        lock (_lock)
+        {
+            if (!_rooms.TryGetValue(roomId, out var room))
+                return (false, null, $"Room '{roomId}' not found.");
+            if (!room.Seats.Any(s => s.UserId == userId))
+                return (false, null, "Not a member of this room.");
+
+            var updatedSeats = room.Seats
+                .Select(s => s.UserId == userId ? s with { IsReady = ready } : s)
+                .ToList();
+            var startDeadline = updatedSeats.Count >= room.MaxPlayers && updatedSeats.All(s => s.IsReady)
+                ? DateTimeOffset.UtcNow.AddSeconds(5)
+                : (DateTimeOffset?)null;
+            var updated = room with { Seats = updatedSeats, StartDeadline = startDeadline };
+            _rooms[roomId] = updated;
+            return (true, updated, null);
         }
     }
 

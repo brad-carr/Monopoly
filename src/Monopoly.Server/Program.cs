@@ -149,6 +149,30 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                     }, ctx.RequestAborted);
                     break;
                 }
+                case "set_ready":
+                {
+                    var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
+                    var ready = !root.TryGetProperty("ready", out var rdy) || rdy.GetBoolean();
+                    var (ok, room, err) = lobby.SetPlayerReady(userId, roomId, ready);
+                    if (!ok)
+                    {
+                        await SendJsonAsync(ws, new
+                        {
+                            type = "error",
+                            serverTime = ServerTime.NowUnixNanos(),
+                            code = "set_ready_failed",
+                            message = err,
+                        }, ctx.RequestAborted);
+                        break;
+                    }
+                    await BroadcastAsync(lobbySockets.Values, new
+                    {
+                        type = "room_updated",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        room,
+                    }, ctx.RequestAborted);
+                    break;
+                }
                 case "leave_room":
                 {
                     var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
@@ -314,6 +338,28 @@ app.Map("/ws/rooms/{roomId}", async (HttpContext ctx, string roomId) =>
         if (ws.State == WebSocketState.Open)
             await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
     }
+});
+
+app.Lifetime.ApplicationStopping.Register(() =>
+{
+    var allSockets = lobbySockets.Values
+        .Concat(roomSockets.Values.SelectMany(m => m.Values))
+        .Where(s => s.State == WebSocketState.Open)
+        .ToList();
+
+    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+    var tasks = allSockets.Select(async s =>
+    {
+        try
+        {
+            await s.CloseAsync(WebSocketCloseStatus.EndpointUnavailable, "Server shutting down", cts.Token);
+        }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException)
+        {
+            // Client already disconnected or timed out during shutdown.
+        }
+    });
+    Task.WaitAll(tasks.ToArray(), TimeSpan.FromSeconds(2));
 });
 
 app.Run();
