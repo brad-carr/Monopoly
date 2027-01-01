@@ -253,6 +253,18 @@ _ = Task.Run(async () =>
                 finally { dlg.Dispose(); }
             }
 
+            var isOnlineConnected = false;
+            try
+            {
+                using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(400) };
+                using var resp = await http.GetAsync("http://localhost:5000/health", cts.Token);
+                isOnlineConnected = resp.IsSuccessStatusCode;
+            }
+            catch
+            {
+                isOnlineConnected = false;
+            }
+
             var menuTcs = new TaskCompletionSource<TuiDialogs.MainMenuChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
             uiApp.Invoke(() =>
             {
@@ -260,7 +272,7 @@ _ = Task.Run(async () =>
                 app.UpdateState(previewView, null, null);
                 app.SetDimmed(true);
                 var menuDlg = TuiDialogs.CreateMainMenuDialog(
-                    isOnlineConnected: false,
+                    isOnlineConnected: isOnlineConnected,
                     choice => menuTcs.TrySetResult(choice),
                     app.GetScheme(),
                     app.StatsTableBottomY,
