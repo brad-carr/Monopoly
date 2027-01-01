@@ -67,7 +67,7 @@ public sealed class GameSession
                 ? new RemotePlayerPersona(this, seat.UserId, seat.DisplayName, seat.Token)
                 : new SmartBot(seat.DisplayName, seat.Token)).ToArray();
 
-        var renderer = new WebSocketGameRenderer(this);
+        var renderer = new WebSocketGameRenderer(this, edition.CurrencySymbol);
         var engine = new GameEngine(
             edition.Board,
             chance,
@@ -120,7 +120,7 @@ public sealed class GameSession
         await ws.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, ct);
     }
 
-    private sealed class WebSocketGameRenderer(GameSession session) : IGameRenderer
+    private sealed class WebSocketGameRenderer(GameSession session, string currencySymbol) : IGameRenderer
     {
         public async Task OnEventAsync(GameEvent gameEvent, GameView view, CancellationToken ct = default)
         {
@@ -135,11 +135,11 @@ public sealed class GameSession
                 }
                 : null;
 
-            var summary = FormatEvent(gameEvent, view);
+            var summary = FormatEvent(gameEvent, view, currencySymbol);
             await session.BroadcastAsync(session.CreateGameEventPayload(seq, gameEvent.GetType().Name, summary, dice, view), ct);
         }
 
-        private static string FormatEvent(GameEvent gameEvent, GameView view)
+        private static string FormatEvent(GameEvent gameEvent, GameView view, string ccy)
         {
             string Name(AccountId id) => view.Players.FirstOrDefault(p => p.Id == id)?.Name ?? "?";
             return gameEvent switch
@@ -147,10 +147,10 @@ public sealed class GameSession
                 GameEvent.TurnStarted t => $"Turn {t.TurnNumber}: {Name(t.AccountId)}",
                 GameEvent.DiceRolled r => $"{Name(r.AccountId)} rolled {r.Die1}+{r.Die2}",
                 GameEvent.PlayerMoved m => $"{Name(m.AccountId)} moved to {view.Tiles[m.ToPosition].Name}" + (m.PassedGo ? " (passed Go)" : ""),
-                GameEvent.PropertyPurchased pp => $"{Name(pp.AccountId)} bought {pp.TileName} (£{pp.Price})",
+                GameEvent.PropertyPurchased pp => $"{Name(pp.AccountId)} bought {pp.TileName} ({ccy}{pp.Price})",
                 GameEvent.PropertyDeclined pd => $"{Name(pd.AccountId)} declined {pd.TileName}",
-                GameEvent.RentPaid rp => $"{Name(rp.FromPlayerId)} paid £{rp.Amount} rent to {Name(rp.ToPlayerId)}",
-                GameEvent.TaxPaid tp => $"{Name(tp.AccountId)} paid £{tp.Amount} tax",
+                GameEvent.RentPaid rp => $"{Name(rp.FromPlayerId)} paid {ccy}{rp.Amount} rent to {Name(rp.ToPlayerId)}",
+                GameEvent.TaxPaid tp => $"{Name(tp.AccountId)} paid {ccy}{tp.Amount} tax",
                 GameEvent.CardDrawn cd => $"{Name(cd.AccountId)} drew {cd.Deck}: {cd.Text}",
                 GameEvent.SentToJail sj => $"{Name(sj.AccountId)} sent to Jail",
                 GameEvent.ReleasedFromJail rj => $"{Name(rj.AccountId)} released from Jail ({rj.Reason})",
@@ -158,9 +158,11 @@ public sealed class GameSession
                 GameEvent.HouseSold hs => $"{Name(hs.AccountId)} sold house on {hs.TileName}",
                 GameEvent.PropertyMortgaged pm => $"{Name(pm.AccountId)} mortgaged {pm.TileName}",
                 GameEvent.PropertyUnmortgaged pu => $"{Name(pu.AccountId)} unmortgaged {pu.TileName}",
-                GameEvent.AuctionWon aw => $"{Name(aw.WinnerId)} won {aw.TileName} for £{aw.Amount}",
+                GameEvent.AuctionStarted a => $"Auction started on {a.TileName}",
+                GameEvent.BidPlaced b => $"{Name(b.AccountId)} bid {ccy}{b.Amount} on {view.Tiles[b.Position].Name}",
+                GameEvent.AuctionWon aw => $"{Name(aw.WinnerId)} won {aw.TileName} for {ccy}{aw.Amount}",
                 GameEvent.AuctionNoSale an => $"No sale for {an.TileName}",
-                GameEvent.FreeParkingCollected fp => $"{Name(fp.AccountId)} collected £{fp.Amount} from Free Parking",
+                GameEvent.FreeParkingCollected fp => $"{Name(fp.AccountId)} collected {ccy}{fp.Amount} from Free Parking",
                 _ => gameEvent.GetType().Name,
             };
         }
