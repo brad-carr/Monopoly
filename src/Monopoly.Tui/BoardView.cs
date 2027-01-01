@@ -9,6 +9,7 @@ public sealed class BoardView : View
 {
     public static string ActiveEditionName { get; set; } = "UK Edition";
     public static string ActiveCurrencySymbol { get; set; } = "£";
+    public static AccountId? LocalPlayerId { get; set; }
 
     private const int CellWidth = 10;
     private static readonly string[] SolidPills = ["❶", "❷", "❸", "❹", "❺", "❻"];
@@ -777,7 +778,8 @@ public sealed class BoardView : View
 
             Move(statsX - 2, y);
             SetAttribute(p.IsBankrupt ? rowAttr : new Attribute(pColor, zebraBg));
-            AddStr($"{pill} {p.Name,-11}");
+            var displayName = LocalPlayerId.HasValue && p.Id == LocalPlayerId.Value ? $"{p.Name} (me)" : p.Name;
+            AddStr($"{pill} {displayName,-11}");
             SetAttribute(rowAttr);
             AddStr($" £{p.Cash,6} £{worth,6} {status,-7} ");
 

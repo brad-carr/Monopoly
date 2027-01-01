@@ -269,6 +269,8 @@ _ = Task.Run(async () =>
             var initialProps = currentBoard.Tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
             var previewView = new GameView(0, AccountId.Bank, currentBoard.Tiles, [], initialProps, 32, 12);
             uiApp.Invoke(() => app.UpdateState(previewView, null, null));
+            Terminal.Gui.Views.Dialog? currentMenuDlg = null;
+            Task? activeOnlineGame = null;
 
             void SaveConfig(TuiDialogs.GameSettings saved)
             {
@@ -503,11 +505,13 @@ _ = Task.Run(async () =>
                                     uiApp.Invoke(() =>
                                     {
                                         activeDlg?.RequestStop();
+                                        currentMenuDlg?.RequestStop();
+                                        app.SetDimmed(false);
                                         var initPersonas = initRoster.Select< (string? UserId, string Name, string Token, bool IsBot), IPlayerPersona >(s =>
                                             !s.IsBot && myUserId is not null && s.UserId == myUserId
                                                 ? new HumanTuiPersona(uiApp, s.Name, "🎩", app)
                                                 : new SmartBot(s.Name, "🚗")).ToArray();
-                                        _ = Task.Run(async () =>
+                                        activeOnlineGame = Task.Run(async () =>
                                         {
                                             var board = UkEditionLoader.LoadBoard();
                                             var chance = new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards());
@@ -619,20 +623,30 @@ _ = Task.Run(async () =>
                     app.StatsTableBottomY,
                     onSettings: ShowSettings,
                     onLobby: ShowLobby);
+                currentMenuDlg = menuDlg;
                 try
                 {
                     uiApp.Run(menuDlg);
                 }
                 finally
                 {
+                    currentMenuDlg = null;
                     menuCts.Cancel();
                     menuDlg.Dispose();
                     app.SetDimmed(false);
                 }
-                menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.Quit);
+                if (activeOnlineGame is not null)
+                    menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.None);
+                else
+                    menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.Quit);
             });
 
             var menuChoice = await menuTcs.Task;
+            if (activeOnlineGame is not null)
+            {
+                await activeOnlineGame;
+                continue;
+            }
             if (menuChoice == TuiDialogs.MainMenuChoice.Quit || menuChoice == TuiDialogs.MainMenuChoice.None)
             {
                 uiApp.Invoke(() => uiApp.RequestStop(app));
@@ -781,11 +795,13 @@ _ = Task.Run(async () =>
                                     uiApp.Invoke(() =>
                                     {
                                         activeDlg?.RequestStop();
+                                        currentMenuDlg?.RequestStop();
+                                        app.SetDimmed(false);
                                         var initPersonas = initRoster.Select< (string? UserId, string Name, string Token, bool IsBot), IPlayerPersona >(s =>
                                             !s.IsBot && myUserId is not null && s.UserId == myUserId
                                                 ? new HumanTuiPersona(uiApp, s.Name, "🎩", app)
                                                 : new SmartBot(s.Name, "🚗")).ToArray();
-                                        _ = Task.Run(async () =>
+                                        activeOnlineGame = Task.Run(async () =>
                                         {
                                             var board = UkEditionLoader.LoadBoard();
                                             var chance = new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards());

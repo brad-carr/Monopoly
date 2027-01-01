@@ -91,6 +91,28 @@ public sealed class BoardViewTests
     }
 
     [Fact]
+    public void LiveState_MarksLocalPlayerWithMeSuffix()
+    {
+        var view = CreateSampleGameView();
+        var alice = view.Players.First(p => p.Name == "Alice");
+        var prev = BoardView.LocalPlayerId;
+        try
+        {
+            BoardView.LocalPlayerId = alice.Id;
+            var board = new BoardView();
+            board.UpdateState(view, eventLine: null, dice: null);
+            var screen = RenderHeadless(board);
+
+            Assert.Contains("Alice (me)", screen);
+            Assert.DoesNotContain("Bob (me)", screen);
+        }
+        finally
+        {
+            BoardView.LocalPlayerId = prev;
+        }
+    }
+
+    [Fact]
     public void LiveState_RendersBoardScoreboardDiceAndEvents()
     {
         var board = new BoardView();
