@@ -95,7 +95,7 @@ public sealed class GameSession
     {
         foreach (var seat in _seats)
         {
-            if (seat.UserId is null) continue;
+            if (seat.UserId is null || _replacedUsers.ContainsKey(seat.UserId)) continue;
             var ws = _getSocket(seat.UserId);
             if (ws is { State: WebSocketState.Open })
                 yield return ws;
@@ -172,7 +172,7 @@ public sealed class GameSession
                 GameEvent.AuctionNoSale an => $"No sale for {an.TileName}",
                 GameEvent.FreeParkingCollected fp => $"{Name(fp.AccountId)} collected {ccy}{fp.Amount} from Free Parking",
                 GameEvent.TradeAccepted ta => FormatTradeAccepted(ta, view, ccy, Name),
-                GameEvent.TradeRejected tr => $"{Name(tr.ToPlayerId)} rejected {Name(tr.FromPlayerId)}'s trade offer",
+                GameEvent.TradeRejected tr => $"{Name(tr.ToPlayerId)} rejected trade from {Name(tr.FromPlayerId)}",
                 _ => gameEvent.GetType().Name,
             };
         }
@@ -195,7 +195,7 @@ public sealed class GameSession
 
             var offeredText = offered.Count > 0 ? string.Join(", ", offered) : "nothing";
             var requestedText = requested.Count > 0 ? string.Join(", ", requested) : "nothing";
-            return $"{name(ta.ToPlayerId)} accepted {name(ta.FromPlayerId)}'s trade ({offeredText} for {requestedText})";
+            return $"{name(ta.ToPlayerId)} accepted trade from {name(ta.FromPlayerId)} ({offeredText} for {requestedText})";
         }
     }
 

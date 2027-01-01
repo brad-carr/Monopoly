@@ -273,6 +273,7 @@ _ = Task.Run(async () =>
             Terminal.Gui.Views.Dialog? currentMenuDlg = null;
             Task? activeOnlineGame = null;
             TaskCompletionSource? onlineGameTcs = null;
+            string? lastOnlineRoomId = null;
             GameAction.ProposeTrade? lastProposedTrade = null;
 
             OnlineGameAdapter CreateOnlineAdapter(
@@ -329,7 +330,19 @@ _ = Task.Run(async () =>
                         app.SetDimmed(false);
                         onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                         activeOnlineGame = onlineGameTcs.Task;
-                        app.OnLeaveGame = () => onlineGameTcs?.TrySetResult();
+                        app.OnLeaveGame = () =>
+                        {
+                            if (lastOnlineRoomId is { } rid)
+                            {
+                                _ = Task.Run(async () =>
+                                {
+                                    try { await client.LeaveRoomAsync(rid, CancellationToken.None); }
+                                    catch { }
+                                });
+                                lastOnlineRoomId = null;
+                            }
+                            onlineGameTcs?.TrySetResult();
+                        };
                     },
                     onGameEnded: () => onlineGameTcs?.TrySetResult(),
                     sendExplicitAction: (roomId, requestId, actionIndex, action) =>
@@ -596,6 +609,8 @@ _ = Task.Run(async () =>
                                 }
                                 else if (t == "initialise_game")
                                 {
+                                    if (root.TryGetProperty("roomId", out var initRid))
+                                        lastOnlineRoomId = initRid.GetString();
                                     uiApp.Invoke(() => onlineAdapter.HandleInitialiseGame());
                                 }
                                 else if (t == "game_event")
@@ -894,6 +909,8 @@ _ = Task.Run(async () =>
                                 }
                                 else if (t == "initialise_game")
                                 {
+                                    if (root.TryGetProperty("roomId", out var initRid))
+                                        lastOnlineRoomId = initRid.GetString();
                                     uiApp.Invoke(() => onlineAdapter.HandleInitialiseGame());
                                 }
                                 else if (t == "game_event")
