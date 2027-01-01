@@ -3459,7 +3459,8 @@ public static class TuiDialogs
         Action<MainMenuChoice> onChoice,
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
-        Action? onSettings = null)
+        Action? onSettings = null,
+        Action? onLobby = null)
     {
         var dialog = new Dialog
         {
@@ -3482,8 +3483,15 @@ public static class TuiDialogs
         };
         lobbyBtn.Accepting += (_, e) =>
         {
-            onChoice(MainMenuChoice.EnterLobby);
-            dialog.RequestStop();
+            if (onLobby is not null)
+            {
+                onLobby();
+            }
+            else
+            {
+                onChoice(MainMenuChoice.EnterLobby);
+                dialog.RequestStop();
+            }
             e.Handled = true;
         };
 
@@ -3571,8 +3579,15 @@ public static class TuiDialogs
             }
             else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.D1 && isOnlineConnected)
             {
-                onChoice(MainMenuChoice.EnterLobby);
-                dialog.RequestStop();
+                if (onLobby is not null)
+                {
+                    onLobby();
+                }
+                else
+                {
+                    onChoice(MainMenuChoice.EnterLobby);
+                    dialog.RequestStop();
+                }
                 e.Handled = true;
             }
             else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.D2)
