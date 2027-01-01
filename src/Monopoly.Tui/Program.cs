@@ -447,6 +447,8 @@ _ = Task.Run(async () =>
                                     {
                                         var seatId = seat.TryGetProperty("UserId", out var uid) ? uid.GetString() : null;
                                         var seatName = seat.TryGetProperty("DisplayName", out var dn) ? dn.GetString() ?? "?" : "?";
+                                        var isBot = seat.TryGetProperty("IsBot", out var ib) && ib.GetBoolean();
+                                        if (isBot) seatName = $"{seatName} 🤖";
                                         var isReady = seat.TryGetProperty("IsReady", out var rdy) && rdy.GetBoolean();
                                         if (isReady) readyCount++;
                                         seatUsers.Add((seatId, seatName));
@@ -859,6 +861,8 @@ _ = Task.Run(async () =>
                                     {
                                         var seatId = seat.TryGetProperty("UserId", out var uid) ? uid.GetString() : null;
                                         var seatName = seat.TryGetProperty("DisplayName", out var dn) ? dn.GetString() ?? "?" : "?";
+                                        var isBot = seat.TryGetProperty("IsBot", out var ib) && ib.GetBoolean();
+                                        if (isBot) seatName = $"{seatName} 🤖";
                                         var isReady = seat.TryGetProperty("IsReady", out var rdy) && rdy.GetBoolean();
                                         if (isReady) readyCount++;
                                         seatUsers.Add((seatId, seatName));

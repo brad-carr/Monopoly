@@ -117,6 +117,9 @@ public sealed class LobbyManager
                 seats.Add(new(null, botName, $"BotToken{i + 1}", IsBot: true, Connected: true, IsReady: true));
             }
 
+            DateTimeOffset? startDeadline = seats.Count == maxPlayers && seats.All(s => s.IsReady)
+                ? DateTimeOffset.UtcNow.AddSeconds(5)
+                : null;
             var room = new RoomSummary(
                 RoomId: roomId,
                 Name: name.Trim(),
@@ -128,7 +131,8 @@ public sealed class LobbyManager
                 Seats: seats,
                 AuctionOnDecline: auctionOnDecline,
                 DoubleGoOnLanding: doubleGoOnLanding,
-                FreeParkingPot: freeParkingPot);
+                FreeParkingPot: freeParkingPot,
+                StartDeadline: startDeadline);
 
             _rooms[roomId] = room;
             _users[hostUserId] = host with { RoomId = roomId };

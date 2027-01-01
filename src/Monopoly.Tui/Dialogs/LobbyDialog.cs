@@ -70,7 +70,21 @@ public static partial class TuiDialogs
         var lobbyPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill(), CanFocus = true };
         var createPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill(), Visible = false, CanFocus = true };
         var awaitingPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill(), Visible = false, CanFocus = true };
-        var awaitingTitleLbl = new Label { X = 1, Y = 1, Width = Dim.Fill(1), Height = 1, Text = "Awaiting players..." };
+        var awaitingTitleLbl = new View { X = 1, Y = 1, Width = Dim.Fill(1), Height = 1 };
+        void SetAwaitingTitle(string roomName)
+        {
+            awaitingTitleLbl.RemoveAll();
+            var bg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
+            var prefix = new Label { X = 0, Y = 0, Height = 1, Text = "Awaiting players in " };
+            var nameLbl = new Label { X = Pos.Right(prefix), Y = 0, Height = 1, Text = roomName };
+            nameLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightCyan, bg, Terminal.Gui.Drawing.TextStyle.Italic)));
+            var suffix = new Label { X = Pos.Right(nameLbl), Y = 0, Height = 1, Text = "..." };
+            awaitingTitleLbl.Add(prefix, nameLbl, suffix);
+            awaitingTitleLbl.SetNeedsLayout();
+            awaitingTitleLbl.SetNeedsDraw();
+        }
+        awaitingTitleLbl.Add(new Label { X = 0, Y = 0, Width = Dim.Fill(), Height = 1, Text = "Awaiting players..." });
         var awaitingDetails = new View { X = 1, Y = 3, Width = Dim.Fill(1), Height = 10 };
         var awaitingCountdownLbl = new Label { X = 1, Y = 14, Width = Dim.Fill(1), Height = 1, Text = "" };
         awaitingPanel.Add(awaitingTitleLbl, awaitingDetails, awaitingCountdownLbl);
@@ -579,7 +593,7 @@ public static partial class TuiDialogs
                     DoubleGoOnLanding: doubleGoOnLanding,
                     FreeParkingPot: freeParkingPot,
                     BotPersonas: selectedBots.Take(botCount).Select(idx => BotPersonaRoster[idx].Name).ToArray()));
-                awaitingTitleLbl.Text = $"Awaiting players in {name}...";
+                SetAwaitingTitle(name);
                 awaitingDetails.RemoveAll();
                 var detailBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
                 var detailRow = 0;
@@ -656,7 +670,7 @@ public static partial class TuiDialogs
 
         showRoom = (roomName, max, seats, startDeadline) =>
         {
-            awaitingTitleLbl.Text = $"Awaiting players in {roomName}...";
+            SetAwaitingTitle(roomName);
             awaitingDetails.RemoveAll();
             var detailBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
             var detailRow = 0;

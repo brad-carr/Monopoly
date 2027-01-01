@@ -229,6 +229,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                         serverTime = ServerTime.NowUnixNanos(),
                         room,
                     }, ctx.RequestAborted);
+                    ScheduleRoomCountdownIfNeeded(room);
                     break;
                 }
                 case "join_room":
@@ -253,6 +254,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                         serverTime = ServerTime.NowUnixNanos(),
                         room,
                     }, ctx.RequestAborted);
+                    ScheduleRoomCountdownIfNeeded(room);
                     break;
                 }
                 case "set_ready":
@@ -278,6 +280,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                         serverTime = ServerTime.NowUnixNanos(),
                         room,
                     }, ctx.RequestAborted);
+                    ScheduleRoomCountdownIfNeeded(room);
                     break;
                 }
                 case "leave_room":

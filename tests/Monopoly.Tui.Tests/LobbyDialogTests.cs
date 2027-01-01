@@ -749,7 +749,7 @@ public sealed class LobbyDialogTests
         showRoom("Room of Doom", 5, [("Brad", true), ("Arthur", true), ("Brad (me)", false)], null);
         app.LayoutAndDraw(true);
 
-        var awaitingPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<Label>().Any(l => l.Text.Contains("Awaiting players in")));
+        var awaitingPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<View>().SelectMany(sv => sv.SubViews.OfType<Label>()).Any(l => l.Text.Contains("Awaiting players in")));
         var waitingLbl = awaitingPanel.SubViews.OfType<Label>().First(l => l.Text.Contains("Waiting for"));
         // Waiting label should be dynamically positioned below the last player row (not hardcoded at Y=14)
         Assert.True(waitingLbl.Frame.Y < 14);
