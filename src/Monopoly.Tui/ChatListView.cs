@@ -34,7 +34,7 @@ public sealed class ChatListView : ListView
             {
                 SetAttribute(new Terminal.Gui.Drawing.Attribute(Color.Gray, _bg, TextStyle.Italic));
                 Move(0, row);
-                AddStr(line.Length > vp.Width ? line[..vp.Width] : line);
+                AddStr(Truncate(line, vp.Width));
                 continue;
             }
 
@@ -56,15 +56,21 @@ public sealed class ChatListView : ListView
                 AddStr(prefix);
                 SetAttribute(new Terminal.Gui.Drawing.Attribute(Color.White, _bg));
                 var maxRest = Math.Max(0, vp.Width - leading - prefix.Length);
-                AddStr(rest.Length > maxRest ? rest[..maxRest] : rest);
+                AddStr(Truncate(rest, maxRest));
             }
             else
             {
                 SetAttribute(new Terminal.Gui.Drawing.Attribute(Color.White, _bg));
                 Move(0, row);
-                AddStr(line.Length > vp.Width ? line[..vp.Width] : line);
+                AddStr(Truncate(line, vp.Width));
             }
         }
         return true;
     }
+
+    private static string Truncate(string text, int maxWidth) =>
+        maxWidth <= 0 ? "" :
+        text.Length <= maxWidth ? text :
+        maxWidth == 1 ? "…" :
+        text[..(maxWidth - 1)] + "…";
 }
