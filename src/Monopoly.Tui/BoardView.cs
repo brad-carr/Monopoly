@@ -778,8 +778,10 @@ public sealed class BoardView : View
 
             Move(statsX - 2, y);
             SetAttribute(p.IsBankrupt ? rowAttr : new Attribute(pColor, zebraBg));
-            var displayName = LocalPlayerId.HasValue && p.Id == LocalPlayerId.Value ? $"{p.Name} (me)" : p.Name;
-            AddStr($"{pill} {displayName,-11}");
+            var isBot = p.Name.EndsWith(" 🤖", StringComparison.Ordinal);
+            var cleanName = isBot ? p.Name[..^" 🤖".Length] : p.Name;
+            var displayName = LocalPlayerId.HasValue && p.Id == LocalPlayerId.Value ? $"{cleanName} (me)" : cleanName;
+            AddStr($"{pill} {displayName,-9}{(isBot ? "🤖" : "  ")}");
             SetAttribute(rowAttr);
             AddStr($" £{p.Cash,6} £{worth,6} {status,-7} ");
 

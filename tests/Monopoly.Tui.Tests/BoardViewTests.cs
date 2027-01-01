@@ -125,7 +125,7 @@ public sealed class BoardViewTests
         board.UpdateState(botView, eventLine: "Bob left — replaced by bot", dice: null);
         var screen = RenderHeadless(board);
 
-        Assert.Contains("Bob 🤖", screen);
+        Assert.Contains("Bob      🤖", screen);
         Assert.Contains("Bob left — replaced by bot", screen);
     }
 

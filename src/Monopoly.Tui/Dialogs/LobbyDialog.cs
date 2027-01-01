@@ -692,7 +692,9 @@ public static partial class TuiDialogs
                         new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightGreen, detailBg)));
                     awaitingDetails.Add(tick);
                 }
-                awaitingDetails.Add(new Label { X = 2, Y = detailRow++, Width = 24, Height = 1, Text = seatName });
+                var isBot = seatName.EndsWith(" 🤖", StringComparison.Ordinal);
+                var displayName = isBot ? $"{seatName[..^" 🤖".Length],-12} 🤖" : seatName;
+                awaitingDetails.Add(new Label { X = 2, Y = detailRow++, Width = 24, Height = 1, Text = displayName });
             }
             var openSlots = Math.Max(0, max - seats.Count);
             for (var oi = 0; oi < openSlots; oi++)

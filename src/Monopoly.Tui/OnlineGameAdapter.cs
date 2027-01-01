@@ -1,0 +1,170 @@
+using System.Text.Json;
+using Monopoly.Core.Abstractions;
+using Monopoly.Core.Data;
+using Monopoly.Core.Model;
+
+namespace Monopoly.Tui;
+
+/// <summary>
+/// Translates server WebSocket game messages (<c>initialise_game</c>, <c>game_event</c>,
+/// <c>player_action_required</c>, <c>game_ended</c>) into the core <see cref="GameView"/> /
+/// <see cref="GameAction"/> contracts used by the TUI.
+/// </summary>
+public sealed class OnlineGameAdapter
+{
+    private readonly Func<EditionData> _loadEdition;
+    private readonly Action<GameView, string?, (int Die1, int Die2, bool IsDouble, string PlayerName)?> _updateBoard;
+    private readonly Action<string, string, int> _sendActionResponse;
+    private readonly Action<GameView, IReadOnlyList<GameAction>, Action<GameAction>> _showActionPrompt;
+    private readonly Action? _onGameStarted;
+    private readonly Action? _onGameEnded;
+
+    public OnlineGameAdapter(
+        Func<EditionData> loadEdition,
+        Action<GameView, string?, (int Die1, int Die2, bool IsDouble, string PlayerName)?> updateBoard,
+        Action<string, string, int> sendActionResponse,
+        Action<GameView, IReadOnlyList<GameAction>, Action<GameAction>> showActionPrompt,
+        Action? onGameStarted = null,
+        Action? onGameEnded = null)
+    {
+        _loadEdition = loadEdition;
+        _updateBoard = updateBoard;
+        _sendActionResponse = sendActionResponse;
+        _showActionPrompt = showActionPrompt;
+        _onGameStarted = onGameStarted;
+        _onGameEnded = onGameEnded;
+    }
+
+    public GameView? LastView { get; private set; }
+    public (int Die1, int Die2, bool IsDouble, string PlayerName)? LastDice { get; private set; }
+
+    public void HandleInitialiseGame()
+    {
+        LastDice = null;
+        var ed = _loadEdition();
+        var props = ed.Board.Tiles
+            .Select(tl => new PropertySnapshot(tl.Position, null, 0, false))
+            .ToList();
+        var view = new GameView(0, AccountId.Bank, ed.Board.Tiles, [], props, 32, 12);
+        LastView = view;
+        _onGameStarted?.Invoke();
+        _updateBoard(view, "Starting online game...", null);
+    }
+
+    public void HandleGameEvent(JsonElement root)
+    {
+        var turnNumber = root.TryGetProperty("turnNumber", out var tn) ? tn.GetInt32() : 0;
+        var summary = root.TryGetProperty("summary", out var sm) ? sm.GetString() : null;
+        var currentIdStr = root.TryGetProperty("currentPlayerId", out var cid) ? cid.GetString() : null;
+        var currentPlayerId = Guid.TryParse(currentIdStr, out var cGuid) ? new AccountId(cGuid) : AccountId.Bank;
+
+        var eventType = root.TryGetProperty("eventType", out var et) ? et.GetString() : null;
+        if (eventType == "TurnStarted")
+            LastDice = null;
+
+        if (root.TryGetProperty("dice", out var diceEl) && diceEl.ValueKind == JsonValueKind.Object)
+        {
+            LastDice = (
+                diceEl.GetProperty("die1").GetInt32(),
+                diceEl.GetProperty("die2").GetInt32(),
+                diceEl.GetProperty("isDouble").GetBoolean(),
+                diceEl.GetProperty("playerName").GetString() ?? "?");
+        }
+
+        var onlinePlayers = new List<AccountSnapshot>();
+        if (root.TryGetProperty("players", out var pls) && pls.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var pEl in pls.EnumerateArray())
+            {
+                var pid = Guid.TryParse(pEl.GetProperty("id").GetString(), out var pGuid)
+                    ? new AccountId(pGuid)
+                    : new AccountId(Guid.NewGuid());
+                var pType = Enum.TryParse<AccountType>(pEl.GetProperty("type").GetString(), out var pt)
+                    ? pt
+                    : AccountType.Player;
+                var isBot = pEl.TryGetProperty("isBot", out var ib) && ib.GetBoolean();
+                var pName = pEl.GetProperty("name").GetString() ?? "?";
+                if (isBot) pName = $"{pName} 🤖";
+
+                onlinePlayers.Add(new AccountSnapshot(
+                    pid,
+                    pName,
+                    pEl.GetProperty("token").GetString() ?? "",
+                    pEl.GetProperty("cash").GetInt32(),
+                    pEl.GetProperty("position").GetInt32(),
+                    pEl.GetProperty("inJail").GetBoolean(),
+                    pEl.GetProperty("jailTurns").GetInt32(),
+                    0,
+                    pEl.GetProperty("isBankrupt").GetBoolean(),
+                    [],
+                    Type: pType));
+            }
+        }
+
+        var onlineProps = new List<PropertySnapshot>();
+        if (root.TryGetProperty("properties", out var prEl) && prEl.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var propEl in prEl.EnumerateArray())
+            {
+                var ownerStr = propEl.TryGetProperty("ownerId", out var oEl) && oEl.ValueKind == JsonValueKind.String
+                    ? oEl.GetString()
+                    : null;
+                AccountId? ownerId = Guid.TryParse(ownerStr, out var oGuid) ? new AccountId(oGuid) : null;
+                onlineProps.Add(new PropertySnapshot(
+                    propEl.GetProperty("position").GetInt32(),
+                    ownerId,
+                    propEl.GetProperty("houses").GetInt32(),
+                    propEl.GetProperty("isMortgaged").GetBoolean()));
+            }
+        }
+
+        var ed = _loadEdition();
+        var props = onlineProps.Count > 0
+            ? onlineProps
+            : ed.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
+        var playersWithOwned = onlinePlayers
+            .Select(p => p with { OwnedPositions = props.Where(pr => pr.OwnerId == p.Id).Select(pr => pr.Position).ToList() })
+            .ToList();
+
+        var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
+        LastView = view;
+        _updateBoard(view, summary, LastDice);
+    }
+
+    public void HandleActionRequired(JsonElement root)
+    {
+        var viewForPrompt = LastView;
+        if (viewForPrompt is null) return;
+
+        var roomId = root.TryGetProperty("roomId", out var arid) ? arid.GetString() ?? "" : "";
+        var requestId = root.TryGetProperty("requestId", out var reqId) ? reqId.GetString() ?? "" : "";
+
+        var parsedActions = new List<GameAction>();
+        if (root.TryGetProperty("validActions", out var vaEl) && vaEl.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var aEl in vaEl.EnumerateArray())
+            {
+                var kind = aEl.TryGetProperty("kind", out var k) ? k.GetString() ?? "EndTurn" : "EndTurn";
+                var pos = aEl.TryGetProperty("position", out var pEl) && pEl.ValueKind == JsonValueKind.Number
+                    ? pEl.GetInt32()
+                    : (int?)null;
+                var amt = aEl.TryGetProperty("amount", out var amEl) && amEl.ValueKind == JsonValueKind.Number
+                    ? amEl.GetInt32()
+                    : (int?)null;
+                parsedActions.Add(OnlineActionFormatter.ParseAction(kind, pos, amt));
+            }
+        }
+
+        if (parsedActions.Count == 0) return;
+
+        var chosenIdx = 0;
+        _showActionPrompt(viewForPrompt, parsedActions, action =>
+        {
+            var idx = parsedActions.IndexOf(action);
+            chosenIdx = idx >= 0 ? idx : 0;
+        });
+        _sendActionResponse(roomId, requestId, chosenIdx);
+    }
+
+    public void HandleGameEnded() => _onGameEnded?.Invoke();
+}
