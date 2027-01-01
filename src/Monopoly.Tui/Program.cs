@@ -255,6 +255,7 @@ var currentSettings = new TuiDialogs.GameSettings(
     Edition: configuredEdition ?? EditionLoader.DetectDefaultEdition());
 
 using var cts = new CancellationTokenSource();
+var returnToLobby = false;
 
 _ = Task.Run(async () =>
 {
@@ -509,8 +510,16 @@ _ = Task.Run(async () =>
                                     }
                                     uiApp.Invoke(() =>
                                     {
-                                        activeDlg?.RequestStop();
-                                        currentMenuDlg?.RequestStop();
+                                        if (activeDlg is not null)
+                                        {
+                                            activeDlg.Visible = false;
+                                            activeDlg.RequestStop();
+                                        }
+                                        if (currentMenuDlg is not null)
+                                        {
+                                            currentMenuDlg.Visible = false;
+                                            currentMenuDlg.RequestStop();
+                                        }
                                         app.SetDimmed(false);
                                         onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                                         activeOnlineGame = onlineGameTcs.Task;
@@ -613,12 +622,22 @@ _ = Task.Run(async () =>
                                             parsedActions.Add(OnlineActionFormatter.ParseAction(kind, pos, amt));
                                         }
                                     }
-                                    if (parsedActions.Count > 0 && lastOnlineView is not null)
+                                    if (parsedActions.Count > 0)
                                     {
-                                        var viewForPrompt = lastOnlineView;
                                         uiApp.Invoke(() =>
                                         {
-                                            currentMenuDlg?.RequestStop();
+                                            var viewForPrompt = lastOnlineView;
+                                            if (viewForPrompt is null) return;
+                                            if (activeDlg is not null)
+                                            {
+                                                activeDlg.Visible = false;
+                                                activeDlg.RequestStop();
+                                            }
+                                            if (currentMenuDlg is not null)
+                                            {
+                                                currentMenuDlg.Visible = false;
+                                                currentMenuDlg.RequestStop();
+                                            }
                                             var chosenIdx = 0;
                                             var (title, prompt) = TuiDialogs.GetPromptForActions(viewForPrompt, parsedActions);
                                             var (dlg, _) = TuiDialogs.CreateActionDialog(
@@ -743,43 +762,67 @@ _ = Task.Run(async () =>
                 }
             }, menuCts.Token);
 
-            uiApp.Invoke(() =>
+            if (returnToLobby)
             {
-                app.ResetState();
-                app.UpdateState(previewView, null, null);
-                app.SetDimmed(true);
-                var menuDlg = TuiDialogs.CreateMainMenuDialog(
-                    isOnlineConnected: isOnlineConnected,
-                    choice => menuTcs.TrySetResult(choice),
-                    out setOnlineStatus,
-                    app.GetScheme(),
-                    app.StatsTableBottomY,
-                    onSettings: ShowSettings,
-                    onLobby: ShowLobby);
-                currentMenuDlg = menuDlg;
-                try
+                returnToLobby = false;
+                menuCts.Cancel();
+                menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.EnterLobby);
+            }
+            else
+            {
+                uiApp.Invoke(() =>
                 {
-                    uiApp.Run(menuDlg);
-                }
-                finally
-                {
-                    currentMenuDlg = null;
-                    menuCts.Cancel();
-                    menuDlg.Dispose();
-                    app.SetDimmed(false);
-                }
-                if (activeOnlineGame is not null)
-                    menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.None);
-                else
-                    menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.Quit);
-            });
+                    app.ResetState();
+                    app.UpdateState(previewView, null, null);
+                    app.SetDimmed(true);
+                    var menuDlg = TuiDialogs.CreateMainMenuDialog(
+                        isOnlineConnected: isOnlineConnected,
+                        choice => menuTcs.TrySetResult(choice),
+                        out setOnlineStatus,
+                        app.GetScheme(),
+                        app.StatsTableBottomY,
+                        onSettings: ShowSettings,
+                        onLobby: ShowLobby);
+                    currentMenuDlg = menuDlg;
+                    try
+                    {
+                        uiApp.Run(menuDlg);
+                    }
+                    finally
+                    {
+                        currentMenuDlg = null;
+                        menuCts.Cancel();
+                        menuDlg.Dispose();
+                        app.SetDimmed(false);
+                    }
+                    if (activeOnlineGame is not null)
+                        menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.None);
+                    else
+                        menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.Quit);
+                });
+            }
 
             var menuChoice = await menuTcs.Task;
             if (activeOnlineGame is not null)
             {
                 await activeOnlineGame;
                 app.OnLeaveGame = null;
+                try
+                {
+                    using var healthHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(1) };
+                    using var resp = await healthHttp.GetAsync("http://localhost:5000/health", cts.Token);
+                    returnToLobby = resp.IsSuccessStatusCode;
+                }
+                catch
+                {
+                    returnToLobby = false;
+                }
                 continue;
+            }
+            if (returnToLobby)
+            {
+                returnToLobby = false;
+                menuChoice = TuiDialogs.MainMenuChoice.EnterLobby;
             }
             if (menuChoice == TuiDialogs.MainMenuChoice.Quit || menuChoice == TuiDialogs.MainMenuChoice.None)
             {
@@ -930,8 +973,16 @@ _ = Task.Run(async () =>
                                     }
                                     uiApp.Invoke(() =>
                                     {
-                                        activeDlg?.RequestStop();
-                                        currentMenuDlg?.RequestStop();
+                                        if (activeDlg is not null)
+                                        {
+                                            activeDlg.Visible = false;
+                                            activeDlg.RequestStop();
+                                        }
+                                        if (currentMenuDlg is not null)
+                                        {
+                                            currentMenuDlg.Visible = false;
+                                            currentMenuDlg.RequestStop();
+                                        }
                                         app.SetDimmed(false);
                                         onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                                         activeOnlineGame = onlineGameTcs.Task;
@@ -1034,12 +1085,22 @@ _ = Task.Run(async () =>
                                             parsedActions.Add(OnlineActionFormatter.ParseAction(kind, pos, amt));
                                         }
                                     }
-                                    if (parsedActions.Count > 0 && lastOnlineView is not null)
+                                    if (parsedActions.Count > 0)
                                     {
-                                        var viewForPrompt = lastOnlineView;
                                         uiApp.Invoke(() =>
                                         {
-                                            currentMenuDlg?.RequestStop();
+                                            var viewForPrompt = lastOnlineView;
+                                            if (viewForPrompt is null) return;
+                                            if (activeDlg is not null)
+                                            {
+                                                activeDlg.Visible = false;
+                                                activeDlg.RequestStop();
+                                            }
+                                            if (currentMenuDlg is not null)
+                                            {
+                                                currentMenuDlg.Visible = false;
+                                                currentMenuDlg.RequestStop();
+                                            }
                                             var chosenIdx = 0;
                                             var (title, prompt) = TuiDialogs.GetPromptForActions(viewForPrompt, parsedActions);
                                             var (dlg, _) = TuiDialogs.CreateActionDialog(

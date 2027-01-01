@@ -59,8 +59,8 @@ public sealed class GameSession
     public async Task RunAsync(CancellationToken ct = default)
     {
         var edition = EditionLoader.Load(EditionLoader.DefaultEdition);
-        var chance = new Deck(DeckType.Chance, edition.ChanceCards);
-        var chest = new Deck(DeckType.CommunityChest, edition.CommunityChestCards);
+        var chance = new Deck(DeckType.Chance, edition.ChanceCards, Random.Shared);
+        var chest = new Deck(DeckType.CommunityChest, edition.CommunityChestCards, Random.Shared);
 
         var personas = _seats.Select<RoomSeat, IPlayerPersona>(seat =>
             !seat.IsBot && seat.UserId is not null
