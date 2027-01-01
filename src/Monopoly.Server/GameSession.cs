@@ -135,41 +135,70 @@ public sealed class GameSession
                 }
                 : null;
 
-            var summary = gameEvent switch
+            var summary = FormatEvent(gameEvent, view);
+            await session.BroadcastAsync(session.CreateGameEventPayload(seq, gameEvent.GetType().Name, summary, dice, view), ct);
+        }
+
+        private static string FormatEvent(GameEvent gameEvent, GameView view)
+        {
+            string Name(AccountId id) => view.Players.FirstOrDefault(p => p.Id == id)?.Name ?? "?";
+            return gameEvent switch
             {
-                GameEvent.DiceRolled r => $"{view.Players.FirstOrDefault(p => p.Id == r.AccountId)?.Name ?? "?"} rolled {r.Die1}+{r.Die2}",
-                GameEvent.TurnStarted t => $"Turn {t.TurnNumber}: {view.Players.FirstOrDefault(p => p.Id == t.AccountId)?.Name ?? "?"}",
+                GameEvent.TurnStarted t => $"Turn {t.TurnNumber}: {Name(t.AccountId)}",
+                GameEvent.DiceRolled r => $"{Name(r.AccountId)} rolled {r.Die1}+{r.Die2}",
+                GameEvent.PlayerMoved m => $"{Name(m.AccountId)} moved to {view.Tiles[m.ToPosition].Name}" + (m.PassedGo ? " (passed Go)" : ""),
+                GameEvent.PropertyPurchased pp => $"{Name(pp.AccountId)} bought {pp.TileName} (£{pp.Price})",
+                GameEvent.PropertyDeclined pd => $"{Name(pd.AccountId)} declined {pd.TileName}",
+                GameEvent.RentPaid rp => $"{Name(rp.FromPlayerId)} paid £{rp.Amount} rent to {Name(rp.ToPlayerId)}",
+                GameEvent.TaxPaid tp => $"{Name(tp.AccountId)} paid £{tp.Amount} tax",
+                GameEvent.CardDrawn cd => $"{Name(cd.AccountId)} drew {cd.Deck}: {cd.Text}",
+                GameEvent.SentToJail sj => $"{Name(sj.AccountId)} sent to Jail",
+                GameEvent.ReleasedFromJail rj => $"{Name(rj.AccountId)} released from Jail ({rj.Reason})",
+                GameEvent.HouseBuilt hb => $"{Name(hb.AccountId)} built on {hb.TileName} ({hb.NewHouseCount})",
+                GameEvent.HouseSold hs => $"{Name(hs.AccountId)} sold house on {hs.TileName}",
+                GameEvent.PropertyMortgaged pm => $"{Name(pm.AccountId)} mortgaged {pm.TileName}",
+                GameEvent.PropertyUnmortgaged pu => $"{Name(pu.AccountId)} unmortgaged {pu.TileName}",
+                GameEvent.AuctionWon aw => $"{Name(aw.WinnerId)} won {aw.TileName} for £{aw.Amount}",
+                GameEvent.AuctionNoSale an => $"No sale for {an.TileName}",
+                GameEvent.FreeParkingCollected fp => $"{Name(fp.AccountId)} collected £{fp.Amount} from Free Parking",
                 _ => gameEvent.GetType().Name,
             };
-
-            await session.BroadcastAsync(new
-            {
-                type = "game_event",
-                serverTime = ServerTime.NowUnixNanos(),
-                roomId = session._roomId,
-                seq,
-                eventType = gameEvent.GetType().Name,
-                summary,
-                dice,
-                turnNumber = view.TurnNumber,
-                currentPlayerId = view.CurrentPlayerId.Value.ToString(),
-                freeParkingPot = view.FreeParkingPot,
-                players = view.Players.Select(p => new
-                {
-                    id = p.Id.Value.ToString(),
-                    name = p.Name,
-                    token = p.Token,
-                    cash = p.Cash,
-                    position = p.Position,
-                    inJail = p.InJail,
-                    jailTurns = p.JailTurns,
-                    isBankrupt = p.IsBankrupt,
-                    isBot = session._seats.Any(s => s.DisplayName == p.Name && (s.IsBot || (s.UserId is not null && session._replacedUsers.ContainsKey(s.UserId)))),
-                    type = p.Type.ToString(),
-                }).ToList(),
-            }, ct);
         }
     }
+
+    private object CreateGameEventPayload(int seq, string eventType, string summary, object? dice, GameView view) => new
+    {
+        type = "game_event",
+        serverTime = ServerTime.NowUnixNanos(),
+        roomId = _roomId,
+        seq,
+        eventType,
+        summary,
+        dice,
+        turnNumber = view.TurnNumber,
+        currentPlayerId = view.CurrentPlayerId.Value.ToString(),
+        freeParkingPot = view.FreeParkingPot,
+        players = view.Players.Select(p => new
+        {
+            id = p.Id.Value.ToString(),
+            name = p.Name,
+            token = p.Token,
+            cash = p.Cash,
+            position = p.Position,
+            inJail = p.InJail,
+            jailTurns = p.JailTurns,
+            isBankrupt = p.IsBankrupt,
+            isBot = _seats.Any(s => s.DisplayName == p.Name && (s.IsBot || (s.UserId is not null && _replacedUsers.ContainsKey(s.UserId)))),
+            type = p.Type.ToString(),
+        }).ToList(),
+        properties = view.Properties.Select(pr => new
+        {
+            position = pr.Position,
+            ownerId = pr.OwnerId?.Value.ToString(),
+            houses = pr.Houses,
+            isMortgaged = pr.IsMortgaged,
+        }).ToList(),
+    };
 
     private sealed class RemotePlayerPersona(
         GameSession session,
@@ -189,32 +218,9 @@ public sealed class GameSession
             _replacedByBot = true;
             session._replacedUsers[userId] = true;
             var seq = Interlocked.Increment(ref session._seq);
-            await session.BroadcastAsync(new
-            {
-                type = "game_event",
-                serverTime = ServerTime.NowUnixNanos(),
-                roomId = session._roomId,
-                seq,
-                eventType = "PlayerReplacedByBot",
-                summary = $"{Name} left — replaced by bot",
-                dice = (object?)null,
-                turnNumber = view.TurnNumber,
-                currentPlayerId = view.CurrentPlayerId.Value.ToString(),
-                freeParkingPot = view.FreeParkingPot,
-                players = view.Players.Select(p => new
-                {
-                    id = p.Id.Value.ToString(),
-                    name = p.Name,
-                    token = p.Token,
-                    cash = p.Cash,
-                    position = p.Position,
-                    inJail = p.InJail,
-                    jailTurns = p.JailTurns,
-                    isBankrupt = p.IsBankrupt,
-                    isBot = session._seats.Any(s => s.DisplayName == p.Name && (s.IsBot || (s.UserId is not null && session._replacedUsers.ContainsKey(s.UserId)))),
-                    type = p.Type.ToString(),
-                }).ToList(),
-            }, ct);
+            await session.BroadcastAsync(
+                session.CreateGameEventPayload(seq, "PlayerReplacedByBot", $"{Name} left — replaced by bot", null, view),
+                ct);
         }
 
         public async Task<GameAction> ChooseActionAsync(

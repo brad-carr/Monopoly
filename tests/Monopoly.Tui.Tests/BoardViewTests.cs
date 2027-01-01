@@ -117,7 +117,7 @@ public sealed class BoardViewTests
     {
         var view = CreateSampleGameView();
         var updatedPlayers = view.Players
-            .Select(p => p.Name == "Bob" ? p with { Name = "Bob [Bot]" } : p)
+            .Select(p => p.Name == "Bob" ? p with { Name = "Bob 🤖" } : p)
             .ToList();
         var botView = view with { Players = updatedPlayers };
 
@@ -125,7 +125,7 @@ public sealed class BoardViewTests
         board.UpdateState(botView, eventLine: "Bob left — replaced by bot", dice: null);
         var screen = RenderHeadless(board);
 
-        Assert.Contains("Bob [Bot]", screen);
+        Assert.Contains("Bob 🤖", screen);
         Assert.Contains("Bob left — replaced by bot", screen);
     }
 

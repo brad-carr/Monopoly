@@ -273,6 +273,7 @@ _ = Task.Run(async () =>
             Task? activeOnlineGame = null;
             TaskCompletionSource? onlineGameTcs = null;
             (int Die1, int Die2, bool IsDouble, string PlayerName)? lastOnlineDice = null;
+            GameView? lastOnlineView = null;
 
             void SaveConfig(TuiDialogs.GameSettings saved)
             {
@@ -527,6 +528,9 @@ _ = Task.Run(async () =>
                                     var summary = root.TryGetProperty("summary", out var sm) ? sm.GetString() : null;
                                     var currentIdStr = root.TryGetProperty("currentPlayerId", out var cid) ? cid.GetString() : null;
                                     var currentPlayerId = Guid.TryParse(currentIdStr, out var cGuid) ? new AccountId(cGuid) : AccountId.Bank;
+                                    var eventType = root.TryGetProperty("eventType", out var et) ? et.GetString() : null;
+                                    if (eventType == "TurnStarted")
+                                        lastOnlineDice = null;
                                     if (root.TryGetProperty("dice", out var diceEl) && diceEl.ValueKind == System.Text.Json.JsonValueKind.Object)
                                     {
                                         lastOnlineDice = (
@@ -544,7 +548,7 @@ _ = Task.Run(async () =>
                                             var pType = Enum.TryParse<AccountType>(pEl.GetProperty("type").GetString(), out var pt) ? pt : AccountType.Player;
                                             var isBot = pEl.TryGetProperty("isBot", out var ib) && ib.GetBoolean();
                                             var pName = pEl.GetProperty("name").GetString() ?? "?";
-                                            if (isBot) pName = $"{pName} [Bot]";
+                                            if (isBot) pName = $"{pName} 🤖";
                                             onlinePlayers.Add(new AccountSnapshot(
                                                 pid,
                                                 pName,
@@ -559,12 +563,31 @@ _ = Task.Run(async () =>
                                                 Type: pType));
                                         }
                                     }
+                                    var onlineProps = new List<PropertySnapshot>();
+                                    if (root.TryGetProperty("properties", out var prEl) && prEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                                    {
+                                        foreach (var propEl in prEl.EnumerateArray())
+                                        {
+                                            var ownerStr = propEl.TryGetProperty("ownerId", out var oEl) && oEl.ValueKind == System.Text.Json.JsonValueKind.String ? oEl.GetString() : null;
+                                            AccountId? ownerId = Guid.TryParse(ownerStr, out var oGuid) ? new AccountId(oGuid) : null;
+                                            onlineProps.Add(new PropertySnapshot(
+                                                propEl.GetProperty("position").GetInt32(),
+                                                ownerId,
+                                                propEl.GetProperty("houses").GetInt32(),
+                                                propEl.GetProperty("isMortgaged").GetBoolean()));
+                                        }
+                                    }
                                     var diceToShow = lastOnlineDice;
                                     uiApp.Invoke(() =>
                                     {
                                         var ed = EditionLoader.Load(currentSettings.Edition);
-                                        var props = ed.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
-                                        var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, onlinePlayers, props, 32, 12);
+                                        var props = onlineProps.Count > 0
+                                            ? onlineProps
+                                            : ed.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
+                                        var playersWithOwned = onlinePlayers.Select(p =>
+                                            p with { OwnedPositions = props.Where(pr => pr.OwnerId == p.Id).Select(pr => pr.Position).ToList() }).ToList();
+                                        var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
+                                        lastOnlineView = view;
                                         app.UpdateState(view, summary, diceToShow);
                                     });
                                 }
@@ -576,48 +599,37 @@ _ = Task.Run(async () =>
                                 {
                                     var actionRoomId = root.TryGetProperty("roomId", out var arid) ? arid.GetString() ?? "" : "";
                                     var requestId = root.TryGetProperty("requestId", out var reqId) ? reqId.GetString() ?? "" : "";
-                                    var labels = new List<string>();
+                                    var parsedActions = new List<GameAction>();
                                     if (root.TryGetProperty("validActions", out var vaEl) && vaEl.ValueKind == System.Text.Json.JsonValueKind.Array)
                                     {
-                                        var ed = EditionLoader.Load(currentSettings.Edition);
                                         foreach (var aEl in vaEl.EnumerateArray())
                                         {
-                                            var kind = aEl.TryGetProperty("kind", out var k) ? k.GetString() ?? "Action" : "Action";
+                                            var kind = aEl.TryGetProperty("kind", out var k) ? k.GetString() ?? "EndTurn" : "EndTurn";
                                             var pos = aEl.TryGetProperty("position", out var pEl) && pEl.ValueKind == System.Text.Json.JsonValueKind.Number ? pEl.GetInt32() : (int?)null;
                                             var amt = aEl.TryGetProperty("amount", out var amEl) && amEl.ValueKind == System.Text.Json.JsonValueKind.Number ? amEl.GetInt32() : (int?)null;
-                                            labels.Add(OnlineActionFormatter.Format(kind, pos, amt, ed.Board.Tiles, ed.CurrencySymbol));
+                                            parsedActions.Add(OnlineActionFormatter.ParseAction(kind, pos, amt));
                                         }
                                     }
-                                    if (labels.Count > 0)
+                                    if (parsedActions.Count > 0 && lastOnlineView is not null)
                                     {
+                                        var viewForPrompt = lastOnlineView;
                                         uiApp.Invoke(() =>
                                         {
+                                            currentMenuDlg?.RequestStop();
                                             var chosenIdx = 0;
-                                            var dlg = new Terminal.Gui.Views.Dialog
-                                            {
-                                                Title = " Your Move ",
-                                                Width = 52,
-                                                Height = Math.Min(18, labels.Count + 6),
-                                            };
-                                            dlg.SetScheme(app.GetScheme());
-                                            var list = new Terminal.Gui.Views.ListView
-                                            {
-                                                X = 1,
-                                                Y = 1,
-                                                Width = Terminal.Gui.ViewBase.Dim.Fill(1),
-                                                Height = Terminal.Gui.ViewBase.Dim.Fill(3),
-                                            };
-                                            list.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(labels));
-                                            list.SelectedItem = 0;
-                                            var okBtn = new Terminal.Gui.Views.Button { Text = "Choose", IsDefault = true };
-                                            okBtn.Accepting += (_, e) =>
-                                            {
-                                                chosenIdx = list.SelectedItem ?? 0;
-                                                dlg.RequestStop();
-                                                e.Handled = true;
-                                            };
-                                            dlg.Add(list);
-                                            dlg.AddButton(okBtn);
+                                            var (title, prompt) = TuiDialogs.GetPromptForActions(viewForPrompt, parsedActions);
+                                            var (dlg, _) = TuiDialogs.CreateActionDialog(
+                                                title,
+                                                prompt,
+                                                viewForPrompt,
+                                                parsedActions,
+                                                action =>
+                                                {
+                                                    var idx = parsedActions.IndexOf(action);
+                                                    chosenIdx = idx >= 0 ? idx : 0;
+                                                },
+                                                app.GetScheme(),
+                                                app.StatsTableBottomY);
                                             try { uiApp.Run(dlg); }
                                             finally { dlg.Dispose(); }
 
@@ -928,6 +940,9 @@ _ = Task.Run(async () =>
                                     var summary = root.TryGetProperty("summary", out var sm) ? sm.GetString() : null;
                                     var currentIdStr = root.TryGetProperty("currentPlayerId", out var cid) ? cid.GetString() : null;
                                     var currentPlayerId = Guid.TryParse(currentIdStr, out var cGuid) ? new AccountId(cGuid) : AccountId.Bank;
+                                    var eventType = root.TryGetProperty("eventType", out var et) ? et.GetString() : null;
+                                    if (eventType == "TurnStarted")
+                                        lastOnlineDice = null;
                                     if (root.TryGetProperty("dice", out var diceEl) && diceEl.ValueKind == System.Text.Json.JsonValueKind.Object)
                                     {
                                         lastOnlineDice = (
@@ -945,7 +960,7 @@ _ = Task.Run(async () =>
                                             var pType = Enum.TryParse<AccountType>(pEl.GetProperty("type").GetString(), out var pt) ? pt : AccountType.Player;
                                             var isBot = pEl.TryGetProperty("isBot", out var ib) && ib.GetBoolean();
                                             var pName = pEl.GetProperty("name").GetString() ?? "?";
-                                            if (isBot) pName = $"{pName} [Bot]";
+                                            if (isBot) pName = $"{pName} 🤖";
                                             onlinePlayers.Add(new AccountSnapshot(
                                                 pid,
                                                 pName,
@@ -960,12 +975,31 @@ _ = Task.Run(async () =>
                                                 Type: pType));
                                         }
                                     }
+                                    var onlineProps = new List<PropertySnapshot>();
+                                    if (root.TryGetProperty("properties", out var prEl) && prEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                                    {
+                                        foreach (var propEl in prEl.EnumerateArray())
+                                        {
+                                            var ownerStr = propEl.TryGetProperty("ownerId", out var oEl) && oEl.ValueKind == System.Text.Json.JsonValueKind.String ? oEl.GetString() : null;
+                                            AccountId? ownerId = Guid.TryParse(ownerStr, out var oGuid) ? new AccountId(oGuid) : null;
+                                            onlineProps.Add(new PropertySnapshot(
+                                                propEl.GetProperty("position").GetInt32(),
+                                                ownerId,
+                                                propEl.GetProperty("houses").GetInt32(),
+                                                propEl.GetProperty("isMortgaged").GetBoolean()));
+                                        }
+                                    }
                                     var diceToShow = lastOnlineDice;
                                     uiApp.Invoke(() =>
                                     {
                                         var ed = EditionLoader.Load(currentSettings.Edition);
-                                        var props = ed.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
-                                        var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, onlinePlayers, props, 32, 12);
+                                        var props = onlineProps.Count > 0
+                                            ? onlineProps
+                                            : ed.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
+                                        var playersWithOwned = onlinePlayers.Select(p =>
+                                            p with { OwnedPositions = props.Where(pr => pr.OwnerId == p.Id).Select(pr => pr.Position).ToList() }).ToList();
+                                        var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
+                                        lastOnlineView = view;
                                         app.UpdateState(view, summary, diceToShow);
                                     });
                                 }
@@ -977,48 +1011,37 @@ _ = Task.Run(async () =>
                                 {
                                     var actionRoomId = root.TryGetProperty("roomId", out var arid) ? arid.GetString() ?? "" : "";
                                     var requestId = root.TryGetProperty("requestId", out var reqId) ? reqId.GetString() ?? "" : "";
-                                    var labels = new List<string>();
+                                    var parsedActions = new List<GameAction>();
                                     if (root.TryGetProperty("validActions", out var vaEl) && vaEl.ValueKind == System.Text.Json.JsonValueKind.Array)
                                     {
-                                        var ed = EditionLoader.Load(currentSettings.Edition);
                                         foreach (var aEl in vaEl.EnumerateArray())
                                         {
-                                            var kind = aEl.TryGetProperty("kind", out var k) ? k.GetString() ?? "Action" : "Action";
+                                            var kind = aEl.TryGetProperty("kind", out var k) ? k.GetString() ?? "EndTurn" : "EndTurn";
                                             var pos = aEl.TryGetProperty("position", out var pEl) && pEl.ValueKind == System.Text.Json.JsonValueKind.Number ? pEl.GetInt32() : (int?)null;
                                             var amt = aEl.TryGetProperty("amount", out var amEl) && amEl.ValueKind == System.Text.Json.JsonValueKind.Number ? amEl.GetInt32() : (int?)null;
-                                            labels.Add(OnlineActionFormatter.Format(kind, pos, amt, ed.Board.Tiles, ed.CurrencySymbol));
+                                            parsedActions.Add(OnlineActionFormatter.ParseAction(kind, pos, amt));
                                         }
                                     }
-                                    if (labels.Count > 0)
+                                    if (parsedActions.Count > 0 && lastOnlineView is not null)
                                     {
+                                        var viewForPrompt = lastOnlineView;
                                         uiApp.Invoke(() =>
                                         {
+                                            currentMenuDlg?.RequestStop();
                                             var chosenIdx = 0;
-                                            var dlg = new Terminal.Gui.Views.Dialog
-                                            {
-                                                Title = " Your Move ",
-                                                Width = 52,
-                                                Height = Math.Min(18, labels.Count + 6),
-                                            };
-                                            dlg.SetScheme(app.GetScheme());
-                                            var list = new Terminal.Gui.Views.ListView
-                                            {
-                                                X = 1,
-                                                Y = 1,
-                                                Width = Terminal.Gui.ViewBase.Dim.Fill(1),
-                                                Height = Terminal.Gui.ViewBase.Dim.Fill(3),
-                                            };
-                                            list.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(labels));
-                                            list.SelectedItem = 0;
-                                            var okBtn = new Terminal.Gui.Views.Button { Text = "Choose", IsDefault = true };
-                                            okBtn.Accepting += (_, e) =>
-                                            {
-                                                chosenIdx = list.SelectedItem ?? 0;
-                                                dlg.RequestStop();
-                                                e.Handled = true;
-                                            };
-                                            dlg.Add(list);
-                                            dlg.AddButton(okBtn);
+                                            var (title, prompt) = TuiDialogs.GetPromptForActions(viewForPrompt, parsedActions);
+                                            var (dlg, _) = TuiDialogs.CreateActionDialog(
+                                                title,
+                                                prompt,
+                                                viewForPrompt,
+                                                parsedActions,
+                                                action =>
+                                                {
+                                                    var idx = parsedActions.IndexOf(action);
+                                                    chosenIdx = idx >= 0 ? idx : 0;
+                                                },
+                                                app.GetScheme(),
+                                                app.StatsTableBottomY);
                                             try { uiApp.Run(dlg); }
                                             finally { dlg.Dispose(); }
 
