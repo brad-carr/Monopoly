@@ -166,10 +166,31 @@ public sealed class GameSession
                 GameEvent.AuctionWon aw => $"{Name(aw.WinnerId)} won {aw.TileName} for {ccy}{aw.Amount}",
                 GameEvent.AuctionNoSale an => $"No sale for {an.TileName}",
                 GameEvent.FreeParkingCollected fp => $"{Name(fp.AccountId)} collected {ccy}{fp.Amount} from Free Parking",
-                GameEvent.TradeAccepted ta => $"{Name(ta.ToPlayerId)} accepted {Name(ta.FromPlayerId)}'s trade offer",
+                GameEvent.TradeAccepted ta => FormatTradeAccepted(ta, view, ccy, Name),
                 GameEvent.TradeRejected tr => $"{Name(tr.ToPlayerId)} rejected {Name(tr.FromPlayerId)}'s trade offer",
                 _ => gameEvent.GetType().Name,
             };
+        }
+
+        private static string FormatTradeAccepted(
+            GameEvent.TradeAccepted ta,
+            GameView view,
+            string ccy,
+            Func<AccountId, string> name)
+        {
+            var offered = new List<string>();
+            if (ta.OfferedCash > 0) offered.Add($"{ccy}{ta.OfferedCash}");
+            if (ta.OfferedPositions is { Count: > 0 })
+                offered.AddRange(ta.OfferedPositions.Select(p => view.Tiles[p].Name));
+
+            var requested = new List<string>();
+            if (ta.RequestedCash > 0) requested.Add($"{ccy}{ta.RequestedCash}");
+            if (ta.RequestedPositions is { Count: > 0 })
+                requested.AddRange(ta.RequestedPositions.Select(p => view.Tiles[p].Name));
+
+            var offeredText = offered.Count > 0 ? string.Join(", ", offered) : "nothing";
+            var requestedText = requested.Count > 0 ? string.Join(", ", requested) : "nothing";
+            return $"{name(ta.ToPlayerId)} accepted {name(ta.FromPlayerId)}'s trade ({offeredText} for {requestedText})";
         }
     }
 

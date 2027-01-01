@@ -273,6 +273,7 @@ _ = Task.Run(async () =>
             Terminal.Gui.Views.Dialog? currentMenuDlg = null;
             Task? activeOnlineGame = null;
             TaskCompletionSource? onlineGameTcs = null;
+            GameAction.ProposeTrade? lastProposedTrade = null;
 
             OnlineGameAdapter CreateOnlineAdapter(
                 Monopoly.Client.MonopolyWebSocketClient client,
@@ -332,6 +333,8 @@ _ = Task.Run(async () =>
                     onGameEnded: () => onlineGameTcs?.TrySetResult(),
                     sendExplicitAction: (roomId, requestId, actionIndex, action) =>
                     {
+                        if (action is GameAction.ProposeTrade sentTrade)
+                            lastProposedTrade = sentTrade;
                         object? actionPayload = action switch
                         {
                             GameAction.ProposeTrade pt => new
@@ -366,6 +369,16 @@ _ = Task.Run(async () =>
                             }
                             catch { }
                         });
+                    },
+                    onTradeRejected: summary =>
+                    {
+                        if (lastProposedTrade is { } trade)
+                        {
+                            var marker = summary.IndexOf(" rejected ", StringComparison.Ordinal);
+                            var rejectedBy = marker > 0 ? summary[..marker] : "Opponent";
+                            humanPersona.NotifyTradeRejected(trade, rejectedBy);
+                            lastProposedTrade = null;
+                        }
                     });
 
             void SaveConfig(TuiDialogs.GameSettings saved)

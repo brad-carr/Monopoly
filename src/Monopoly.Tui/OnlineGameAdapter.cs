@@ -19,6 +19,7 @@ public sealed class OnlineGameAdapter
     private readonly Action<GameView, IReadOnlyList<GameAction>, Action<GameAction>> _showActionPrompt;
     private readonly Action? _onGameStarted;
     private readonly Action? _onGameEnded;
+    private readonly Action<string>? _onTradeRejected;
 
     public OnlineGameAdapter(
         Func<EditionData> loadEdition,
@@ -27,7 +28,8 @@ public sealed class OnlineGameAdapter
         Action<GameView, IReadOnlyList<GameAction>, Action<GameAction>> showActionPrompt,
         Action? onGameStarted = null,
         Action? onGameEnded = null,
-        Action<string, string, int, GameAction>? sendExplicitAction = null)
+        Action<string, string, int, GameAction>? sendExplicitAction = null,
+        Action<string>? onTradeRejected = null)
     {
         _loadEdition = loadEdition;
         _updateBoard = updateBoard;
@@ -36,6 +38,7 @@ public sealed class OnlineGameAdapter
         _onGameStarted = onGameStarted;
         _onGameEnded = onGameEnded;
         _sendExplicitAction = sendExplicitAction;
+        _onTradeRejected = onTradeRejected;
     }
 
     public GameView? LastView { get; private set; }
@@ -64,6 +67,8 @@ public sealed class OnlineGameAdapter
         var eventType = root.TryGetProperty("eventType", out var et) ? et.GetString() : null;
         if (eventType == "TurnStarted")
             LastDice = null;
+        if (eventType == "TradeRejected" && summary is not null)
+            _onTradeRejected?.Invoke(summary);
 
         if (root.TryGetProperty("dice", out var diceEl) && diceEl.ValueKind == JsonValueKind.Object)
         {
