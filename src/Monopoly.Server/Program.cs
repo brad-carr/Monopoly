@@ -13,6 +13,52 @@ var lobby = new LobbyManager();
 long nextUserId = 0;
 var lobbySockets = new ConcurrentDictionary<string, WebSocket>();
 var roomSockets = new ConcurrentDictionary<string, ConcurrentDictionary<string, WebSocket>>();
+var roomCountdowns = new ConcurrentDictionary<string, CancellationTokenSource>();
+
+void CancelRoomCountdown(string roomId)
+{
+    if (roomCountdowns.TryRemove(roomId, out var oldCts))
+    {
+        oldCts.Cancel();
+        oldCts.Dispose();
+    }
+}
+
+void ScheduleRoomCountdownIfNeeded(RoomSummary? room)
+{
+    if (room is null) return;
+    CancelRoomCountdown(room.RoomId);
+    if (room.StartDeadline is not { } deadline) return;
+
+    var cts = new CancellationTokenSource();
+    roomCountdowns[room.RoomId] = cts;
+    var roomId = room.RoomId;
+    _ = Task.Run(async () =>
+    {
+        try
+        {
+            var delay = deadline - DateTimeOffset.UtcNow;
+            if (delay > TimeSpan.Zero)
+                await Task.Delay(delay, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            var (ok, started, _) = lobby.StartGame(roomId);
+            if (!ok || started is null) return;
+            await BroadcastAsync(lobbySockets.Values, new
+            {
+                type = "game_started",
+                serverTime = ServerTime.NowUnixNanos(),
+                roomId,
+                room = started,
+            }, CancellationToken.None);
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            roomCountdowns.TryRemove(roomId, out _);
+            cts.Dispose();
+        }
+    });
+}
 
 static async Task SendJsonAsync(WebSocket ws, object payload, CancellationToken ct)
 {
@@ -145,6 +191,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                         }, ctx.RequestAborted);
                         break;
                     }
+                    ScheduleRoomCountdownIfNeeded(room);
                     await BroadcastAsync(lobbySockets.Values, new
                     {
                         type = "room_updated",
@@ -169,6 +216,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                         }, ctx.RequestAborted);
                         break;
                     }
+                    ScheduleRoomCountdownIfNeeded(room);
                     await BroadcastAsync(lobbySockets.Values, new
                     {
                         type = "room_updated",
@@ -192,6 +240,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                         }, ctx.RequestAborted);
                         break;
                     }
+                    CancelRoomCountdown(roomId);
                     if (removed)
                     {
                         await BroadcastAsync(lobbySockets.Values, new

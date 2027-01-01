@@ -300,4 +300,31 @@ public sealed class LobbyManagerTests
         Assert.True(created.Room.DoubleGoOnLanding);
         Assert.False(created.Room.FreeParkingPot);
     }
+
+    [Fact]
+    public void StartGame_TransitionsWaitingFullReadyRoomToInProgress()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Brad");
+        lobby.Identify("u2", "Alice");
+
+        var created = lobby.CreateRoom("u1", "Start Me", maxPlayers: 2);
+        var roomId = created.Room!.RoomId;
+
+        // Not full yet -> cannot start
+        Assert.False(lobby.StartGame(roomId).Ok);
+
+        lobby.JoinRoom("u2", roomId);
+        // Full, but u2 not ready -> cannot start
+        Assert.False(lobby.StartGame(roomId).Ok);
+
+        lobby.SetPlayerReady("u2", roomId, true);
+        var started = lobby.StartGame(roomId);
+        Assert.True(started.Ok);
+        Assert.Equal("in_progress", started.Room!.Status);
+        Assert.Null(started.Room.StartDeadline);
+
+        // Already in progress -> cannot start again
+        Assert.False(lobby.StartGame(roomId).Ok);
+    }
 }

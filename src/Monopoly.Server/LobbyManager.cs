@@ -214,6 +214,23 @@ public sealed class LobbyManager
         }
     }
 
+    public (bool Ok, RoomSummary? Room, string? Error) StartGame(string roomId)
+    {
+        lock (_lock)
+        {
+            if (!_rooms.TryGetValue(roomId, out var room))
+                return (false, null, $"Room '{roomId}' not found.");
+            if (room.Status != "waiting")
+                return (false, null, "Game already in progress.");
+            if (room.Seats.Count < room.MaxPlayers || !room.Seats.All(s => s.IsReady))
+                return (false, null, "All players must join and be ready before starting.");
+
+            var started = room with { Status = "in_progress", StartDeadline = null };
+            _rooms[roomId] = started;
+            return (true, started, null);
+        }
+    }
+
     public LobbySnapshotPayload GetSnapshot() =>
         new(
             OnlineUsers: _users.Values.OrderBy(u => u.DisplayName).ToList(),
