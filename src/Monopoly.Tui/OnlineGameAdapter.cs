@@ -157,13 +157,11 @@ public sealed class OnlineGameAdapter
 
         if (parsedActions.Count == 0) return;
 
-        var chosenIdx = 0;
         _showActionPrompt(viewForPrompt, parsedActions, action =>
         {
             var idx = parsedActions.IndexOf(action);
-            chosenIdx = idx >= 0 ? idx : 0;
+            _sendActionResponse(roomId, requestId, idx >= 0 ? idx : 0);
         });
-        _sendActionResponse(roomId, requestId, chosenIdx);
     }
 
     public void HandleGameEnded() => _onGameEnded?.Invoke();

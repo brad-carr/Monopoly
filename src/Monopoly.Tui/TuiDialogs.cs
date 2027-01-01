@@ -538,10 +538,17 @@ public static partial class TuiDialogs
             if (step == -1)
             {
                 dialog.Title = " Propose Trade — Choose Partner ";
-                var maxOppName = opponents.Max(o => o.Name.Length);
+                var anyBot = opponents.Any(o => o.Name.EndsWith(" 🤖", StringComparison.Ordinal));
+                var maxOppName = opponents.Max(o => (o.Name.EndsWith(" 🤖", StringComparison.Ordinal) ? o.Name[..^" 🤖".Length] : o.Name).Length);
                 var maxOppCash = opponents.Max(o => o.Cash.ToString().Length);
                 var items = new System.Collections.ObjectModel.ObservableCollection<string>(
-                    opponents.Select(o => $" {o.Name.PadRight(maxOppName)}  (£{o.Cash.ToString().PadLeft(maxOppCash)})"));
+                    opponents.Select(o =>
+                    {
+                        var isBot = o.Name.EndsWith(" 🤖", StringComparison.Ordinal);
+                        var clean = isBot ? o.Name[..^" 🤖".Length] : o.Name;
+                        var botCol = anyBot ? (isBot ? " 🤖" : "   ") : "";
+                        return $" {clean.PadRight(maxOppName)}{botCol}  (£{o.Cash.ToString().PadLeft(maxOppCash)})";
+                    }));
                 var initialIdx = Math.Max(0, opponents.FindIndex(o => o.Id == targetId));
                 partnerList = new ListView
                 {

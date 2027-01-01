@@ -309,10 +309,15 @@ _ = Task.Run(async () =>
                         var dlgRef = getActiveDlg();
                         if (dlgRef is not null) { dlgRef.Visible = false; dlgRef.RequestStop(); }
                         if (currentMenuDlg is not null) { currentMenuDlg.Visible = false; currentMenuDlg.RequestStop(); }
-                        var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
-                        var (dlg, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, choose, app.GetScheme(), app.StatsTableBottomY);
-                        try { uiApp.Run(dlg); }
-                        finally { dlg.Dispose(); }
+                        _ = Task.Run(async () =>
+                        {
+                            try
+                            {
+                                var chosen = await humanPersona.ChooseActionAsync(view, actions, ct);
+                                choose(chosen);
+                            }
+                            catch { }
+                        });
                     },
                     onGameStarted: () =>
                     {
