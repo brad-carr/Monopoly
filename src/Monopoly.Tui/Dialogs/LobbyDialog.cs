@@ -134,6 +134,7 @@ public static partial class TuiDialogs
         {
             if (joinBtn is null) return;
             joinBtn.Enabled = roomsList.SelectedItem is { } sel && sel >= 0 && sel < roomIds.Count;
+            joinBtn.CanFocus = joinBtn.Enabled;
             joinBtn.IsDefault = joinBtn.Enabled;
             joinBtn.SetNeedsDraw();
         }
@@ -470,6 +471,14 @@ public static partial class TuiDialogs
         var step = 0; // 0 = Lobby, 1 = Create Room, 2 = Awaiting Players
         var backBtn = new Button { Text = "Back" };
         var createBtn = new Button { Text = "Create Room" };
+        createBtn.KeyDown += (_, e) =>
+        {
+            if (step == 0 && e.KeyCode == Terminal.Gui.Drivers.KeyCode.Tab && joinBtn is { Enabled: false })
+            {
+                chatInput.SetFocus();
+                e.Handled = true;
+            }
+        };
         var readyBtn = new Button { Text = "Count me in!", Visible = false };
         readyBtn.Accepting += (_, e) =>
         {
