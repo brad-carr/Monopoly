@@ -7,3 +7,6 @@ data/training/
 # JetBrains Rider / IDE
 .idea/
 src/Monopoly.Console/data/training/
+
+node_modules/
+src/Monopoly.Client/Generated/.stamp

@@ -10,4 +10,8 @@
     <ProjectReference Include="..\Monopoly.Core\Monopoly.Core.csproj" />
   </ItemGroup>
 
+  <Target Name="GenerateAsyncApiModels" BeforeTargets="BeforeBuild" Condition="'$(SkipAsyncApiCodegen)' != 'true'">
+    <Exec Command="make generate" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
 </Project>

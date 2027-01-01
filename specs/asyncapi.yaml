@@ -104,26 +104,26 @@ operations:
   sendLobbyClientMessages:
     action: send
     channel:
-      $ref: '#/channels/lobby'
+      $ref: '#/channels/ws'
     messages:
-      - $ref: '#/channels/lobby/messages/identify'
-      - $ref: '#/channels/lobby/messages/createRoom'
-      - $ref: '#/channels/lobby/messages/joinRoom'
-      - $ref: '#/channels/lobby/messages/leaveRoom'
-      - $ref: '#/channels/lobby/messages/sendLobbyChat'
+      - $ref: '#/channels/ws/messages/identify'
+      - $ref: '#/channels/ws/messages/createRoom'
+      - $ref: '#/channels/ws/messages/joinRoom'
+      - $ref: '#/channels/ws/messages/leaveRoom'
+      - $ref: '#/channels/ws/messages/sendLobbyChat'
 
   receiveLobbyServerMessages:
     action: receive
     channel:
-      $ref: '#/channels/lobby'
+      $ref: '#/channels/ws'
     messages:
-      - $ref: '#/channels/lobby/messages/welcome'
-      - $ref: '#/channels/lobby/messages/lobbySnapshot'
-      - $ref: '#/channels/lobby/messages/presenceUpdated'
-      - $ref: '#/channels/lobby/messages/roomUpdated'
-      - $ref: '#/channels/lobby/messages/roomRemoved'
-      - $ref: '#/channels/lobby/messages/lobbyChatMessage'
-      - $ref: '#/channels/lobby/messages/error'
+      - $ref: '#/channels/ws/messages/welcome'
+      - $ref: '#/channels/ws/messages/lobbySnapshot'
+      - $ref: '#/channels/ws/messages/presenceUpdated'
+      - $ref: '#/channels/ws/messages/roomUpdated'
+      - $ref: '#/channels/ws/messages/roomRemoved'
+      - $ref: '#/channels/ws/messages/lobbyChatMessage'
+      - $ref: '#/channels/ws/messages/error'
 
   sendRoomClientMessages:
     action: send
@@ -436,16 +436,6 @@ components:
         properties:
           type: { const: send_room_chat }
           text: { type: string, minLength: 1, maxLength: 500 }
-
-    GameStarted:
-      payload:
-        type: object
-        required: [type, sessionToken, accountId, view]
-        properties:
-          type: { const: game_started }
-          sessionToken: { type: string }
-          accountId: { type: string }
-          view: { $ref: '#/components/schemas/GameView' }
 
     EventOccurred:
       payload:

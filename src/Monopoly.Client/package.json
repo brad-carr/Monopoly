@@ -1,0 +1,7 @@
+{
+  "name": "monopoly-client-codegen",
+  "private": true,
+  "devDependencies": {
+    "@asyncapi/cli": "6.3.1"
+  }
+}
