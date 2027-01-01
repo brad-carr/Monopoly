@@ -613,8 +613,8 @@ public sealed class BoardView : View
         {
             if (showIcon)
             {
-                var leftCount = Math.Min(2, (visitors.Count + 1) / 2);
-                var leftX = icon == "?" ? startX + Math.Max(0, 4 - (leftCount * 2)) : startX;
+                var leftCount = icon == "?" ? Math.Min(2, visitors.Count) : Math.Min(2, (visitors.Count + 1) / 2);
+                var leftX = startX;
                 for (var vi = 0; vi < leftCount; vi++)
                 {
                     var idx = playerIndex.GetValueOrDefault(visitors[vi].Id, 0);
@@ -650,9 +650,11 @@ public sealed class BoardView : View
         if (showIcon)
         {
             var iconWidth = icon == "P" ? 3 : GetDisplayWidth(icon);
-            var iconX = icon == "P" || icon == "?"
-                ? startX + 4
-                : startX + (CellWidth - iconWidth) / 2;
+            var iconX = icon == "?"
+                ? startX + 5
+                : icon == "P"
+                    ? startX + 4
+                    : startX + (CellWidth - iconWidth) / 2;
             if (icon == "P")
             {
                 SetAttribute(new Attribute(Color.White, new Color(0, 80, 180)));

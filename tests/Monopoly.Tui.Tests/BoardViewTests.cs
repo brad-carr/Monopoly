@@ -129,6 +129,36 @@ public sealed class BoardViewTests
         Assert.Contains("Bob left — replaced by bot", screen);
     }
 
+    [Theory]
+    [InlineData(1, "┃❶    ?    ┃")]
+    [InlineData(2, "┃❶ ❷  ?    ┃")]
+    [InlineData(3, "┃❶ ❷  ?❸   ┃")]
+    [InlineData(4, "┃❶ ❷  ?❸ ❹ ┃")]
+    [InlineData(5, "┃❶ ❷ ❸ ❹ ❺ ┃")]
+    public void ChanceTile_VisitorPills_MatchCompactLayout(int count, string expectedRow)
+    {
+        var boardData = UkEditionLoader.LoadBoard();
+        var tiles = boardData.Tiles;
+        var players = new List<AccountSnapshot>
+        {
+            new(AccountId.Bank, "Bank", "", 15000, 0, false, 0, 0, false, [], Type: AccountType.Bank),
+            new(AccountId.FreeParking, "FreeParking", "", 0, 0, false, 0, 0, false, [], Type: AccountType.FreeParking),
+        };
+        for (var i = 0; i < count; i++)
+        {
+            players.Add(new(new AccountId(Guid.NewGuid()), $"P{i + 1}", "", 1500, 22, false, 0, 0, false, [], Type: AccountType.Player));
+        }
+
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+        var view = new GameView(1, players[2].Id, tiles, players, props, 32, 12);
+
+        var board = new BoardView();
+        board.UpdateState(view, eventLine: null, dice: null);
+        var screen = RenderHeadless(board);
+
+        Assert.Contains(expectedRow, screen);
+    }
+
     [Fact]
     public void LiveState_RendersBoardScoreboardDiceAndEvents()
     {
