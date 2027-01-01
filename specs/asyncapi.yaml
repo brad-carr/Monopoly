@@ -306,7 +306,7 @@ components:
         properties:
           type: { const: player_retired }
           accountId: { type: string }
-          reason: { type: string, enum: [disconnected, left] }
+          reason: { type: string, enum: [disconnected, left, timeout] }
           botName: { type: string, description: Random bot persona taking over the seat }
           view: { $ref: '#/components/schemas/GameView' }
 
@@ -346,6 +346,8 @@ components:
           type: { const: action_requested }
           requestId: { type: string }
           targetAccountId: { type: string }
+          timeoutMs: { type: [integer, 'null'], minimum: 1000, description: Optional turn/action idle timeout in ms }
+          expiresAt: { type: [string, 'null'], format: date-time, description: UTC deadline; omitted in offline mode }
           validActions:
             type: array
             items: { $ref: '#/components/schemas/GameAction' }
