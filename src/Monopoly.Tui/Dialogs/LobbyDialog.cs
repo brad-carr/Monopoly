@@ -490,10 +490,17 @@ public static partial class TuiDialogs
         joinBtn = new Button { Text = "Join Room", IsDefault = true, Enabled = false };
 
         var isHost = false;
+        Timer? countdownTimer = null;
+        void StopCountdown()
+        {
+            countdownTimer?.Dispose();
+            countdownTimer = null;
+        }
+        dialog.Disposing += (_, _) => StopCountdown();
         void SetStep(int nextStep)
         {
             step = nextStep;
-            if (step == 0) { isHost = false; readyBtn.Enabled = true; }
+            if (step == 0) { isHost = false; readyBtn.Enabled = true; StopCountdown(); }
             lobbyPanel.Visible = step == 0;
             createPanel.Visible = step == 1;
             awaitingPanel.Visible = step == 2;
@@ -674,17 +681,39 @@ public static partial class TuiDialogs
             awaitingDetails.SetNeedsLayout();
             awaitingDetails.SetNeedsDraw();
             awaitingCountdownLbl.Y = 3 + detailRow + 1;
+            StopCountdown();
             if (startDeadline is { } deadline)
             {
-                var secs = Math.Max(0, (int)Math.Ceiling((deadline - DateTimeOffset.UtcNow).TotalSeconds));
-                awaitingCountdownLbl.Text = $"Starting in {secs}s...";
+                void UpdateCountdownText()
+                {
+                    var secs = (int)Math.Ceiling((deadline - DateTimeOffset.UtcNow).TotalSeconds);
+                    awaitingCountdownLbl.Text = secs > 0 ? $"Starting in {secs}s..." : "Starting game...";
+                    awaitingCountdownLbl.SetNeedsDraw();
+                }
+                UpdateCountdownText();
+                countdownTimer = new Timer(_ =>
+                {
+                    var remaining = (deadline - DateTimeOffset.UtcNow).TotalSeconds;
+                    try
+                    {
+                        dialog.App?.Invoke(() =>
+                        {
+                            if (step != 2) { StopCountdown(); return; }
+                            UpdateCountdownText();
+                            if (remaining <= 0) StopCountdown();
+                        });
+                    }
+                    catch (Terminal.Gui.App.NotInitializedException)
+                    {
+                        StopCountdown();
+                    }
+                }, null, 250, 250);
             }
             else
             {
                 awaitingCountdownLbl.Text = "Waiting for remaining players to join...";
+                awaitingCountdownLbl.SetNeedsDraw();
             }
-            awaitingCountdownLbl.SetNeedsLayout();
-            awaitingCountdownLbl.SetNeedsDraw();
             SetStep(2);
         };
 
