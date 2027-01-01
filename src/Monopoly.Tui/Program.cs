@@ -684,7 +684,12 @@ _ = Task.Run(async () =>
                 var dlg = TuiDialogs.CreateLobbyDialog(
                     playerName,
                     onSendChat: text => _ = wsClient.SendLobbyChatAsync(text, lobbyCts.Token),
-                    onCreateRoom: (name, max, bots, minRank) => _ = wsClient.CreateRoomAsync(name, max, bots, minRank, ct: lobbyCts.Token),
+                    onCreateRoom: (name, max, bots, minRank) => _ = wsClient.CreateRoomAsync(
+                        name, max, bots, minRank,
+                        auctionOnDecline: currentSettings.OnlineRoom?.AuctionOnDecline ?? currentSettings.AuctionOnDecline,
+                        doubleGoOnLanding: currentSettings.OnlineRoom?.DoubleGoOnLanding ?? currentSettings.DoubleGoOnLanding,
+                        freeParkingPot: currentSettings.OnlineRoom?.FreeParkingPot ?? currentSettings.FreeParkingPot,
+                        ct: lobbyCts.Token),
                     onJoinRoom: rid => _ = wsClient.JoinRoomAsync(rid, ct: lobbyCts.Token),
                     out updateLobby,
                     out appendChat,
@@ -1101,7 +1106,12 @@ _ = Task.Run(async () =>
                     var dlg = TuiDialogs.CreateLobbyDialog(
                         playerName,
                         onSendChat: text => _ = wsClient.SendLobbyChatAsync(text, lobbyCts.Token),
-                        onCreateRoom: (name, max, bots, minRank) => _ = wsClient.CreateRoomAsync(name, max, bots, minRank, ct: lobbyCts.Token),
+                        onCreateRoom: (name, max, bots, minRank) => _ = wsClient.CreateRoomAsync(
+                        name, max, bots, minRank,
+                        auctionOnDecline: currentSettings.OnlineRoom?.AuctionOnDecline ?? currentSettings.AuctionOnDecline,
+                        doubleGoOnLanding: currentSettings.OnlineRoom?.DoubleGoOnLanding ?? currentSettings.DoubleGoOnLanding,
+                        freeParkingPot: currentSettings.OnlineRoom?.FreeParkingPot ?? currentSettings.FreeParkingPot,
+                        ct: lobbyCts.Token),
                         onJoinRoom: rid => _ = wsClient.JoinRoomAsync(rid, ct: lobbyCts.Token),
                         out updateLobby,
                         out appendChat,
