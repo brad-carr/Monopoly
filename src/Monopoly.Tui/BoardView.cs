@@ -7,6 +7,9 @@ namespace Monopoly.Tui;
 
 public sealed class BoardView : View
 {
+    public static string ActiveEditionName { get; set; } = "UK Edition";
+    public static string ActiveCurrencySymbol { get; set; } = "£";
+
     private const int CellWidth = 10;
     private static readonly string[] SolidPills = ["❶", "❷", "❸", "❹", "❺", "❻"];
     private static readonly string[] OutlinePills = ["①", "②", "③", "④", "⑤", "⑥"];
@@ -511,7 +514,18 @@ public sealed class BoardView : View
         var tile = view.Tiles[pos];
         var prop = view.Properties.FirstOrDefault(p => p.Position == pos);
         var visitors = playersByPos.GetValueOrDefault(pos) ?? [];
-        var name = CenterText(ShortNames.GetValueOrDefault(pos, tile.Name), CellWidth);
+        var rawName = pos switch
+        {
+            0 => $"GO +{ActiveCurrencySymbol}200",
+            10 => "JAIL/Vis",
+            12 => "Electric",
+            20 => "FREE PRK",
+            28 => "Water Wk",
+            30 => "GO JAIL!",
+            _ when ActiveEditionName == "UK Edition" => ShortNames.GetValueOrDefault(pos, tile.Name),
+            _ => Abbreviate(tile.Name, CellWidth),
+        };
+        var name = CenterText(rawName, CellWidth);
 
         var highlightColor = GetTileBorderHighlight(pos);
         var isHighlighted = highlightColor is not null;
@@ -695,7 +709,7 @@ public sealed class BoardView : View
         Attribute defaultAttr)
     {
         var y = startY;
-        var title = $"MONOPOLY (UK Edition) — Turn {view.TurnNumber}  [Free Parking: £{view.FreeParkingPot}]";
+        var title = $"MONOPOLY - {ActiveEditionName} — Turn {view.TurnNumber}  [Free Parking: {ActiveCurrencySymbol}{view.FreeParkingPot}]";
         SetAttribute(new Attribute(MonopolyTheme.Gold, defaultAttr.Background));
         Move(startX + Math.Max(0, (width - title.Length) / 2), y++);
         AddStr(title);
@@ -1167,6 +1181,37 @@ public sealed class BoardView : View
         foreach (var rune in text.EnumerateRunes())
             w += rune.Value > 0x2000 ? 2 : 1;
         return w;
+    }
+
+    private static string Abbreviate(string text, int maxWidth)
+    {
+        if (text.Length <= maxWidth)
+            return text;
+
+        var chars = text.ToCharArray();
+        var keep = new bool[chars.Length];
+        Array.Fill(keep, true);
+        var len = chars.Length;
+
+        for (var i = chars.Length - 1; i > 0 && len > maxWidth; i--)
+        {
+            var isWordStart = chars[i - 1] is ' ' or '-' or '.';
+            if (!isWordStart && "aeiouAEIOU".Contains(chars[i]))
+            {
+                keep[i] = false;
+                len--;
+            }
+        }
+
+        var sb = new System.Text.StringBuilder(len);
+        for (var i = 0; i < chars.Length; i++)
+        {
+            if (keep[i])
+                sb.Append(chars[i]);
+        }
+
+        var result = sb.ToString();
+        return result.Length <= maxWidth ? result : result[..maxWidth];
     }
 
     private static string CenterText(string text, int width)

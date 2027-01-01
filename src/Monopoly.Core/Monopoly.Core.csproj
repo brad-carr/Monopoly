@@ -11,6 +11,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Data/board.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Data/edition.*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Data/board.uk.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Data/chance.uk.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Data/community_chest.uk.json" CopyToOutputDirectory="PreserveNewest" />

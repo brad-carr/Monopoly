@@ -28,7 +28,8 @@ public sealed class ConfigStoreTests
                     AuctionOnDecline: false,
                     DoubleGoOnLanding: true,
                     FreeParkingPot: false,
-                    BotPersonas: ["Scrooge", "Del-boy"]));
+                    BotPersonas: ["Scrooge", "Del-boy"]),
+                Edition: "us");
 
             ConfigStore.Save(configPath, expected);
             var actual = ConfigStore.Load(configPath);
@@ -43,6 +44,7 @@ public sealed class ConfigStoreTests
             Assert.Equal(expected.Theme, actual.Theme);
             Assert.Equal(expected.Alignment, actual.Alignment);
             Assert.Equal(expected.BotPersonas, actual.BotPersonas);
+            Assert.Equal(expected.Edition, actual.Edition);
 
             Assert.NotNull(actual.OnlineRoom);
             Assert.Equal("Friday Night", actual.OnlineRoom!.RoomName);

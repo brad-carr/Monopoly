@@ -3077,7 +3077,8 @@ public static partial class TuiDialogs
         string? Theme = null,
         string? Alignment = null,
         string[]? BotPersonas = null,
-        OnlineRoomSettings? OnlineRoom = null);
+        OnlineRoomSettings? OnlineRoom = null,
+        string Edition = "uk");
 
     public static Dialog CreateNewGameDialog(
         GameSettings initial,
@@ -3087,6 +3088,7 @@ public static partial class TuiDialogs
         Action<GameSettings>? onSave = null,
         Action<string>? onThemeChanged = null,
         Action<string>? onAlignmentChanged = null,
+        Action<string>? onEditionChanged = null,
         bool isSettingsOnly = false)
     {
         var humans = Math.Clamp(initial.HumanPlayers, 0, 1);
@@ -3195,7 +3197,7 @@ public static partial class TuiDialogs
             auctionLbl.Y = rulesY;
             doubleGoLbl.Y = rulesY + 1;
             freeParkingLbl.Y = rulesY + 2;
-            hintContainer.Y = rulesY + 7;
+            hintContainer.Y = rulesY + 8;
             nameContainer.SetNeedsLayout();
             dialog.SetNeedsLayout();
             UpdateStartEnabled();
@@ -3379,6 +3381,50 @@ public static partial class TuiDialogs
         };
         dialog.Add(alignLbl);
 
+        var editions = Monopoly.Core.Data.EditionLoader.ListAvailableEditions().ToList();
+        if (editions.Count == 0)
+            editions.Add(new Monopoly.Core.Data.EditionSummary("uk", "UK Edition", "£"));
+        var initialEdition = string.IsNullOrWhiteSpace(initial.Edition)
+            ? Monopoly.Core.Data.EditionLoader.DetectDefaultEdition()
+            : initial.Edition;
+        var editionIdx = Math.Max(0, editions.FindIndex(ed => string.Equals(ed.Code, initialEdition, StringComparison.OrdinalIgnoreCase)));
+        var editionLbl = new Label
+        {
+            X = 2,
+            Y = Pos.Bottom(alignLbl),
+            Width = Dim.Fill(2),
+            Height = 1,
+            CanFocus = true,
+            Text = $"Edition:              [{editions[editionIdx].Name} ({editions[editionIdx].CurrencySymbol})]",
+        };
+        void RotateEdition(int delta)
+        {
+            editionIdx = (editionIdx + delta + editions.Count) % editions.Count;
+            var ed = editions[editionIdx];
+            editionLbl.Text = $"Edition:              [{ed.Name} ({ed.CurrencySymbol})]";
+            editionLbl.SetNeedsDraw();
+            onEditionChanged?.Invoke(ed.Code);
+        }
+        editionLbl.HasFocusChanged += (_, e) =>
+        {
+            if (e.NewValue)
+                SetHint(("←/→", MonopolyTheme.Gold), (" rotate edition", MonopolyTheme.Muted));
+        };
+        editionLbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
+            {
+                RotateEdition(+1);
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft)
+            {
+                RotateEdition(-1);
+                e.Handled = true;
+            }
+        };
+        dialog.Add(editionLbl);
+
         if (onSave is not null)
         {
             var saveBtn = new Button { Text = "Save", IsDefault = isSettingsOnly };
@@ -3394,6 +3440,7 @@ public static partial class TuiDialogs
                     HumanNames = humanNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray(),
                     Theme = themeNames[themeIdx],
                     Alignment = alignNames[alignIdx],
+                    Edition = editions[editionIdx].Code,
                 });
                 SetHint(("✓ Saved to config.toml", Terminal.Gui.Drawing.Color.BrightGreen));
                 if (isSettingsOnly)
@@ -3422,6 +3469,7 @@ public static partial class TuiDialogs
                     HumanNames = humanNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray(),
                     Theme = themeNames[themeIdx],
                     Alignment = alignNames[alignIdx],
+                    Edition = editions[editionIdx].Code,
                 };
                 dialog.RequestStop();
                 onStart(next);

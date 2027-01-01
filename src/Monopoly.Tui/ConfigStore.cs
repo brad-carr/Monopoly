@@ -17,6 +17,7 @@ public static class ConfigStore
         string[]? configuredBotPersonas = null;
         string? configuredTheme = null;
         string? configuredAlignment = null;
+        string? configuredEdition = null;
 
         string? onlineRoomName = null;
         var onlineMaxPlayers = 4;
@@ -84,6 +85,9 @@ public static class ConfigStore
                     case "alignment" when !string.IsNullOrWhiteSpace(val):
                         configuredAlignment = val;
                         break;
+                    case "edition" when !string.IsNullOrWhiteSpace(val):
+                        configuredEdition = val;
+                        break;
                 }
             }
         }
@@ -111,7 +115,8 @@ public static class ConfigStore
                     DoubleGoOnLanding: onlineDoubleGoOnLanding,
                     FreeParkingPot: onlineFreeParkingPot,
                     BotPersonas: onlineBotPersonas)
-                : null);
+                : null,
+            Edition: configuredEdition ?? Monopoly.Core.Data.EditionLoader.DetectDefaultEdition());
     }
 
     public static void Save(string configPath, TuiDialogs.GameSettings saved)
@@ -119,7 +124,8 @@ public static class ConfigStore
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
         var lines = new List<string>
         {
-            "# Monopoly (UK Edition) — User Configuration",
+            "# Monopoly — User Configuration",
+            $"edition = \"{saved.Edition}\"",
             $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? Environment.UserName}\"",
             $"render_delay_ms = {saved.RenderDelayMs}",
             $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",

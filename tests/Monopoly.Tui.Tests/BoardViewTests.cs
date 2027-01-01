@@ -101,7 +101,7 @@ public sealed class BoardViewTests
 
         var screen = RenderHeadless(board, cols: 130, rows: 50);
 
-        Assert.Contains("MONOPOLY (UK Edition)", screen);
+        Assert.Contains("MONOPOLY - UK Edition", screen);
         Assert.Contains("Turn 12", screen);
         Assert.Contains("Free Parking: £250", screen);
         Assert.Contains("Alice", screen);
@@ -339,7 +339,7 @@ public sealed class BoardViewTests
         board.HighlightedPositions = null;
         board.IsDimmed = false;
         var restored = RenderHeadless(board, cols: 130, rows: 60);
-        Assert.Contains("MONOPOLY (UK Edition)", restored);
+        Assert.Contains("MONOPOLY - UK Edition", restored);
     }
 
     [Fact]

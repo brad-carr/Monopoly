@@ -113,6 +113,7 @@ string[]? configuredBotPersonas = null;
 var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "monopoly", "config.toml");
 string? configuredTheme = null;
 string? configuredAlignment = null;
+string? configuredEdition = null;
 string? onlineRoomName = null;
 int onlineMaxPlayers = 4;
 int onlineBotCount = 1;
@@ -179,6 +180,9 @@ if (File.Exists(configPath))
             case "alignment" when !string.IsNullOrWhiteSpace(val):
                 configuredAlignment = val;
                 app.ApplyAlignment(val);
+                break;
+            case "edition" when !string.IsNullOrWhiteSpace(val):
+                configuredEdition = val;
                 break;
         }
     }
@@ -247,7 +251,8 @@ var currentSettings = new TuiDialogs.GameSettings(
             DoubleGoOnLanding: onlineDoubleGoOnLanding,
             FreeParkingPot: onlineFreeParkingPot,
             BotPersonas: onlineBotPersonas)
-        : null);
+        : null,
+    Edition: configuredEdition ?? EditionLoader.DetectDefaultEdition());
 
 using var cts = new CancellationTokenSource();
 
@@ -257,9 +262,13 @@ _ = Task.Run(async () =>
     {
         while (!cts.Token.IsCancellationRequested)
         {
-            var currentBoard = UkEditionLoader.LoadBoard();
+            var loadedEdition = EditionLoader.Load(currentSettings.Edition);
+            BoardView.ActiveEditionName = loadedEdition.Name;
+            BoardView.ActiveCurrencySymbol = loadedEdition.CurrencySymbol;
+            var currentBoard = loadedEdition.Board;
             var initialProps = currentBoard.Tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
             var previewView = new GameView(0, AccountId.Bank, currentBoard.Tiles, [], initialProps, 32, 12);
+            uiApp.Invoke(() => app.UpdateState(previewView, null, null));
 
             void SaveConfig(TuiDialogs.GameSettings saved)
             {
@@ -267,7 +276,8 @@ _ = Task.Run(async () =>
                 Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
                 File.WriteAllLines(configPath,
                 [
-                    "# Monopoly (UK Edition) — User Configuration",
+                    "# Monopoly — User Configuration",
+                    $"edition = \"{saved.Edition}\"",
                     $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? Environment.UserName}\"",
                     $"render_delay_ms = {saved.RenderDelayMs}",
                     $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",
@@ -301,18 +311,41 @@ _ = Task.Run(async () =>
 
             void ShowSettings()
             {
+                var savedEdition = currentSettings.Edition;
+                var saved = false;
                 var dlg = TuiDialogs.CreateNewGameDialog(
                     currentSettings,
-                    updated => SaveConfig(updated),
+                    updated => { saved = true; SaveConfig(updated); },
                     app.GetScheme(),
                     app.StatsTableBottomY,
-                    onSave: SaveConfig,
+                    onSave: updated => { saved = true; SaveConfig(updated); },
                     onThemeChanged: name => app.ApplyTheme(name),
                     onAlignmentChanged: name => app.ApplyAlignment(name),
+                    onEditionChanged: code =>
+                    {
+                        var ed = EditionLoader.Load(code);
+                        BoardView.ActiveEditionName = ed.Name;
+                        BoardView.ActiveCurrencySymbol = ed.CurrencySymbol;
+                        var props = ed.Board.Tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+                        previewView = new GameView(0, AccountId.Bank, ed.Board.Tiles, [], props, 32, 12);
+                        app.UpdateState(previewView, null, null);
+                    },
                     isSettingsOnly: true);
                 dlg.Title = " Settings ";
                 try { uiApp.Run(dlg); }
-                finally { dlg.Dispose(); }
+                finally
+                {
+                    dlg.Dispose();
+                    if (!saved && !string.Equals(BoardView.ActiveEditionName, EditionLoader.Load(savedEdition).Name, StringComparison.Ordinal))
+                    {
+                        var ed = EditionLoader.Load(savedEdition);
+                        BoardView.ActiveEditionName = ed.Name;
+                        BoardView.ActiveCurrencySymbol = ed.CurrencySymbol;
+                        var props = ed.Board.Tiles.Select(t => new PropertySnapshot(t.Position, null, 0, false)).ToList();
+                        previewView = new GameView(0, AccountId.Bank, ed.Board.Tiles, [], props, 32, 12);
+                        app.UpdateState(previewView, null, null);
+                    }
+                }
             }
 
             var isOnlineConnected = false;
@@ -447,7 +480,42 @@ _ = Task.Run(async () =>
                                 }
                                 else if (t == "initialise_game")
                                 {
-                                    uiApp.Invoke(() => activeDlg?.RequestStop());
+                                    var initRoster = new List<(string? UserId, string Name, string Token, bool IsBot)>();
+                                    if (root.TryGetProperty("roster", out var rEl))
+                                    {
+                                        foreach (var s in rEl.EnumerateArray())
+                                        {
+                                            initRoster.Add((
+                                                s.TryGetProperty("userId", out var uid) ? uid.GetString() : null,
+                                                s.TryGetProperty("displayName", out var dn) ? dn.GetString() ?? "Player" : "Player",
+                                                s.TryGetProperty("token", out var tk) ? tk.GetString() ?? "🎩" : "🎩",
+                                                s.TryGetProperty("isBot", out var ib) && ib.GetBoolean()));
+                                        }
+                                    }
+                                    var initRules = new GameRules();
+                                    if (root.TryGetProperty("houseRules", out var hr))
+                                    {
+                                        initRules = new GameRules(
+                                            AuctionOnDecline: hr.TryGetProperty("auctionOnDecline", out var aod) && aod.GetBoolean(),
+                                            DoubleGoOnLanding: hr.TryGetProperty("doubleGoOnLanding", out var dgol) && dgol.GetBoolean(),
+                                            FreeParkingPot: !hr.TryGetProperty("freeParkingPot", out var fpp) || fpp.GetBoolean());
+                                    }
+                                    uiApp.Invoke(() =>
+                                    {
+                                        activeDlg?.RequestStop();
+                                        var initPersonas = initRoster.Select< (string? UserId, string Name, string Token, bool IsBot), IPlayerPersona >(s =>
+                                            !s.IsBot && myUserId is not null && s.UserId == myUserId
+                                                ? new HumanTuiPersona(uiApp, s.Name, "🎩", app)
+                                                : new SmartBot(s.Name, "🚗")).ToArray();
+                                        _ = Task.Run(async () =>
+                                        {
+                                            var board = UkEditionLoader.LoadBoard();
+                                            var chance = new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards());
+                                            var chest = new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards());
+                                            var engine = new GameEngine(board, chance, chest, initPersonas, new RandomDiceRoller(), renderer, rules: initRules);
+                                            await engine.RunAsync();
+                                        });
+                                    });
                                 }
                                 else if (t == "lobby_chat_message")
                                 {
@@ -690,7 +758,42 @@ _ = Task.Run(async () =>
                                 }
                                 else if (t == "initialise_game")
                                 {
-                                    uiApp.Invoke(() => activeDlg?.RequestStop());
+                                    var initRoster = new List<(string? UserId, string Name, string Token, bool IsBot)>();
+                                    if (root.TryGetProperty("roster", out var rEl))
+                                    {
+                                        foreach (var s in rEl.EnumerateArray())
+                                        {
+                                            initRoster.Add((
+                                                s.TryGetProperty("userId", out var uid) ? uid.GetString() : null,
+                                                s.TryGetProperty("displayName", out var dn) ? dn.GetString() ?? "Player" : "Player",
+                                                s.TryGetProperty("token", out var tk) ? tk.GetString() ?? "🎩" : "🎩",
+                                                s.TryGetProperty("isBot", out var ib) && ib.GetBoolean()));
+                                        }
+                                    }
+                                    var initRules = new GameRules();
+                                    if (root.TryGetProperty("houseRules", out var hr))
+                                    {
+                                        initRules = new GameRules(
+                                            AuctionOnDecline: hr.TryGetProperty("auctionOnDecline", out var aod) && aod.GetBoolean(),
+                                            DoubleGoOnLanding: hr.TryGetProperty("doubleGoOnLanding", out var dgol) && dgol.GetBoolean(),
+                                            FreeParkingPot: !hr.TryGetProperty("freeParkingPot", out var fpp) || fpp.GetBoolean());
+                                    }
+                                    uiApp.Invoke(() =>
+                                    {
+                                        activeDlg?.RequestStop();
+                                        var initPersonas = initRoster.Select< (string? UserId, string Name, string Token, bool IsBot), IPlayerPersona >(s =>
+                                            !s.IsBot && myUserId is not null && s.UserId == myUserId
+                                                ? new HumanTuiPersona(uiApp, s.Name, "🎩", app)
+                                                : new SmartBot(s.Name, "🚗")).ToArray();
+                                        _ = Task.Run(async () =>
+                                        {
+                                            var board = UkEditionLoader.LoadBoard();
+                                            var chance = new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards());
+                                            var chest = new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards());
+                                            var engine = new GameEngine(board, chance, chest, initPersonas, new RandomDiceRoller(), renderer, rules: initRules);
+                                            await engine.RunAsync();
+                                        });
+                                    });
                                 }
                                 else if (t == "lobby_chat_message")
                                 {
@@ -797,8 +900,12 @@ _ = Task.Run(async () =>
             if (!await startTcs.Task)
                 continue;
 
-            var cc = UkEditionLoader.LoadChanceCards().ToArray();
-            var ch = UkEditionLoader.LoadCommunityChestCards().ToArray();
+            var activeEdition = EditionLoader.Load(currentSettings.Edition);
+            BoardView.ActiveEditionName = activeEdition.Name;
+            BoardView.ActiveCurrencySymbol = activeEdition.CurrencySymbol;
+            currentBoard = activeEdition.Board;
+            var cc = activeEdition.ChanceCards.ToArray();
+            var ch = activeEdition.CommunityChestCards.ToArray();
             Random.Shared.Shuffle(cc);
             Random.Shared.Shuffle(ch);
             Random.Shared.Shuffle(botFactories);
