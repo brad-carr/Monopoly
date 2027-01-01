@@ -38,4 +38,25 @@ public sealed class ChatListViewTests
         Assert.Contains("…", screen);
         Assert.DoesNotContain("new messages appear", screen);
     }
+
+    [Fact]
+    public void ChatListView_RendersRoomNamesInSystemNotices()
+    {
+        var win = new Window { Width = 44, Height = 5 };
+        var list = new ChatListView { X = 0, Y = 0, Width = 42, Height = 3 };
+        win.Add(list);
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(win);
+        app.Driver!.SetScreenSize(50, 8);
+
+        list.SetSource(new ObservableCollection<string>([
+            "* Room 'Friday Night' created",
+            "* Room 'Old Room' closed",
+        ]));
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver.ToString()!;
+        Assert.Contains("Friday Night", screen);
+        Assert.Contains("Old Room", screen);
+    }
 }

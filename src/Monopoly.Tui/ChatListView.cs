@@ -32,9 +32,25 @@ public sealed class ChatListView : ListView
             if (trimmed.StartsWith("* ", StringComparison.Ordinal) ||
                 trimmed == "new messages appear here...")
             {
-                SetAttribute(new Terminal.Gui.Drawing.Attribute(Color.Gray, _bg, TextStyle.Italic));
-                Move(0, row);
-                AddStr(Truncate(line, vp.Width));
+                var truncated = Truncate(line, vp.Width);
+                var q1 = truncated.IndexOf('\'');
+                var q2 = q1 >= 0 ? truncated.IndexOf('\'', q1 + 1) : -1;
+                if (q1 >= 0 && q2 > q1)
+                {
+                    Move(0, row);
+                    SetAttribute(new Terminal.Gui.Drawing.Attribute(Color.Gray, _bg, TextStyle.Italic));
+                    AddStr(truncated[..q1]);
+                    SetAttribute(new Terminal.Gui.Drawing.Attribute(Color.BrightCyan, _bg, TextStyle.Italic));
+                    AddStr(truncated[q1..(q2 + 1)]);
+                    SetAttribute(new Terminal.Gui.Drawing.Attribute(Color.Gray, _bg, TextStyle.Italic));
+                    AddStr(truncated[(q2 + 1)..]);
+                }
+                else
+                {
+                    SetAttribute(new Terminal.Gui.Drawing.Attribute(Color.Gray, _bg, TextStyle.Italic));
+                    Move(0, row);
+                    AddStr(truncated);
+                }
                 continue;
             }
 

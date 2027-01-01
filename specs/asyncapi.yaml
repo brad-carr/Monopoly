@@ -19,9 +19,9 @@ servers:
     description: Local development server over TLS (port 443)
 
 channels:
-  lobby:
-    address: /ws/lobby
-    description: Realtime online presence, room discovery, room creation, and lobby chat.
+  ws:
+    address: /ws
+    description: Single multiplexed WebSocket handling lobby presence, rooms, chat, and authoritative event-sourced gameplay for the connected user.
     messages:
       identify:
         $ref: '#/components/messages/Identify'
@@ -43,6 +43,12 @@ channels:
         $ref: '#/components/messages/RoomUpdated'
       roomRemoved:
         $ref: '#/components/messages/RoomRemoved'
+      gameStarted:
+        $ref: '#/components/messages/GameStarted'
+      gameEnded:
+        $ref: '#/components/messages/GameEnded'
+      initialiseGame:
+        $ref: '#/components/messages/InitialiseGame'
       lobbyChatMessage:
         $ref: '#/components/messages/LobbyChatMessage'
       error:
