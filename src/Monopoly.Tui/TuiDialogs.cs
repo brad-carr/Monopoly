@@ -15,30 +15,30 @@ public static partial class TuiDialogs
         return action switch
         {
             GameAction.BuyProperty b =>
-                $"Buy {TileName(b.Position)} (£{view.Tiles[b.Position].Price}" +
-                (me is not null ? $", new balance: £{me.Cash - view.Tiles[b.Position].Price})" : ")"),
+                $"Buy {TileName(b.Position)} ({BoardView.ActiveCurrencySymbol}{view.Tiles[b.Position].Price}" +
+                (me is not null ? $", new balance: {BoardView.ActiveCurrencySymbol}{me.Cash - view.Tiles[b.Position].Price})" : ")"),
             GameAction.DeclineProperty d =>
                 $"Decline {TileName(d.Position)} (send to auction)",
             GameAction.PayJailFine =>
-                "Pay £50 fine to leave Jail",
+                $"Pay {BoardView.ActiveCurrencySymbol}50 fine to leave Jail",
             GameAction.UseGetOutOfJailFreeCard =>
                 "Use Get Out of Jail Free card",
             GameAction.RollForJailDouble =>
                 "Roll for doubles",
             GameAction.PayIncomeTaxFlat f =>
-                $"Pay flat £{f.Amount}",
+                $"Pay flat {BoardView.ActiveCurrencySymbol}{f.Amount}",
             GameAction.PayIncomeTaxPercent pct =>
-                $"Pay 10% (£{pct.Amount})",
+                $"Pay 10% ({BoardView.ActiveCurrencySymbol}{pct.Amount})",
             GameAction.BuildHouse bh =>
-                $"Build on {TileName(bh.Position)} (-£{view.Tiles[bh.Position].HouseCost})",
+                $"Build on {TileName(bh.Position)} (-{BoardView.ActiveCurrencySymbol}{view.Tiles[bh.Position].HouseCost})",
             GameAction.SellHouse sh =>
-                $"Sell house on {TileName(sh.Position)} (+£{view.GetHouseSellProceeds(sh.Position)})",
+                $"Sell house on {TileName(sh.Position)} (+{BoardView.ActiveCurrencySymbol}{view.GetHouseSellProceeds(sh.Position)})",
             GameAction.MortgageProperty mp =>
-                $"Mortgage {TileName(mp.Position)} (+£{view.Tiles[mp.Position].MortgageValue})",
+                $"Mortgage {TileName(mp.Position)} (+{BoardView.ActiveCurrencySymbol}{view.Tiles[mp.Position].MortgageValue})",
             GameAction.UnmortgageProperty up =>
-                $"Unmortgage {TileName(up.Position)} (-£{view.GetUnmortgageCost(up.Position)})",
+                $"Unmortgage {TileName(up.Position)} (-{BoardView.ActiveCurrencySymbol}{view.GetUnmortgageCost(up.Position)})",
             GameAction.PlaceBid bid =>
-                $"Bid £{bid.Amount} on {TileName(bid.Position)}",
+                $"Bid {BoardView.ActiveCurrencySymbol}{bid.Amount} on {TileName(bid.Position)}",
             GameAction.PassAuction =>
                 "Pass auction",
             GameAction.AcceptTrade =>
@@ -145,7 +145,7 @@ public static partial class TuiDialogs
         {
             var buy = actions.OfType<GameAction.BuyProperty>().First();
             var tile = view.Tiles[buy.Position];
-            return ("Buy Property", $"{tile.Name} — Face value: £{tile.Price}");
+            return ("Buy Property", $"{tile.Name} — Face value: {BoardView.ActiveCurrencySymbol}{tile.Price}");
         }
 
         if (actions.Any(a => a is GameAction.RollForJailDouble or GameAction.PayJailFine))
@@ -158,8 +158,8 @@ public static partial class TuiDialogs
         {
             var bid = actions.OfType<GameAction.PlaceBid>().FirstOrDefault();
             var tile = bid is not null ? view.Tiles[bid.Position] : null;
-            var high = bid is not null && bid.HighBid > 0 ? $" (Current bid: £{bid.HighBid})" : "";
-            return ("Auction", tile is not null ? $"{tile.Name} — Face £{tile.Price}{high}" : "Place your bid:");
+            var high = bid is not null && bid.HighBid > 0 ? $" (Current bid: {BoardView.ActiveCurrencySymbol}{bid.HighBid})" : "";
+            return ("Auction", tile is not null ? $"{tile.Name} — Face {BoardView.ActiveCurrencySymbol}{tile.Price}{high}" : "Place your bid:");
         }
 
         if (actions.Any(a => a is GameAction.AcceptTrade or GameAction.RejectTrade))
@@ -193,20 +193,20 @@ public static partial class TuiDialogs
 
         var flowLines = new List<string>();
         if (trade.OfferedCash > 0)
-            flowLines.Add($"{myName}  ◄──  £{trade.OfferedCash}  ◄──  {fromName}");
+            flowLines.Add($"{myName}  ◄──  {BoardView.ActiveCurrencySymbol}{trade.OfferedCash}  ◄──  {fromName}");
         foreach (var pos in receivedProps)
-            flowLines.Add($"{myName}  ◄──  {view.Tiles[pos].Name} (£{view.Tiles[pos].Price})  ◄──  {fromName}");
+            flowLines.Add($"{myName}  ◄──  {view.Tiles[pos].Name} ({BoardView.ActiveCurrencySymbol}{view.Tiles[pos].Price})  ◄──  {fromName}");
 
         if (trade.RequestedCash > 0)
-            flowLines.Add($"{myName}  ──►  £{trade.RequestedCash}  ──►  {fromName}");
+            flowLines.Add($"{myName}  ──►  {BoardView.ActiveCurrencySymbol}{trade.RequestedCash}  ──►  {fromName}");
         foreach (var pos in givenProps)
-            flowLines.Add($"{myName}  ──►  {view.Tiles[pos].Name} (£{view.Tiles[pos].Price})  ──►  {fromName}");
+            flowLines.Add($"{myName}  ──►  {view.Tiles[pos].Name} ({BoardView.ActiveCurrencySymbol}{view.Tiles[pos].Price})  ──►  {fromName}");
 
         var totalPaid = trade.RequestedCash + givenProps.Sum(p => view.Tiles[p].Price);
         var totalReceived = trade.OfferedCash + receivedProps.Sum(p => view.Tiles[p].Price);
         var net = totalReceived - totalPaid;
         var pctText = totalPaid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / totalPaid)}%" : "";
-        var totalLine = $"Total: £{totalPaid} paid vs £{totalReceived} received ({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pctText} to you)";
+        var totalLine = $"Total: {BoardView.ActiveCurrencySymbol}{totalPaid} paid vs {BoardView.ActiveCurrencySymbol}{totalReceived} received ({(net >= 0 ? "+" : "-$")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pctText} to you)";
 
         var warningLines = new List<string>();
         if (me is not null && receivedProps.Count > 0)
@@ -252,13 +252,13 @@ public static partial class TuiDialogs
 
         var structuredFlows = new List<(string Arrow, string Item, Terminal.Gui.Drawing.Color Color)>();
         if (trade.OfferedCash > 0)
-            structuredFlows.Add(("◄──", $"£{trade.OfferedCash}", Terminal.Gui.Drawing.Color.BrightGreen));
+            structuredFlows.Add(("◄──", $"{BoardView.ActiveCurrencySymbol}{trade.OfferedCash}", Terminal.Gui.Drawing.Color.BrightGreen));
         foreach (var pos in receivedProps)
-            structuredFlows.Add(("◄──", $"{view.Tiles[pos].Name} (£{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightGreen));
+            structuredFlows.Add(("◄──", $"{view.Tiles[pos].Name} ({BoardView.ActiveCurrencySymbol}{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightGreen));
         if (trade.RequestedCash > 0)
-            structuredFlows.Add(("──►", $"£{trade.RequestedCash}", Terminal.Gui.Drawing.Color.BrightRed));
+            structuredFlows.Add(("──►", $"{BoardView.ActiveCurrencySymbol}{trade.RequestedCash}", Terminal.Gui.Drawing.Color.BrightRed));
         foreach (var pos in givenProps)
-            structuredFlows.Add(("──►", $"{view.Tiles[pos].Name} (£{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightRed));
+            structuredFlows.Add(("──►", $"{view.Tiles[pos].Name} ({BoardView.ActiveCurrencySymbol}{view.Tiles[pos].Price})", Terminal.Gui.Drawing.Color.BrightRed));
 
         var maxItemWidth = structuredFlows.Count > 0 ? structuredFlows.Max(f => f.Item.Length) : 0;
         foreach (var (arrow, item, color) in structuredFlows)
@@ -270,8 +270,8 @@ public static partial class TuiDialogs
         }
 
         rowY++;
-        var totalPrefix = $"Total: £{totalPaid} paid vs £{totalReceived} received ";
-        var deltaText = $"({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pctText} to you)";
+        var totalPrefix = $"Total: {BoardView.ActiveCurrencySymbol}{totalPaid} paid vs {BoardView.ActiveCurrencySymbol}{totalReceived} received ";
+        var deltaText = $"({(net >= 0 ? "+" : "-$")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pctText} to you)";
         AddRow(totalPrefix, normalAttr.Foreground, bg, x: 1);
         AddRow(deltaText, net > 0 ? Terminal.Gui.Drawing.Color.BrightGreen : net < 0 ? Terminal.Gui.Drawing.Color.BrightRed : Terminal.Gui.Drawing.Color.Gray, bg, x: 1 + totalPrefix.Length);
         rowY += 2;
@@ -379,7 +379,7 @@ public static partial class TuiDialogs
         string FormatPropLabel(int pos)
         {
             var tile = view.Tiles[pos];
-            return $" {tile.Name.PadRight(maxNameWidth)} (£{tile.Price.ToString().PadLeft(maxPriceWidth)})";
+            return $" {tile.Name.PadRight(maxNameWidth)} ({BoardView.ActiveCurrencySymbol}{tile.Price.ToString().PadLeft(maxPriceWidth)})";
         }
 
         var selectedOffer = rejectionMessage is not null ? new HashSet<int>(seed.OfferedPositions) : new HashSet<int>();
@@ -468,7 +468,7 @@ public static partial class TuiDialogs
                 : net < 0
                     ? Terminal.Gui.Drawing.Color.BrightRed
                     : Terminal.Gui.Drawing.Color.Gray;
-            deltaLbl.Text = $"Total: £{paid} paid vs £{received} received ({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pct} to you)";
+            deltaLbl.Text = $"Total: {BoardView.ActiveCurrencySymbol}{paid} paid vs {BoardView.ActiveCurrencySymbol}{received} received ({(net >= 0 ? "+" : "-$")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pct} to you)";
             deltaLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(deltaColor, bg)));
             deltaLbl.SetNeedsDraw();
@@ -547,7 +547,7 @@ public static partial class TuiDialogs
                         var isBot = o.Name.EndsWith(" 🤖", StringComparison.Ordinal);
                         var clean = isBot ? o.Name[..^" 🤖".Length] : o.Name;
                         var botCol = anyBot ? (isBot ? " 🤖" : "   ") : "";
-                        return $" {clean.PadRight(maxOppName)}{botCol}  (£{o.Cash.ToString().PadLeft(maxOppCash)})";
+                        return $" {clean.PadRight(maxOppName)}{botCol}  ({BoardView.ActiveCurrencySymbol}{o.Cash.ToString().PadLeft(maxOppCash)})";
                     }));
                 var initialIdx = Math.Max(0, opponents.FindIndex(o => o.Id == targetId));
                 partnerList = new ListView
@@ -712,7 +712,7 @@ public static partial class TuiDialogs
                     };
                 }
 
-                AddSeg("Cash offer (£):", normalAttr.Foreground);
+                AddSeg($"Cash offer ({BoardView.ActiveCurrencySymbol}):", normalAttr.Foreground);
                 var offerField = new TextField
                 {
                     X = 20,
@@ -726,10 +726,10 @@ public static partial class TuiDialogs
                     UpdateDelta();
                 });
                 contentContainer.Add(offerField);
-                AddSeg($"(max £{me?.Cash ?? 0})", Terminal.Gui.Drawing.Color.Gray, bg, 29);
+                AddSeg($"(max {BoardView.ActiveCurrencySymbol}{me?.Cash ?? 0})", Terminal.Gui.Drawing.Color.Gray, bg, 29);
                 rowY += 2;
 
-                AddSeg("Cash request (£):", normalAttr.Foreground);
+                AddSeg($"Cash request ({BoardView.ActiveCurrencySymbol}):", normalAttr.Foreground);
                 var reqField = new TextField
                 {
                     X = 20,
@@ -743,7 +743,7 @@ public static partial class TuiDialogs
                     UpdateDelta();
                 });
                 contentContainer.Add(reqField);
-                AddSeg($"(max £{target?.Cash ?? 0})", Terminal.Gui.Drawing.Color.Gray, bg, 29);
+                AddSeg($"(max {BoardView.ActiveCurrencySymbol}{target?.Cash ?? 0})", Terminal.Gui.Drawing.Color.Gray, bg, 29);
                 rowY++;
 
                 if (!string.IsNullOrEmpty(cashError))
@@ -766,12 +766,12 @@ public static partial class TuiDialogs
                 var confirmPriceW = allAmounts.Count > 0 ? allAmounts.Max(a => a.ToString().Length) : 0;
 
                 string FormatCashFlow(int amount) =>
-                    $"{"Cash".PadRight(confirmNameW)} (£{amount.ToString().PadLeft(confirmPriceW)})";
+                    $"{"Cash$".PadRight(confirmNameW)} ({BoardView.ActiveCurrencySymbol}{amount.ToString().PadLeft(confirmPriceW)})";
 
                 string FormatPropFlow(int pos)
                 {
                     var tile = view.Tiles[pos];
-                    return $"{tile.Name.PadRight(confirmNameW)} (£{tile.Price.ToString().PadLeft(confirmPriceW)})";
+                    return $"{tile.Name.PadRight(confirmNameW)} ({BoardView.ActiveCurrencySymbol}{tile.Price.ToString().PadLeft(confirmPriceW)})";
                 }
 
                 var flows = new List<(string Arrow, string Item, Terminal.Gui.Drawing.Color Color)>();
@@ -806,8 +806,8 @@ public static partial class TuiDialogs
                 var received = requestedCash + selectedRequest.Sum(p => view.Tiles[p].Price);
                 var net = received - paid;
                 var pct = paid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / paid)}%" : "";
-                var prefix = $"Total: £{paid} paid vs £{received} received ";
-                var delta = $"({(net >= 0 ? "+" : "-")}£{Math.Abs(net)}{pct} to you)";
+                var prefix = $"Total: {BoardView.ActiveCurrencySymbol}{paid} paid vs {BoardView.ActiveCurrencySymbol}{received} received ";
+                var delta = $"({(net >= 0 ? "+" : "-$")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pct} to you)";
                 AddSeg(prefix, normalAttr.Foreground, bg, 1);
                 AddSeg(delta, net > 0 ? Terminal.Gui.Drawing.Color.BrightGreen : net < 0 ? Terminal.Gui.Drawing.Color.BrightRed : Terminal.Gui.Drawing.Color.Gray, bg, 1 + prefix.Length);
                 rowY += 2;
@@ -920,14 +920,14 @@ public static partial class TuiDialogs
                 var maxRequest = target?.Cash ?? 0;
                 if (offeredCash > maxOffer)
                 {
-                    cashError = $"⚠ You only have £{maxOffer} cash to offer.";
+                    cashError = $"⚠ You only have {BoardView.ActiveCurrencySymbol}{maxOffer} cash to offer.";
                     focusRequestField = false;
                     RenderStep();
                     return;
                 }
                 if (requestedCash > maxRequest)
                 {
-                    cashError = $"⚠ {targetName} only has £{maxRequest} cash available.";
+                    cashError = $"⚠ {targetName} only has {BoardView.ActiveCurrencySymbol}{maxRequest} cash available.";
                     focusRequestField = true;
                     RenderStep();
                     return;
@@ -1083,7 +1083,7 @@ public static partial class TuiDialogs
 
         var waitingForRound = false;
         var passBtn = new Button { Text = "Pass" };
-        var bidBtn = new Button { Text = $"Bid £{initialBid.Amount}", IsDefault = true };
+        var bidBtn = new Button { Text = $"Bid {BoardView.ActiveCurrencySymbol}{initialBid.Amount}", IsDefault = true };
 
         passBtn.Accepting += (_, e) =>
         {
@@ -1157,7 +1157,7 @@ public static partial class TuiDialogs
                 content.Add(lbl);
             }
 
-            AddSeg($"Face value: £{tile.Price}", normalAttr.Foreground);
+            AddSeg($"Face value: {BoardView.ActiveCurrencySymbol}{tile.Price}", normalAttr.Foreground);
             rowY++;
 
             if (bid.HighBid > 0)
@@ -1171,7 +1171,7 @@ public static partial class TuiDialogs
                     if (recentBids.Count > 4)
                         recentBids.RemoveAt(0);
                 }
-                AddSeg($"Current bid: £{bid.HighBid}{bidderSuffix}", Terminal.Gui.Drawing.Color.BrightYellow);
+                AddSeg($"Current bid: {BoardView.ActiveCurrencySymbol}{bid.HighBid}{bidderSuffix}", Terminal.Gui.Drawing.Color.BrightYellow);
                 if (recentBids.Count > 1)
                 {
                     var parts = new List<string>();
@@ -1182,9 +1182,9 @@ public static partial class TuiDialogs
                         var b = sep >= 0 ? raw[..sep] : "";
                         var amt = sep >= 0 ? raw[(sep + 1)..] : raw;
                         if (b == prevBidder && parts.Count > 0)
-                            parts[^1] += $", £{amt}";
+                            parts[^1] += $", {BoardView.ActiveCurrencySymbol}{amt}";
                         else
-                            parts.Add(string.IsNullOrEmpty(b) ? $"£{amt}" : $"{b} £{amt}");
+                            parts.Add(string.IsNullOrEmpty(b) ? $"{BoardView.ActiveCurrencySymbol}{amt}" : $"{b} {BoardView.ActiveCurrencySymbol}{amt}");
                         prevBidder = b;
                     }
                     rowY++;
@@ -1199,19 +1199,19 @@ public static partial class TuiDialogs
 
             if (me is not null)
             {
-                AddSeg($"Your cash: £{me.Cash} (after bid: £{me.Cash - bid.Amount})", Terminal.Gui.Drawing.Color.Gray);
+                AddSeg($"Your cash: {BoardView.ActiveCurrencySymbol}{me.Cash} (after bid: {BoardView.ActiveCurrencySymbol}{me.Cash - bid.Amount})", Terminal.Gui.Drawing.Color.Gray);
                 rowY++;
             }
 
             rowY++;
             var diff = bid.Amount - tile.Price;
             var pct = tile.Price > 0 ? (int)Math.Round(diff * 100.0 / tile.Price) : 0;
-            var bidPrefix = $"Suggested bid: £{bid.Amount} ";
+            var bidPrefix = $"Suggested bid: {BoardView.ActiveCurrencySymbol}{bid.Amount} ";
             var deltaText = diff == 0
-                ? "(£0 / 0% vs face)"
+                ? $"({BoardView.ActiveCurrencySymbol}0 / 0% vs face)"
                 : diff < 0
-                    ? $"(-£{Math.Abs(diff)} / {pct}% vs face)"
-                    : $"(+£{diff} / +{pct}% vs face)";
+                    ? $"(-{BoardView.ActiveCurrencySymbol}{Math.Abs(diff)} / {pct}% vs face)"
+                    : $"(+{BoardView.ActiveCurrencySymbol}{diff} / +{pct}% vs face)";
             var deltaColor = diff < 0
                 ? Terminal.Gui.Drawing.Color.BrightGreen
                 : diff > 0
@@ -1266,7 +1266,7 @@ public static partial class TuiDialogs
             }
 
             bidBtn.Enabled = true;
-            bidBtn.Text = $"Bid £{bid.Amount}";
+            bidBtn.Text = $"Bid {BoardView.ActiveCurrencySymbol}{bid.Amount}";
             bidBtn.SetFocus();
             content.SetNeedsLayout();
             content.SetNeedsDraw();
@@ -1363,7 +1363,7 @@ public static partial class TuiDialogs
 
         var dialog = new Dialog
         {
-            Title = shortfall > 0 ? $" Raise Funds — Shortfall £{shortfall} " : " Raise Funds ",
+            Title = shortfall > 0 ? $" Raise Funds — Shortfall {BoardView.ActiveCurrencySymbol}{shortfall} " : " Raise Funds ",
             X = ComputeDialogPos(minTop).X,
             Y = ComputeDialogPos(minTop).Y,
             Width = 68,
@@ -1457,8 +1457,8 @@ public static partial class TuiDialogs
             if (shortfall > 0)
             {
                 footerLbl.Text = remaining > 0
-                    ? $"Selected: +£{proceeds} (new balance: £{newBalance} — shortfall: £{remaining})"
-                    : $"Selected: +£{proceeds} (new balance: £{newBalance} — covered!)";
+                    ? $"Selected: +{BoardView.ActiveCurrencySymbol}{proceeds} (new balance: {BoardView.ActiveCurrencySymbol}{newBalance} — shortfall: {BoardView.ActiveCurrencySymbol}{remaining})"
+                    : $"Selected: +{BoardView.ActiveCurrencySymbol}{proceeds} (new balance: {BoardView.ActiveCurrencySymbol}{newBalance} — covered!)";
                 footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                     new Terminal.Gui.Drawing.Attribute(
                         remaining > 0 ? Terminal.Gui.Drawing.Color.BrightRed : Terminal.Gui.Drawing.Color.BrightGreen,
@@ -1466,7 +1466,7 @@ public static partial class TuiDialogs
             }
             else
             {
-                footerLbl.Text = $"Selected: +£{proceeds} (new balance: £{newBalance})";
+                footerLbl.Text = $"Selected: +{BoardView.ActiveCurrencySymbol}{proceeds} (new balance: {BoardView.ActiveCurrencySymbol}{newBalance})";
             }
 
             var map = new Dictionary<int, Terminal.Gui.Drawing.Color>();
@@ -1493,13 +1493,13 @@ public static partial class TuiDialogs
                 if (count > houses)
                 {
                     var total = StepProceeds(idx, count);
-                    return $" {ActionName(a).PadRight(maxNameW)} [M]   (+£{total.ToString().PadLeft(maxAmtW)})";
+                    return $" {ActionName(a).PadRight(maxNameW)} [M]   (+{BoardView.ActiveCurrencySymbol}{total.ToString().PadLeft(maxAmtW)})";
                 }
                 var shownAmt = count > 0 ? count * unitProceeds : unitProceeds;
                 var ea = count > 0 ? "" : " ea";
-                return $" {ActionName(a).PadRight(maxNameW)} [{count}/{houses}] (+£{shownAmt.ToString().PadLeft(maxAmtW)}{ea})";
+                return $" {ActionName(a).PadRight(maxNameW)} [{count}/{houses}] (+{BoardView.ActiveCurrencySymbol}{shownAmt.ToString().PadLeft(maxAmtW)}{ea})";
             }
-            return $" {ActionName(a).PadRight(maxNameW)}       (+£{unitProceeds.ToString().PadLeft(maxAmtW)})";
+            return $" {ActionName(a).PadRight(maxNameW)}       (+{BoardView.ActiveCurrencySymbol}{unitProceeds.ToString().PadLeft(maxAmtW)})";
         }
 
         var rowLabels = new Label[raiseActions.Count];
@@ -1798,15 +1798,15 @@ public static partial class TuiDialogs
             dialog.Add(lbl);
         }
 
-        AddSeg($"Face value: £{tile.Price}", normalAttr.Foreground);
+        AddSeg($"Face value: {BoardView.ActiveCurrencySymbol}{tile.Price}", normalAttr.Foreground);
         rowY++;
 
         if (me is not null)
         {
-            var prefix = $"Your cash:  £{me.Cash} → ";
+            var prefix = $"Your cash:  {BoardView.ActiveCurrencySymbol}{me.Cash} → ";
             AddSeg(prefix, Terminal.Gui.Drawing.Color.Gray, bg, 1);
             AddSeg(
-                $"£{cashAfter}",
+                $"{BoardView.ActiveCurrencySymbol}{cashAfter}",
                 cashAfter >= 200 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.BrightYellow,
                 bg,
                 1 + prefix.Length);
@@ -1837,7 +1837,7 @@ public static partial class TuiDialogs
             e.Handled = true;
         };
 
-        var buyBtn = new Button { Text = $"Buy £{tile.Price}", IsDefault = true };
+        var buyBtn = new Button { Text = $"Buy {BoardView.ActiveCurrencySymbol}{tile.Price}", IsDefault = true };
         buyBtn.Accepting += (_, e) =>
         {
             onSelected(buy);
@@ -1901,8 +1901,8 @@ public static partial class TuiDialogs
         if (me is not null)
         {
             var canPayFine = actions.Any(a => a is GameAction.PayJailFine);
-            var fineSuffix = canPayFine ? $" (after £50 fine: £{me.Cash - 50})" : "";
-            AddSeg($"Your cash: £{me.Cash}{fineSuffix}", Terminal.Gui.Drawing.Color.Gray);
+            var fineSuffix = canPayFine ? $" (after {BoardView.ActiveCurrencySymbol}50 fine: {BoardView.ActiveCurrencySymbol}{me.Cash - 50})" : "";
+            AddSeg($"Your cash: {BoardView.ActiveCurrencySymbol}{me.Cash}{fineSuffix}", Terminal.Gui.Drawing.Color.Gray);
             rowY++;
         }
 
@@ -1920,7 +1920,7 @@ public static partial class TuiDialogs
 
         if (actions.OfType<GameAction.PayJailFine>().FirstOrDefault() is { } payAction)
         {
-            var payBtn = new Button { Text = "Pay £50" };
+            var payBtn = new Button { Text = $"Pay {BoardView.ActiveCurrencySymbol}50" };
             payBtn.Accepting += (_, e) =>
             {
                 onSelected(payAction);
@@ -1970,7 +1970,7 @@ public static partial class TuiDialogs
             GameAction.PayIncomeTaxPercent p => p.Amount,
             _ => 200,
         };
-        var reason = chosen is GameAction.PayIncomeTaxPercent ? "10% of cash" : "flat £200";
+        var reason = chosen is GameAction.PayIncomeTaxPercent ? "10% of cash" : $"flat {BoardView.ActiveCurrencySymbol}200";
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
 
         var dialog = new Dialog
@@ -1994,7 +1994,7 @@ public static partial class TuiDialogs
             Y = 1,
             Width = Dim.Fill(1),
             Height = 1,
-            Text = $"Income Tax due: £{amount} ({reason} — greater of £200 or 10%)",
+            Text = $"Income Tax due: {BoardView.ActiveCurrencySymbol}{amount} ({reason} — greater of {BoardView.ActiveCurrencySymbol}200 or 10%)",
         };
         lbl1.SetScheme(new Terminal.Gui.Drawing.Scheme(
             new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightRed, bg)));
@@ -2008,14 +2008,14 @@ public static partial class TuiDialogs
                 Y = 2,
                 Width = Dim.Fill(1),
                 Height = 1,
-                Text = $"Your cash: £{me.Cash} (after tax: £{me.Cash - amount})",
+                Text = $"Your cash: {BoardView.ActiveCurrencySymbol}{me.Cash} (after tax: {BoardView.ActiveCurrencySymbol}{me.Cash - amount})",
             };
             lbl2.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
             dialog.Add(lbl2);
         }
 
-        var payBtn = new Button { Text = $"Pay £{amount}", IsDefault = true };
+        var payBtn = new Button { Text = $"Pay {BoardView.ActiveCurrencySymbol}{amount}", IsDefault = true };
         payBtn.Accepting += (_, e) =>
         {
             onSelected(chosen);
@@ -2078,7 +2078,7 @@ public static partial class TuiDialogs
                 Y = rowY++,
                 Width = Dim.Fill(1),
                 Height = 1,
-                Text = $"Cash: £{me.Cash}  |  Worth: £{view.GetNetWorth(me)}",
+                Text = $"Cash: {BoardView.ActiveCurrencySymbol}{me.Cash}  |  Worth: {BoardView.ActiveCurrencySymbol}{view.GetNetWorth(me)}",
             };
             cashLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.Gray, bg)));
@@ -2280,10 +2280,10 @@ public static partial class TuiDialogs
 
         string FormatRow(GameAction a) => a switch
         {
-            GameAction.BuildHouse b => $" {view.Tiles[b.Position].Name.PadRight(maxNameW)}  (-£{view.Tiles[b.Position].HouseCost})",
-            GameAction.SellHouse s => $" ⌂ {view.Tiles[s.Position].Name.PadRight(maxNameW)}  (+£{view.Tiles[s.Position].HouseCost / 2})",
-            GameAction.MortgageProperty m => $" {view.Tiles[m.Position].Name.PadRight(maxNameW)}  (+£{view.Tiles[m.Position].MortgageValue})",
-            GameAction.UnmortgageProperty u => $" {view.Tiles[u.Position].Name.PadRight(maxNameW)}  (-£{(int)Math.Ceiling(view.Tiles[u.Position].MortgageValue * 1.1)})",
+            GameAction.BuildHouse b => $" {view.Tiles[b.Position].Name.PadRight(maxNameW)}  (-{BoardView.ActiveCurrencySymbol}{view.Tiles[b.Position].HouseCost})",
+            GameAction.SellHouse s => $" ⌂ {view.Tiles[s.Position].Name.PadRight(maxNameW)}  (+{BoardView.ActiveCurrencySymbol}{view.Tiles[s.Position].HouseCost / 2})",
+            GameAction.MortgageProperty m => $" {view.Tiles[m.Position].Name.PadRight(maxNameW)}  (+{BoardView.ActiveCurrencySymbol}{view.Tiles[m.Position].MortgageValue})",
+            GameAction.UnmortgageProperty u => $" {view.Tiles[u.Position].Name.PadRight(maxNameW)}  (-{BoardView.ActiveCurrencySymbol}{(int)Math.Ceiling(view.Tiles[u.Position].MortgageValue * 1.1)})",
             _ => $" {a}",
         };
 
@@ -2425,7 +2425,7 @@ public static partial class TuiDialogs
             var cur = currentHouses[pos];
             var add = added[pos];
             var badge = cur + add == 5 ? " [H] " : $"[{cur + add}/5]";
-            return $" Build ⌂ {tile.Name.PadRight(maxNameW)} {badge} (-£{tile.HouseCost,3} ea)";
+            return $" Build ⌂ {tile.Name.PadRight(maxNameW)} {badge} (-{BoardView.ActiveCurrencySymbol}{tile.HouseCost,3} ea)";
         }
 
         var footerLbl = new Label
@@ -2479,7 +2479,7 @@ public static partial class TuiDialogs
             }
             var cost = TotalCost();
             var sign = cost > 0 ? "-" : "";
-            footerLbl.Text = $"Selected: {sign}£{cost} (new balance: £{cash - cost})";
+            footerLbl.Text = $"Selected: {sign}{BoardView.ActiveCurrencySymbol}{cost} (new balance: {BoardView.ActiveCurrencySymbol}{cash - cost})";
             footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(cost > 0 ? Terminal.Gui.Drawing.Color.BrightCyan : Terminal.Gui.Drawing.Color.Gray, bg)));
             footerLbl.SetNeedsDraw();
@@ -2729,7 +2729,7 @@ public static partial class TuiDialogs
         string FormatRow(int pos)
         {
             var tile = view.Tiles[pos];
-            return $" Mortgage {tile.Name.PadRight(maxNameW)} (+£{tile.MortgageValue,3})";
+            return $" Mortgage {tile.Name.PadRight(maxNameW)} (+{BoardView.ActiveCurrencySymbol}{tile.MortgageValue,3})";
         }
 
         var footerLbl = new Label
@@ -2767,7 +2767,7 @@ public static partial class TuiDialogs
                 }
             }
             var raised = TotalRaised();
-            footerLbl.Text = $"Selected: +£{raised} (new balance: £{cash + raised})";
+            footerLbl.Text = $"Selected: +{BoardView.ActiveCurrencySymbol}{raised} (new balance: {BoardView.ActiveCurrencySymbol}{cash + raised})";
             footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(raised > 0 ? Terminal.Gui.Drawing.Color.BrightGreen : Terminal.Gui.Drawing.Color.Gray, bg)));
             footerLbl.SetNeedsDraw();
@@ -2900,7 +2900,7 @@ public static partial class TuiDialogs
         string FormatRow(int pos)
         {
             var tile = view.Tiles[pos];
-            return $" Unmortgage {tile.Name.PadRight(maxNameW)} (-£{UnmortgageCost(pos),3})";
+            return $" Unmortgage {tile.Name.PadRight(maxNameW)} (-{BoardView.ActiveCurrencySymbol}{UnmortgageCost(pos),3})";
         }
 
         var footerLbl = new Label
@@ -2948,7 +2948,7 @@ public static partial class TuiDialogs
                     : Terminal.Gui.Drawing.Color.BrightGreen;
             var sign = cost > 0 ? "-" : "";
             var remSign = remaining < 0 ? "-" : "";
-            footerLbl.Text = $"Selected: {sign}£{cost} (new balance: {remSign}£{Math.Abs(remaining)})";
+            footerLbl.Text = $"Selected: {sign}{BoardView.ActiveCurrencySymbol}{cost} (new balance: {remSign}{BoardView.ActiveCurrencySymbol}{Math.Abs(remaining)})";
             footerLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(color, bg)));
             footerLbl.SetNeedsDraw();
@@ -3222,7 +3222,7 @@ public static partial class TuiDialogs
             humansLbl.Visible = false;
             botsLbl.Text = $" Bot players:          [{bots}]";
             auctionLbl.Text = $" {(auction ? "[x]" : "[ ]")} Auction on decline";
-            doubleGoLbl.Text = $" {(doubleGo ? "[x]" : "[ ]")} Double GO on landing (£400)";
+            doubleGoLbl.Text = $" {(doubleGo ? "[x]" : "[ ]$")} Double GO on landing ({BoardView.ActiveCurrencySymbol}400)";
             freeParkingLbl.Text = $" {(freeParking ? "[x]" : "[ ]")} Free Parking pot";
             humansLbl.SetNeedsDraw();
             botsLbl.SetNeedsDraw();
@@ -3390,7 +3390,7 @@ public static partial class TuiDialogs
 
         var editions = Monopoly.Core.Data.EditionLoader.ListAvailableEditions().ToList();
         if (editions.Count == 0)
-            editions.Add(new Monopoly.Core.Data.EditionSummary("uk", "UK Edition", "£"));
+            editions.Add(new Monopoly.Core.Data.EditionSummary("uk", "UK Edition", $"{BoardView.ActiveCurrencySymbol}"));
         var initialEdition = string.IsNullOrWhiteSpace(initial.Edition)
             ? Monopoly.Core.Data.EditionLoader.DetectDefaultEdition()
             : initial.Edition;
