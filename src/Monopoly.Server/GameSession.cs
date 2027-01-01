@@ -137,6 +137,7 @@ public sealed class GameSession
 
             var summary = FormatEvent(gameEvent, view, currencySymbol);
             await session.BroadcastAsync(session.CreateGameEventPayload(seq, gameEvent.GetType().Name, summary, dice, view), ct);
+            await Task.Delay(250, ct);
         }
 
         private static string FormatEvent(GameEvent gameEvent, GameView view, string ccy)
@@ -163,6 +164,8 @@ public sealed class GameSession
                 GameEvent.AuctionWon aw => $"{Name(aw.WinnerId)} won {aw.TileName} for {ccy}{aw.Amount}",
                 GameEvent.AuctionNoSale an => $"No sale for {an.TileName}",
                 GameEvent.FreeParkingCollected fp => $"{Name(fp.AccountId)} collected {ccy}{fp.Amount} from Free Parking",
+                GameEvent.TradeAccepted ta => $"{Name(ta.ToPlayerId)} accepted {Name(ta.FromPlayerId)}'s trade offer",
+                GameEvent.TradeRejected tr => $"{Name(tr.ToPlayerId)} rejected {Name(tr.FromPlayerId)}'s trade offer",
                 _ => gameEvent.GetType().Name,
             };
         }
