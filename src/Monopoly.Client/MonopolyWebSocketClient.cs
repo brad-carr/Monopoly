@@ -27,8 +27,16 @@ public sealed class MonopolyWebSocketClient : IAsyncDisposable
     public Task IdentifyAsync(string displayName, string? preferredToken = null, CancellationToken ct = default) =>
         SendAsync(new { type = "identify", displayName, preferredToken }, ct);
 
-    public Task CreateRoomAsync(string name, int maxPlayers, int botCount = 0, int minRank = 0, CancellationToken ct = default) =>
-        SendAsync(new { type = "create_room", name, maxPlayers, botCount, minRank }, ct);
+    public Task CreateRoomAsync(
+        string name,
+        int maxPlayers,
+        int botCount = 0,
+        int minRank = 0,
+        bool auctionOnDecline = false,
+        bool doubleGoOnLanding = false,
+        bool freeParkingPot = true,
+        CancellationToken ct = default) =>
+        SendAsync(new { type = "create_room", name, maxPlayers, botCount, minRank, auctionOnDecline, doubleGoOnLanding, freeParkingPot }, ct);
 
     public Task JoinRoomAsync(string roomId, string? preferredToken = null, CancellationToken ct = default) =>
         SendAsync(new { type = "join_room", roomId, preferredToken }, ct);

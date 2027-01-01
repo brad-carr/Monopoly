@@ -21,7 +21,10 @@ public sealed record RoomSummary(
     int BotCount,
     int MinRank,
     IReadOnlyList<RoomSeat> Seats,
-    DateTimeOffset? StartDeadline = null);
+    DateTimeOffset? StartDeadline = null,
+    bool AuctionOnDecline = false,
+    bool DoubleGoOnLanding = false,
+    bool FreeParkingPot = true);
 
 public sealed record LobbySnapshotPayload(
     IReadOnlyList<OnlineUser> OnlineUsers,
@@ -83,7 +86,10 @@ public sealed class LobbyManager
         int maxPlayers,
         int botCount = 0,
         int minRank = 0,
-        string preferredToken = "Top Hat")
+        string preferredToken = "Top Hat",
+        bool auctionOnDecline = false,
+        bool doubleGoOnLanding = false,
+        bool freeParkingPot = true)
     {
         lock (_lock)
         {
@@ -119,7 +125,10 @@ public sealed class LobbyManager
                 MaxPlayers: maxPlayers,
                 BotCount: botCount,
                 MinRank: minRank,
-                Seats: seats);
+                Seats: seats,
+                AuctionOnDecline: auctionOnDecline,
+                DoubleGoOnLanding: doubleGoOnLanding,
+                FreeParkingPot: freeParkingPot);
 
             _rooms[roomId] = room;
             _users[hostUserId] = host with { RoomId = roomId };

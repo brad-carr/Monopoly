@@ -713,6 +713,60 @@ public sealed class LobbyDialogTests
         Assert.True(readyBtn.Visible);
         readyBtn.NewKeyDownEvent(Key.Enter);
         Assert.Equal(1, readyCalls);
+        Assert.False(readyBtn.Enabled);
+    }
+
+    [Fact]
+    public void AwaitingPlayers_PositionsWaitingLineRightAfterLastPlayer_AndShowsCountMeInForJoiner()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _,
+            out var showRoom);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        showRoom("Room of Doom", 5, [("Brad", true), ("Arthur", true), ("Brad (me)", false)], null);
+        app.LayoutAndDraw(true);
+
+        var awaitingPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<Label>().Any(l => l.Text.Contains("Awaiting players in")));
+        var waitingLbl = awaitingPanel.SubViews.OfType<Label>().First(l => l.Text.Contains("Waiting for"));
+        // Waiting label should be dynamically positioned below the last player row (not hardcoded at Y=14)
+        Assert.True(waitingLbl.Frame.Y < 14);
+        Assert.True(dlg.Buttons.First(b => b.Text.Contains("Count me in!")).Visible);
+    }
+
+    [Fact]
+    public void AwaitingPlayers_NoGapBetweenBackAndCountMeInButtons()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _,
+            out var showRoom);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        showRoom("Room of Doom", 5, [("Brad", true), ("Brad (me)", false)], null);
+        app.LayoutAndDraw(true);
+
+        var backBtn = dlg.Buttons.First(b => b.Text.Contains("Back"));
+        var readyBtn = dlg.Buttons.First(b => b.Text.Contains("Count me in!"));
+        var gap = readyBtn.Frame.X - (backBtn.Frame.X + backBtn.Frame.Width);
+        Assert.InRange(gap, 0, 2);
     }
 
     [Fact]

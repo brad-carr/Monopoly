@@ -331,6 +331,8 @@ public static partial class TuiDialogs
         var readyBtn = new Button { Text = "Count me in!", Visible = false };
         readyBtn.Accepting += (_, e) =>
         {
+            readyBtn.Enabled = false;
+            readyBtn.SetNeedsDraw();
             onReady?.Invoke();
             e.Handled = true;
         };
@@ -340,6 +342,7 @@ public static partial class TuiDialogs
         void SetStep(int nextStep)
         {
             step = nextStep;
+            if (step == 0) { isHost = false; readyBtn.Enabled = true; }
             lobbyPanel.Visible = step == 0;
             createPanel.Visible = step == 1;
             awaitingPanel.Visible = step == 2;
@@ -357,6 +360,13 @@ public static partial class TuiDialogs
             readyBtn.IsDefault = step == 2 && !isHost;
             joinBtn.Visible = step == 0;
             joinBtn.IsDefault = step == 0;
+            dialog.Buttons = step switch
+            {
+                0 => [backBtn, createBtn, joinBtn],
+                1 => [backBtn, createBtn],
+                2 when !isHost => [backBtn, readyBtn],
+                _ => [backBtn],
+            };
             breadcrumbLbl.SetNeedsDraw();
             dialog.SetNeedsLayout();
             if (step == 1) createBtn.SetFocus();
@@ -428,7 +438,10 @@ public static partial class TuiDialogs
                 }
                 awaitingDetails.SetNeedsLayout();
                 awaitingDetails.SetNeedsDraw();
+                awaitingCountdownLbl.Y = 3 + detailRow + 1;
                 awaitingCountdownLbl.Text = "Waiting for remaining players to join...";
+                awaitingCountdownLbl.SetNeedsLayout();
+                awaitingCountdownLbl.SetNeedsDraw();
                 onCreateRoom(name, maxPlayers, botCount, minRank);
                 isHost = true;
                 SetStep(2);
@@ -465,9 +478,15 @@ public static partial class TuiDialogs
             awaitingDetails.RemoveAll();
             var detailBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
             var detailRow = 0;
-            var seatsHeader = new Label { X = 0, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = "Players:" };
+            var seatsHeader = new Label { X = 0, Y = detailRow++, Width = 26, Height = 1, Text = "Players:" };
             seatsHeader.SetScheme(headerScheme);
             awaitingDetails.Add(seatsHeader);
+            var rulesHeader = new Label { X = 28, Y = 0, Width = Dim.Fill(), Height = 1, Text = "House rules:" };
+            rulesHeader.SetScheme(headerScheme);
+            awaitingDetails.Add(rulesHeader);
+            awaitingDetails.Add(new Label { X = 28, Y = 1, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(auctionOnDecline, "Auction on decline") });
+            awaitingDetails.Add(new Label { X = 28, Y = 2, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(doubleGoOnLanding, "Double GO (£400)") });
+            awaitingDetails.Add(new Label { X = 28, Y = 3, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(freeParkingPot, "Free Parking pot") });
             foreach (var (seatName, isReady) in seats)
             {
                 if (isReady)
@@ -477,7 +496,7 @@ public static partial class TuiDialogs
                         new Terminal.Gui.Drawing.Attribute(Terminal.Gui.Drawing.Color.BrightGreen, detailBg)));
                     awaitingDetails.Add(tick);
                 }
-                awaitingDetails.Add(new Label { X = 2, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = seatName });
+                awaitingDetails.Add(new Label { X = 2, Y = detailRow++, Width = 24, Height = 1, Text = seatName });
             }
             var openSlots = Math.Max(0, max - seats.Count);
             for (var oi = 0; oi < openSlots; oi++)
@@ -489,6 +508,7 @@ public static partial class TuiDialogs
             }
             awaitingDetails.SetNeedsLayout();
             awaitingDetails.SetNeedsDraw();
+            awaitingCountdownLbl.Y = 3 + detailRow + 1;
             if (startDeadline is { } deadline)
             {
                 var secs = Math.Max(0, (int)Math.Ceiling((deadline - DateTimeOffset.UtcNow).TotalSeconds));
@@ -498,6 +518,7 @@ public static partial class TuiDialogs
             {
                 awaitingCountdownLbl.Text = "Waiting for remaining players to join...";
             }
+            awaitingCountdownLbl.SetNeedsLayout();
             awaitingCountdownLbl.SetNeedsDraw();
             SetStep(2);
         };

@@ -106,7 +106,10 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                     var maxPlayers = root.TryGetProperty("maxPlayers", out var mp) ? mp.GetInt32() : 4;
                     var botCount = root.TryGetProperty("botCount", out var bc) ? bc.GetInt32() : 0;
                     var minRank = root.TryGetProperty("minRank", out var mr) ? mr.GetInt32() : 0;
-                    var (ok, room, err) = lobby.CreateRoom(userId, name, maxPlayers, botCount, minRank);
+                    var auctionOnDecline = root.TryGetProperty("auctionOnDecline", out var aod) && aod.GetBoolean();
+                    var doubleGoOnLanding = root.TryGetProperty("doubleGoOnLanding", out var dgol) && dgol.GetBoolean();
+                    var freeParkingPot = !root.TryGetProperty("freeParkingPot", out var fpp) || fpp.GetBoolean();
+                    var (ok, room, err) = lobby.CreateRoom(userId, name, maxPlayers, botCount, minRank, auctionOnDecline: auctionOnDecline, doubleGoOnLanding: doubleGoOnLanding, freeParkingPot: freeParkingPot);
                     if (!ok)
                     {
                         await SendJsonAsync(ws, new

@@ -278,4 +278,26 @@ public sealed class LobbyManagerTests
         Assert.True(r3.Ok);
         Assert.Null(r3.Room!.StartDeadline);
     }
+
+    [Fact]
+    public void CreateRoom_StoresHouseRulesOnRoomSummary()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Brad");
+
+        var created = lobby.CreateRoom(
+            "u1",
+            "Rules Room",
+            maxPlayers: 4,
+            botCount: 1,
+            minRank: 0,
+            auctionOnDecline: true,
+            doubleGoOnLanding: true,
+            freeParkingPot: false);
+
+        Assert.True(created.Ok);
+        Assert.True(created.Room!.AuctionOnDecline);
+        Assert.True(created.Room.DoubleGoOnLanding);
+        Assert.False(created.Room.FreeParkingPot);
+    }
 }
