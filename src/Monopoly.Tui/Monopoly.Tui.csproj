@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Monopoly.Core\Monopoly.Core.csproj" />
+    <ProjectReference Include="..\Monopoly.Client\Monopoly.Client.csproj" />
   </ItemGroup>
 
   <ItemGroup>

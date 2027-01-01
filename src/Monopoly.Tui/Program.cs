@@ -296,6 +296,108 @@ _ = Task.Run(async () =>
                 break;
             }
 
+            if (menuChoice == TuiDialogs.MainMenuChoice.EnterLobby)
+            {
+                var playerName = currentSettings.HumanNames?.FirstOrDefault() ?? "Brad";
+                await using var wsClient = new Monopoly.Client.MonopolyWebSocketClient();
+                using var lobbyCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+                Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>>? updateLobby = null;
+                Action<string>? appendChat = null;
+
+                var users = new List<string>();
+                var rooms = new Dictionary<string, (string RoomId, string Summary)>();
+
+                void PushLobby() => uiApp.Invoke(() => updateLobby?.Invoke(users.ToList(), rooms.Values.ToList()));
+
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await wsClient.ConnectAsync(new Uri("ws://localhost:5000/ws/lobby"), lobbyCts.Token);
+                        await wsClient.IdentifyAsync(playerName, ct: lobbyCts.Token);
+
+                        await foreach (var doc in wsClient.ReceiveAsync(lobbyCts.Token))
+                        {
+                            using (doc)
+                            {
+                                var root = doc.RootElement;
+                                if (!root.TryGetProperty("type", out var tp)) continue;
+                                var t = tp.GetString();
+                                if (t is "lobby_snapshot" or "presence_updated" && root.TryGetProperty("onlineUsers", out var ou))
+                                {
+                                    users.Clear();
+                                    foreach (var u in ou.EnumerateArray())
+                                    {
+                                        if (u.TryGetProperty("DisplayName", out var dn) || u.TryGetProperty("displayName", out dn))
+                                            users.Add(dn.GetString() ?? "Player");
+                                    }
+                                    if (t == "lobby_snapshot" && root.TryGetProperty("rooms", out var rs))
+                                    {
+                                        rooms.Clear();
+                                        foreach (var r in rs.EnumerateArray())
+                                        {
+                                            var rid = r.GetProperty("RoomId").GetString() ?? "";
+                                            var rname = r.GetProperty("Name").GetString() ?? "Room";
+                                            var seats = r.GetProperty("Seats").GetArrayLength();
+                                            var max = r.GetProperty("MaxPlayers").GetInt32();
+                                            rooms[rid] = (rid, $"{rname} ({seats}/{max})");
+                                        }
+                                    }
+                                    PushLobby();
+                                }
+                                else if (t == "room_updated" && root.TryGetProperty("room", out var r))
+                                {
+                                    var rid = r.GetProperty("RoomId").GetString() ?? "";
+                                    var rname = r.GetProperty("Name").GetString() ?? "Room";
+                                    var seats = r.GetProperty("Seats").GetArrayLength();
+                                    var max = r.GetProperty("MaxPlayers").GetInt32();
+                                    rooms[rid] = (rid, $"{rname} ({seats}/{max})");
+                                    PushLobby();
+                                }
+                                else if (t == "room_removed" && root.TryGetProperty("roomId", out var rem))
+                                {
+                                    rooms.Remove(rem.GetString() ?? "");
+                                    PushLobby();
+                                }
+                                else if (t == "lobby_chat_message")
+                                {
+                                    var from = root.GetProperty("from").GetString() ?? "?";
+                                    var text = root.GetProperty("text").GetString() ?? "";
+                                    uiApp.Invoke(() => appendChat?.Invoke($"{from}: {text}"));
+                                }
+                            }
+                        }
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex)
+                    {
+                        uiApp.Invoke(() => appendChat?.Invoke($"[Error] {ex.Message}"));
+                    }
+                }, lobbyCts.Token);
+
+                uiApp.Invoke(() =>
+                {
+                    app.SetDimmed(true);
+                    var dlg = TuiDialogs.CreateLobbyDialog(
+                        playerName,
+                        onSendChat: text => _ = wsClient.SendLobbyChatAsync(text, lobbyCts.Token),
+                        onCreateRoom: (name, max, bots, minRank) => _ = wsClient.CreateRoomAsync(name, max, bots, minRank, lobbyCts.Token),
+                        onJoinRoom: rid => _ = wsClient.JoinRoomAsync(rid, ct: lobbyCts.Token),
+                        out updateLobby,
+                        out appendChat,
+                        app.GetScheme(),
+                        app.StatsTableBottomY);
+                    try { uiApp.Run(dlg); }
+                    finally
+                    {
+                        lobbyCts.Cancel();
+                        dlg.Dispose();
+                        app.SetDimmed(false);
+                    }
+                });
+                continue;
+            }
+
             if (menuChoice == TuiDialogs.MainMenuChoice.Settings)
             {
                 uiApp.Invoke(ShowSettings);

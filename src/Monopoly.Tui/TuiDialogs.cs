@@ -3773,4 +3773,116 @@ public static class TuiDialogs
         botsLbl.SetFocus();
         return dialog;
     }
+
+    public static Dialog CreateLobbyDialog(
+        string playerName,
+        Action<string> onSendChat,
+        Action<string, int, int, int> onCreateRoom,
+        Action<string> onJoinRoom,
+        out Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>> updateLobby,
+        out Action<string> appendChat,
+        Terminal.Gui.Drawing.Scheme? scheme = null,
+        int minTop = 0)
+    {
+        var dialog = new Dialog
+        {
+            Title = $" Online Lobby — {playerName} ",
+            X = ComputeDialogPos(minTop).X,
+            Y = ComputeDialogPos(minTop).Y,
+            Width = 76,
+            Height = 22,
+        };
+        if (scheme is not null)
+            dialog.SetScheme(scheme);
+
+        var usersLbl = new Label { X = 1, Y = 0, Width = 24, Height = 1, Text = "Online players:" };
+        var usersList = new ListView { X = 1, Y = 1, Width = 24, Height = 8 };
+        var roomsLbl = new Label { X = 27, Y = 0, Width = Dim.Fill(1), Height = 1, Text = "Rooms:" };
+        var roomsList = new ListView { X = 27, Y = 1, Width = Dim.Fill(1), Height = 8 };
+        var chatLbl = new Label { X = 1, Y = 10, Width = Dim.Fill(1), Height = 1, Text = "Lobby chat:" };
+        var chatList = new ListView { X = 1, Y = 11, Width = Dim.Fill(1), Height = 5 };
+        var chatInput = new TextField { X = 1, Y = 17, Width = Dim.Fill(12), Height = 1 };
+        var sendBtn = new Button { X = Pos.Right(chatInput) + 1, Y = 17, Text = "Send" };
+
+        var roomIds = new List<string>();
+        var chatLines = new List<string>();
+
+        updateLobby = (users, rooms) =>
+        {
+            usersList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(users));
+            roomIds.Clear();
+            var roomLabels = new List<string>();
+            foreach (var (id, summary) in rooms)
+            {
+                roomIds.Add(id);
+                roomLabels.Add(summary);
+            }
+            roomsList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(roomLabels));
+            usersList.SetNeedsDraw();
+            roomsList.SetNeedsDraw();
+        };
+
+        appendChat = line =>
+        {
+            chatLines.Add(line);
+            if (chatLines.Count > 50) chatLines.RemoveAt(0);
+            chatList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(chatLines));
+            chatList.SelectedItem = Math.Max(0, chatLines.Count - 1);
+            chatList.SetNeedsDraw();
+        };
+
+        void DoSend()
+        {
+            var text = chatInput.Text?.ToString()?.Trim();
+            if (string.IsNullOrEmpty(text)) return;
+            chatInput.Text = "";
+            onSendChat(text);
+        }
+
+        sendBtn.Accepting += (_, e) => { DoSend(); e.Handled = true; };
+        chatInput.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter)
+            {
+                DoSend();
+                e.Handled = true;
+            }
+        };
+
+        dialog.Add(usersLbl, usersList, roomsLbl, roomsList, chatLbl, chatList, chatInput, sendBtn);
+
+        var backBtn = new Button { Text = "Back" };
+        backBtn.Accepting += (_, e) => { dialog.RequestStop(); e.Handled = true; };
+        dialog.AddButton(backBtn);
+
+        var createBtn = new Button { Text = "Create Room" };
+        createBtn.Accepting += (_, e) =>
+        {
+            onCreateRoom($"{playerName}'s Room", 4, 0, 0);
+            e.Handled = true;
+        };
+        dialog.AddButton(createBtn);
+
+        var joinBtn = new Button { Text = "Join Room", IsDefault = true };
+        joinBtn.Accepting += (_, e) =>
+        {
+            var idx = roomsList.SelectedItem ?? -1;
+            if (idx >= 0 && idx < roomIds.Count)
+                onJoinRoom(roomIds[idx]);
+            e.Handled = true;
+        };
+        dialog.AddButton(joinBtn);
+
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
+            {
+                dialog.RequestStop();
+                e.Handled = true;
+            }
+        };
+
+        chatInput.SetFocus();
+        return dialog;
+    }
 }
