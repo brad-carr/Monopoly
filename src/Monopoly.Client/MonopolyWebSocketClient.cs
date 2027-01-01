@@ -24,6 +24,36 @@ public sealed class MonopolyWebSocketClient : IAsyncDisposable
         return _ws.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, ct);
     }
 
+    public Task IdentifyAsync(string displayName, string? preferredToken = null, CancellationToken ct = default) =>
+        SendAsync(new { type = "identify", displayName, preferredToken }, ct);
+
+    public Task CreateRoomAsync(string name, int maxPlayers, int botCount = 0, int minRank = 0, CancellationToken ct = default) =>
+        SendAsync(new { type = "create_room", name, maxPlayers, botCount, minRank }, ct);
+
+    public Task JoinRoomAsync(string roomId, string? preferredToken = null, CancellationToken ct = default) =>
+        SendAsync(new { type = "join_room", roomId, preferredToken }, ct);
+
+    public Task LeaveRoomAsync(string roomId, CancellationToken ct = default) =>
+        SendAsync(new { type = "leave_room", roomId }, ct);
+
+    public Task SendLobbyChatAsync(string text, CancellationToken ct = default) =>
+        SendAsync(new { type = "send_lobby_chat", text }, ct);
+
+    public Task SendRoomChatAsync(string text, CancellationToken ct = default) =>
+        SendAsync(new { type = "send_room_chat", text }, ct);
+
+    public Task StartGameAsync(CancellationToken ct = default) =>
+        SendAsync(new { type = "start_game" }, ct);
+
+    public Task PlaceAuctionBidAsync(int position, int amount, CancellationToken ct = default) =>
+        SendAsync(new { type = "place_auction_bid", position, amount }, ct);
+
+    public Task SendTradeResponseAsync(string requestId, string decision, CancellationToken ct = default) =>
+        SendAsync(new { type = "trade_response", requestId, decision }, ct);
+
+    public Task SendActionActivityAsync(string requestId, string? activity = null, CancellationToken ct = default) =>
+        SendAsync(new { type = "action_activity", requestId, activity }, ct);
+
     public async IAsyncEnumerable<JsonDocument> ReceiveAsync([EnumeratorCancellation] CancellationToken ct = default)
     {
         var buffer = new byte[8192];

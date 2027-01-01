@@ -1,13 +1,45 @@
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Monopoly.Server;
 
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
 app.UseWebSockets();
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+var lobby = new LobbyManager();
+var lobbySockets = new ConcurrentDictionary<string, WebSocket>();
+var roomSockets = new ConcurrentDictionary<string, ConcurrentDictionary<string, WebSocket>>();
+
+static async Task SendJsonAsync(WebSocket ws, object payload, CancellationToken ct)
+{
+    if (ws.State != WebSocketState.Open) return;
+    var json = JsonSerializer.Serialize(payload);
+    await ws.SendAsync(Encoding.UTF8.GetBytes(json), WebSocketMessageType.Text, endOfMessage: true, ct);
+}
+
+static async Task BroadcastAsync(IEnumerable<WebSocket> sockets, object payload, CancellationToken ct)
+{
+    var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
+    foreach (var ws in sockets)
+    {
+        if (ws.State == WebSocketState.Open)
+        {
+            try
+            {
+                await ws.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, ct);
+            }
+            catch (WebSocketException)
+            {
+                // Ignore disconnected sockets during broadcast.
+            }
+        }
+    }
+}
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok", serverTime = ServerTime.NowUnixNanos() }));
 
 app.Map("/ws/lobby", async (HttpContext ctx) =>
 {
@@ -18,31 +50,190 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
     }
 
     using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
-    var welcome = JsonSerializer.Serialize(new
+    var userId = Guid.NewGuid().ToString("N")[..12];
+    lobbySockets[userId] = ws;
+
+    await SendJsonAsync(ws, new
     {
         type = "welcome",
         protocolVersion = "0.1.0",
-        serverTime = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) * 100L,
-    });
-    await ws.SendAsync(Encoding.UTF8.GetBytes(welcome), WebSocketMessageType.Text, true, ctx.RequestAborted);
-    var snapshot = JsonSerializer.Serialize(new
+        serverTime = ServerTime.NowUnixNanos(),
+    }, ctx.RequestAborted);
+
+    var snap = lobby.GetSnapshot();
+    await SendJsonAsync(ws, new
     {
         type = "lobby_snapshot",
-        serverTime = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) * 100L,
-        onlineUsers = Array.Empty<object>(),
-        rooms = Array.Empty<object>(),
-    });
-    await ws.SendAsync(Encoding.UTF8.GetBytes(snapshot), WebSocketMessageType.Text, true, ctx.RequestAborted);
+        serverTime = ServerTime.NowUnixNanos(),
+        onlineUsers = snap.OnlineUsers,
+        rooms = snap.Rooms,
+    }, ctx.RequestAborted);
 
-    var buffer = new byte[4096];
-    while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
+    var buffer = new byte[8192];
+    try
     {
-        var result = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
-        if (result.MessageType == WebSocketMessageType.Close)
-            break;
+        while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
+        {
+            var result = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
+            if (result.MessageType == WebSocketMessageType.Close)
+                break;
+
+            using var doc = JsonDocument.Parse(buffer.AsMemory(0, result.Count));
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("type", out var typeProp))
+                continue;
+
+            var msgType = typeProp.GetString();
+            switch (msgType)
+            {
+                case "identify":
+                {
+                    var name = root.TryGetProperty("displayName", out var d) ? d.GetString() ?? "Player" : "Player";
+                    var rank = root.TryGetProperty("rank", out var r) && r.TryGetInt32(out var rv) ? rv : 0;
+                    lobby.Identify(userId, name, rank);
+                    await BroadcastAsync(lobbySockets.Values, new
+                    {
+                        type = "presence_updated",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        onlineUsers = lobby.GetSnapshot().OnlineUsers,
+                    }, ctx.RequestAborted);
+                    break;
+                }
+                case "create_room":
+                {
+                    var name = root.TryGetProperty("name", out var n) ? n.GetString() ?? "Room" : "Room";
+                    var maxPlayers = root.TryGetProperty("maxPlayers", out var mp) ? mp.GetInt32() : 4;
+                    var botCount = root.TryGetProperty("botCount", out var bc) ? bc.GetInt32() : 0;
+                    var minRank = root.TryGetProperty("minRank", out var mr) ? mr.GetInt32() : 0;
+                    var (ok, room, err) = lobby.CreateRoom(userId, name, maxPlayers, botCount, minRank);
+                    if (!ok)
+                    {
+                        await SendJsonAsync(ws, new
+                        {
+                            type = "error",
+                            serverTime = ServerTime.NowUnixNanos(),
+                            code = "create_room_failed",
+                            message = err,
+                        }, ctx.RequestAborted);
+                        break;
+                    }
+                    await BroadcastAsync(lobbySockets.Values, new
+                    {
+                        type = "room_updated",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        room,
+                    }, ctx.RequestAborted);
+                    break;
+                }
+                case "join_room":
+                {
+                    var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
+                    var (ok, room, err) = lobby.JoinRoom(userId, roomId);
+                    if (!ok)
+                    {
+                        await SendJsonAsync(ws, new
+                        {
+                            type = "error",
+                            serverTime = ServerTime.NowUnixNanos(),
+                            code = "join_room_failed",
+                            message = err,
+                        }, ctx.RequestAborted);
+                        break;
+                    }
+                    await BroadcastAsync(lobbySockets.Values, new
+                    {
+                        type = "room_updated",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        room,
+                    }, ctx.RequestAborted);
+                    break;
+                }
+                case "leave_room":
+                {
+                    var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
+                    var (ok, room, removed, err) = lobby.LeaveRoom(userId, roomId);
+                    if (!ok)
+                    {
+                        await SendJsonAsync(ws, new
+                        {
+                            type = "error",
+                            serverTime = ServerTime.NowUnixNanos(),
+                            code = "leave_room_failed",
+                            message = err,
+                        }, ctx.RequestAborted);
+                        break;
+                    }
+                    if (removed)
+                    {
+                        await BroadcastAsync(lobbySockets.Values, new
+                        {
+                            type = "room_removed",
+                            serverTime = ServerTime.NowUnixNanos(),
+                            roomId,
+                        }, ctx.RequestAborted);
+                    }
+                    else
+                    {
+                        await BroadcastAsync(lobbySockets.Values, new
+                        {
+                            type = "room_updated",
+                            serverTime = ServerTime.NowUnixNanos(),
+                            room,
+                        }, ctx.RequestAborted);
+                    }
+                    break;
+                }
+                case "send_lobby_chat":
+                {
+                    var text = root.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
+                    var from = lobby.TryGetUser(userId, out var u) && u is not null ? u.DisplayName : "Unknown";
+                    await BroadcastAsync(lobbySockets.Values, new
+                    {
+                        type = "lobby_chat_message",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        from,
+                        text,
+                        timestamp = DateTimeOffset.UtcNow,
+                    }, ctx.RequestAborted);
+                    break;
+                }
+            }
+        }
     }
-    if (ws.State == WebSocketState.Open)
-        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", ctx.RequestAborted);
+    finally
+    {
+        lobbySockets.TryRemove(userId, out _);
+        var updatedRooms = lobby.RemoveUser(userId);
+        foreach (var room in updatedRooms)
+        {
+            if (room.Status == "removed")
+            {
+                await BroadcastAsync(lobbySockets.Values, new
+                {
+                    type = "room_removed",
+                    serverTime = ServerTime.NowUnixNanos(),
+                    roomId = room.RoomId,
+                }, CancellationToken.None);
+            }
+            else
+            {
+                await BroadcastAsync(lobbySockets.Values, new
+                {
+                    type = "room_updated",
+                    serverTime = ServerTime.NowUnixNanos(),
+                    room,
+                }, CancellationToken.None);
+            }
+        }
+        await BroadcastAsync(lobbySockets.Values, new
+        {
+            type = "presence_updated",
+            serverTime = ServerTime.NowUnixNanos(),
+            onlineUsers = lobby.GetSnapshot().OnlineUsers,
+        }, CancellationToken.None);
+        if (ws.State == WebSocketState.Open)
+            await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+    }
 });
 
 app.Map("/ws/rooms/{roomId}", async (HttpContext ctx, string roomId) =>
@@ -54,22 +245,73 @@ app.Map("/ws/rooms/{roomId}", async (HttpContext ctx, string roomId) =>
     }
 
     using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
-    var welcome = JsonSerializer.Serialize(new
+    var connId = Guid.NewGuid().ToString("N")[..12];
+    var members = roomSockets.GetOrAdd(roomId, _ => new ConcurrentDictionary<string, WebSocket>());
+    members[connId] = ws;
+
+    await SendJsonAsync(ws, new
     {
         type = "welcome",
         protocolVersion = "0.1.0",
-        serverTime = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) * 100L,
-    });
-    await ws.SendAsync(Encoding.UTF8.GetBytes(welcome), WebSocketMessageType.Text, true, ctx.RequestAborted);
-    var buffer = new byte[4096];
-    while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
+        serverTime = ServerTime.NowUnixNanos(),
+    }, ctx.RequestAborted);
+
+    var buffer = new byte[8192];
+    try
     {
-        var result = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
-        if (result.MessageType == WebSocketMessageType.Close)
-            break;
+        while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
+        {
+            var result = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
+            if (result.MessageType == WebSocketMessageType.Close)
+                break;
+
+            using var doc = JsonDocument.Parse(buffer.AsMemory(0, result.Count));
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("type", out var typeProp))
+                continue;
+
+            var msgType = typeProp.GetString();
+            switch (msgType)
+            {
+                case "send_room_chat":
+                {
+                    var text = root.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
+                    await BroadcastAsync(members.Values, new
+                    {
+                        type = "room_chat_message",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        from = connId,
+                        text,
+                        timestamp = DateTimeOffset.UtcNow,
+                    }, ctx.RequestAborted);
+                    break;
+                }
+                case "action_activity":
+                {
+                    var requestId = root.TryGetProperty("requestId", out var r) ? r.GetString() ?? "" : "";
+                    var activity = root.TryGetProperty("activity", out var a) ? a.GetString() : null;
+                    await BroadcastAsync(members.Values, new
+                    {
+                        type = "action_deadline_updated",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        requestId,
+                        accountId = connId,
+                        expiresAt = DateTimeOffset.UtcNow.AddSeconds(60),
+                        activity,
+                    }, ctx.RequestAborted);
+                    break;
+                }
+            }
+        }
     }
-    if (ws.State == WebSocketState.Open)
-        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", ctx.RequestAborted);
+    finally
+    {
+        members.TryRemove(connId, out _);
+        if (members.IsEmpty)
+            roomSockets.TryRemove(roomId, out _);
+        if (ws.State == WebSocketState.Open)
+            await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+    }
 });
 
 app.Run();

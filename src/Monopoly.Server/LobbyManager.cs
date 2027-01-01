@@ -1,0 +1,180 @@
+using System.Collections.Concurrent;
+
+namespace Monopoly.Server;
+
+public static class ServerTime
+{
+    public static long NowUnixNanos() =>
+        (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) * 100L;
+}
+
+public sealed record OnlineUser(string UserId, string DisplayName, int Rank = 0, string? RoomId = null);
+
+public sealed record RoomSeat(string? UserId, string DisplayName, string Token, bool IsBot, bool Connected);
+
+public sealed record RoomSummary(
+    string RoomId,
+    string Name,
+    string HostUserId,
+    string Status,
+    int MaxPlayers,
+    int BotCount,
+    int MinRank,
+    IReadOnlyList<RoomSeat> Seats);
+
+public sealed record LobbySnapshotPayload(
+    IReadOnlyList<OnlineUser> OnlineUsers,
+    IReadOnlyList<RoomSummary> Rooms);
+
+/// <summary>
+/// Thread-safe in-memory lobby presence and room registry.
+/// </summary>
+public sealed class LobbyManager
+{
+    private readonly ConcurrentDictionary<string, OnlineUser> _users = new();
+    private readonly ConcurrentDictionary<string, RoomSummary> _rooms = new();
+    private readonly object _lock = new();
+
+    public OnlineUser Identify(string userId, string displayName, int rank = 0)
+    {
+        var user = new OnlineUser(userId, displayName.Trim(), Math.Max(0, rank), RoomId: null);
+        _users[userId] = user;
+        return user;
+    }
+
+    public bool TryGetUser(string userId, out OnlineUser? user) =>
+        _users.TryGetValue(userId, out user);
+
+    public IReadOnlyList<RoomSummary> RemoveUser(string userId)
+    {
+        var updatedRooms = new List<RoomSummary>();
+        lock (_lock)
+        {
+            _users.TryRemove(userId, out _);
+            foreach (var (roomId, room) in _rooms.ToList())
+            {
+                if (room.Seats.All(s => s.UserId != userId))
+                    continue;
+
+                var remaining = room.Seats.Where(s => s.UserId != userId).ToList();
+                if (remaining.Count == 0 || remaining.All(s => s.IsBot))
+                {
+                    _rooms.TryRemove(roomId, out _);
+                    updatedRooms.Add(room with { Status = "removed", Seats = [] });
+                }
+                else
+                {
+                    var hostId = room.HostUserId == userId
+                        ? remaining.First(s => !s.IsBot).UserId!
+                        : room.HostUserId;
+                    var updated = room with { HostUserId = hostId, Seats = remaining };
+                    _rooms[roomId] = updated;
+                    updatedRooms.Add(updated);
+                }
+            }
+        }
+        return updatedRooms;
+    }
+
+    public (bool Ok, RoomSummary? Room, string? Error) CreateRoom(
+        string hostUserId,
+        string name,
+        int maxPlayers,
+        int botCount = 0,
+        int minRank = 0,
+        string preferredToken = "Top Hat")
+    {
+        lock (_lock)
+        {
+            if (!_users.TryGetValue(hostUserId, out var host))
+                return (false, null, "Must identify before creating a room.");
+            if (maxPlayers is < 2 or > 5)
+                return (false, null, "maxPlayers must be between 2 and 5.");
+            if (botCount < 0 || botCount >= maxPlayers)
+                return (false, null, "botCount must leave room for at least 1 human player.");
+            if (minRank < 0)
+                return (false, null, "minRank cannot be negative.");
+
+            var roomId = Guid.NewGuid().ToString("N")[..8];
+            var seats = new List<RoomSeat>
+            {
+                new(host.UserId, host.DisplayName, preferredToken, IsBot: false, Connected: true),
+            };
+            for (var i = 0; i < botCount; i++)
+                seats.Add(new(null, $"Bot {i + 1}", $"BotToken{i + 1}", IsBot: true, Connected: true));
+
+            var room = new RoomSummary(
+                RoomId: roomId,
+                Name: name.Trim(),
+                HostUserId: host.UserId,
+                Status: "waiting",
+                MaxPlayers: maxPlayers,
+                BotCount: botCount,
+                MinRank: minRank,
+                Seats: seats);
+
+            _rooms[roomId] = room;
+            _users[hostUserId] = host with { RoomId = roomId };
+            return (true, room, null);
+        }
+    }
+
+    public (bool Ok, RoomSummary? Room, string? Error) JoinRoom(
+        string userId,
+        string roomId,
+        string preferredToken = "Car")
+    {
+        lock (_lock)
+        {
+            if (!_users.TryGetValue(userId, out var user))
+                return (false, null, "Must identify before joining a room.");
+            if (!_rooms.TryGetValue(roomId, out var room))
+                return (false, null, $"Room '{roomId}' not found.");
+            if (room.Status != "waiting")
+                return (false, null, "Game already in progress.");
+            if (user.Rank < room.MinRank)
+                return (false, null, $"Minimum rank {room.MinRank} required to join this room.");
+            if (room.Seats.Any(s => s.UserId == userId))
+                return (true, room, null);
+            if (room.Seats.Count >= room.MaxPlayers)
+                return (false, null, "Room is full.");
+
+            var updatedSeats = room.Seats.ToList();
+            updatedSeats.Add(new RoomSeat(user.UserId, user.DisplayName, preferredToken, IsBot: false, Connected: true));
+            var updated = room with { Seats = updatedSeats };
+            _rooms[roomId] = updated;
+            _users[userId] = user with { RoomId = roomId };
+            return (true, updated, null);
+        }
+    }
+
+    public (bool Ok, RoomSummary? Room, bool Removed, string? Error) LeaveRoom(string userId, string roomId)
+    {
+        lock (_lock)
+        {
+            if (!_rooms.TryGetValue(roomId, out var room))
+                return (false, null, false, $"Room '{roomId}' not found.");
+            var remaining = room.Seats.Where(s => s.UserId != userId).ToList();
+            if (_users.TryGetValue(userId, out var user) && user.RoomId == roomId)
+                _users[userId] = user with { RoomId = null };
+
+            if (remaining.Count == 0 || remaining.All(s => s.IsBot))
+            {
+                _rooms.TryRemove(roomId, out _);
+                return (true, null, true, null);
+            }
+
+            var hostId = room.HostUserId == userId
+                ? remaining.First(s => !s.IsBot).UserId!
+                : room.HostUserId;
+            var updated = room with { HostUserId = hostId, Seats = remaining };
+            _rooms[roomId] = updated;
+            return (true, updated, false, null);
+        }
+    }
+
+    public LobbySnapshotPayload GetSnapshot() =>
+        new(
+            OnlineUsers: _users.Values.OrderBy(u => u.DisplayName).ToList(),
+            Rooms: _rooms.Values.OrderBy(r => r.Name).ToList());
+}
