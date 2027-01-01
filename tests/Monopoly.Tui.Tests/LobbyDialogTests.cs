@@ -890,4 +890,87 @@ public sealed class LobbyDialogTests
         Assert.Equal(1, leftCount);
         Assert.True(lobbyPanel.Visible);
     }
+
+    [Fact]
+    public void CreateRoom_CoversBoundaryClampingStandardRulesAndBackEscFromLobby()
+    {
+        var created = new List<(string Name, int Max, int Bots, int MinRank)>();
+        var leftCount = 0;
+
+        var initial = new TuiDialogs.GameSettings(
+            OnlineRoom: new TuiDialogs.OnlineRoomSettings(
+                RoomName: "",
+                MaxPlayers: 2,
+                BotCount: 0,
+                MinRank: 0,
+                AuctionOnDecline: false,
+                DoubleGoOnLanding: false,
+                FreeParkingPot: false));
+
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (n, m, b, r) => created.Add((n, m, b, r)),
+            onJoinRoom: _ => { },
+            out _,
+            out _,
+            out _,
+            initialSettings: initial,
+            onLeaveRoom: () => leftCount++);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var lobbyPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<ListView>().Any());
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        var backBtn = dlg.Buttons.First(b => b.Text.Contains("Back"));
+
+        // Enter Create Room
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+        var createPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<TextField>().Any());
+        var labels = createPanel.SubViews.OfType<Label>().ToList();
+        var maxLbl = labels.First(l => l.Text.StartsWith("Max players:"));
+        var botLbl = labels.First(l => l.Text.StartsWith("Bot opponents:"));
+        var rankLbl = labels.First(l => l.Text.StartsWith("Min rank:"));
+
+        // Clamp at lower bounds
+        maxLbl.NewKeyDownEvent(Key.CursorLeft);
+        Assert.Contains("[2]", maxLbl.Text);
+        botLbl.NewKeyDownEvent(Key.CursorLeft);
+        Assert.Contains("[0]", botLbl.Text);
+        rankLbl.NewKeyDownEvent(Key.CursorLeft);
+        Assert.Contains("[0]", rankLbl.Text);
+
+        // Clamp max at upper bound 5, bots at 4
+        for (var i = 0; i < 6; i++) maxLbl.NewKeyDownEvent(Key.CursorRight);
+        Assert.Contains("[5]", maxLbl.Text);
+        for (var i = 0; i < 6; i++) botLbl.NewKeyDownEvent(Key.CursorRight);
+        Assert.Contains("[4]", botLbl.Text);
+
+        // Back from Create Room returns to Lobby without invoking onLeaveRoom
+        backBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+        Assert.True(lobbyPanel.Visible);
+        Assert.Equal(0, leftCount);
+
+        // Enter Create Room, clear name, submit -> defaults to "Brad's Room" and shows Standard rules
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+        createPanel.SubViews.OfType<TextField>().First().Text = "   ";
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+        Assert.Single(created);
+        Assert.Equal(("Brad's Room", 5, 4, 0), created[0]);
+        Assert.Contains("Standard rules", app.Driver.ToString()!);
+
+        // Return to Lobby, then Back and Esc from Lobby don't throw
+        backBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+        Assert.Equal(1, leftCount);
+        Assert.Null(Record.Exception(() => backBtn.NewKeyDownEvent(Key.Enter)));
+        Assert.Null(Record.Exception(() => dlg.NewKeyDownEvent(Key.Esc)));
+    }
 }
