@@ -634,7 +634,10 @@ public sealed class BoardView : View
 
         if (showIcon)
         {
-            var iconX = startX + 4;
+            var iconWidth = icon == "P" ? 3 : GetDisplayWidth(icon);
+            var iconX = icon == "P" || icon == "?"
+                ? startX + 4
+                : startX + (CellWidth - iconWidth) / 2;
             if (icon == "P")
             {
                 SetAttribute(new Attribute(Color.White, new Color(0, 80, 180)));
@@ -1157,6 +1160,14 @@ public sealed class BoardView : View
         3 => "³",
         _ => n.ToString(),
     };
+
+    private static int GetDisplayWidth(string text)
+    {
+        var w = 0;
+        foreach (var rune in text.EnumerateRunes())
+            w += rune.Value > 0x2000 ? 2 : 1;
+        return w;
+    }
 
     private static string CenterText(string text, int width)
     {

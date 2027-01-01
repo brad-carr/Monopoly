@@ -1288,4 +1288,22 @@ public sealed class TuiDialogsTests
         app.LayoutAndDraw(true);
         Assert.DoesNotContain("Brad rolled 6+2", app.Driver.ToString());
     }
+
+    [Fact]
+    public void BoardView_TaxAmounts_AreCenteredInTile()
+    {
+        var board = new BoardView { Width = 130, Height = 40 };
+        var win = new Window { Width = 130, Height = 40 };
+        win.Add(board);
+        board.UpdateState(CreateView(cash: 1500), null, null);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(win);
+        app.Driver!.SetScreenSize(130, 40);
+        app.LayoutAndDraw(true);
+
+        var rendered = app.Driver.ToString()!;
+        Assert.Contains("│   £200   │", rendered);
+        Assert.Contains("│   £100   │", rendered);
+    }
 }
