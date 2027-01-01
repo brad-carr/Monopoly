@@ -108,4 +108,106 @@ public sealed class LobbyManagerTests
         var t1 = ServerTime.NowUnixNanos();
         Assert.True(t1 > 1_700_000_000_000_000_000L);
     }
+
+    [Fact]
+    public void Identify_ClampsNegativeRankAndTryGetUserWorks()
+    {
+        var lobby = new LobbyManager();
+        Assert.False(lobby.TryGetUser("missing", out _));
+
+        var user = lobby.Identify("u1", "  Alice  ", rank: -50);
+        Assert.Equal(0, user.Rank);
+        Assert.Equal("Alice", user.DisplayName);
+        Assert.Null(user.RoomId);
+
+        Assert.True(lobby.TryGetUser("u1", out var fetched));
+        Assert.Equal(user, fetched);
+    }
+
+    [Fact]
+    public void CreateRoom_ChecksBoundariesAndSetsHostRoomId()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Brad");
+
+        Assert.False(lobby.CreateRoom("u1", "Neg bots", maxPlayers: 3, botCount: -1).Ok);
+        var minRoom = lobby.CreateRoom("u1", "  Mini  ", maxPlayers: 2, botCount: 0, minRank: 0, preferredToken: "Boot");
+        Assert.True(minRoom.Ok);
+        Assert.Equal("Mini", minRoom.Room!.Name);
+        Assert.Equal("waiting", minRoom.Room.Status);
+        Assert.Equal("u1", minRoom.Room.HostUserId);
+        Assert.Equal("Boot", minRoom.Room.Seats[0].Token);
+        Assert.True(lobby.TryGetUser("u1", out var updatedHost));
+        Assert.Equal(minRoom.Room.RoomId, updatedHost!.RoomId);
+
+        var maxRoom = lobby.CreateRoom("u1", "Maxi", maxPlayers: 5, botCount: 4);
+        Assert.True(maxRoom.Ok);
+        Assert.Equal(5, maxRoom.Room!.Seats.Count);
+    }
+
+    [Fact]
+    public void JoinRoom_HandlesMissingUnauthIdempotentAndExactMinRank()
+    {
+        var lobby = new LobbyManager();
+        Assert.False(lobby.JoinRoom("missing", "nope").Ok);
+
+        lobby.Identify("u1", "Brad", rank: 500);
+        lobby.Identify("u2", "Exact", rank: 500);
+        Assert.False(lobby.JoinRoom("u1", "missing-room").Ok);
+
+        var created = lobby.CreateRoom("u1", "Exact Rank", maxPlayers: 3, minRank: 500);
+        var roomId = created.Room!.RoomId;
+
+        var idempotent = lobby.JoinRoom("u1", roomId);
+        Assert.True(idempotent.Ok);
+        Assert.Single(idempotent.Room!.Seats);
+
+        var joined = lobby.JoinRoom("u2", roomId, preferredToken: "Iron");
+        Assert.True(joined.Ok);
+        Assert.Equal(2, joined.Room!.Seats.Count);
+        Assert.Equal("Iron", joined.Room.Seats[1].Token);
+        Assert.True(lobby.TryGetUser("u2", out var u2));
+        Assert.Equal(roomId, u2!.RoomId);
+    }
+
+    [Fact]
+    public void LeaveRoom_HandlesMissingAndNonHostAndClearsUserRoomId()
+    {
+        var lobby = new LobbyManager();
+        Assert.False(lobby.LeaveRoom("u1", "missing").Ok);
+
+        lobby.Identify("u1", "Brad");
+        lobby.Identify("u2", "Alice");
+        var roomId = lobby.CreateRoom("u1", "Keep Host", maxPlayers: 3).Room!.RoomId;
+        lobby.JoinRoom("u2", roomId);
+
+        var nonHostLeave = lobby.LeaveRoom("u2", roomId);
+        Assert.True(nonHostLeave.Ok);
+        Assert.False(nonHostLeave.Removed);
+        Assert.Equal("u1", nonHostLeave.Room!.HostUserId);
+        Assert.Single(nonHostLeave.Room.Seats);
+        Assert.True(lobby.TryGetUser("u2", out var u2));
+        Assert.Null(u2!.RoomId);
+    }
+
+    [Fact]
+    public void RemoveUser_NonHostKeepsRoomAndTransfersHostOnlyWhenHostLeaves()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Brad");
+        lobby.Identify("u2", "Alice");
+        lobby.Identify("u3", "Charlie");
+
+        var roomId = lobby.CreateRoom("u1", "Multi", maxPlayers: 4).Room!.RoomId;
+        lobby.JoinRoom("u2", roomId);
+
+        // u3 is not in any room
+        Assert.Empty(lobby.RemoveUser("u3"));
+
+        // u2 is non-host: host stays u1
+        var afterU2 = lobby.RemoveUser("u2");
+        Assert.Single(afterU2);
+        Assert.Equal("u1", afterU2[0].HostUserId);
+        Assert.Single(afterU2[0].Seats);
+    }
 }
