@@ -560,18 +560,28 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Participant' }
 
-    GameEvent:
+    GameEventBase:
       type: object
-      description: Discriminated event union matching Monopoly.Core.Abstractions.GameEvent.
       required: [kind]
       properties:
         kind: { type: string }
+
+    GameEvent:
+      description: Polymorphic event type matching Monopoly.Core.Abstractions.GameEvent.
+      discriminator: kind
+      allOf:
+        - $ref: '#/components/schemas/GameEventBase'
       additionalProperties: true
 
-    GameAction:
+    GameActionBase:
       type: object
-      description: Discriminated action union matching Monopoly.Core.Abstractions.GameAction.
       required: [kind]
       properties:
         kind: { type: string }
+
+    GameAction:
+      description: Polymorphic action type matching Monopoly.Core.Abstractions.GameAction.
+      discriminator: kind
+      allOf:
+        - $ref: '#/components/schemas/GameActionBase'
       additionalProperties: true
