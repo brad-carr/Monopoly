@@ -57,6 +57,8 @@ channels:
         $ref: '#/components/messages/StartGame'
       submitAction:
         $ref: '#/components/messages/SubmitAction'
+      actionActivity:
+        $ref: '#/components/messages/ActionActivity'
       placeAuctionBid:
         $ref: '#/components/messages/PlaceAuctionBid'
       sendRoomChat:
@@ -67,6 +69,8 @@ channels:
         $ref: '#/components/messages/EventOccurred'
       actionRequested:
         $ref: '#/components/messages/ActionRequested'
+      actionDeadlineUpdated:
+        $ref: '#/components/messages/ActionDeadlineUpdated'
       actionRejected:
         $ref: '#/components/messages/ActionRejected'
       auctionStarted:
@@ -115,6 +119,7 @@ operations:
     messages:
       - $ref: '#/channels/room/messages/startGame'
       - $ref: '#/channels/room/messages/submitAction'
+      - $ref: '#/channels/room/messages/actionActivity'
       - $ref: '#/channels/room/messages/placeAuctionBid'
       - $ref: '#/channels/room/messages/sendRoomChat'
 
@@ -126,6 +131,7 @@ operations:
       - $ref: '#/channels/room/messages/gameStarted'
       - $ref: '#/channels/room/messages/eventOccurred'
       - $ref: '#/channels/room/messages/actionRequested'
+      - $ref: '#/channels/room/messages/actionDeadlineUpdated'
       - $ref: '#/channels/room/messages/actionRejected'
       - $ref: '#/channels/room/messages/auctionStarted'
       - $ref: '#/channels/room/messages/auctionBidPlaced'
@@ -247,6 +253,28 @@ components:
           requestId: { type: string }
           action: { $ref: '#/components/schemas/GameAction' }
 
+    ActionActivity:
+      description: Throttled heartbeat sent when the active player interacts with a dialog, resetting the idle timer.
+      payload:
+        type: object
+        required: [type, requestId]
+        properties:
+          type: { const: action_activity }
+          requestId: { type: string }
+          activity: { type: string, description: Optional status label e.g. trading, building, managing }
+
+    ActionDeadlineUpdated:
+      description: Broadcast to all room clients when an active player resets their idle timer.
+      payload:
+        type: object
+        required: [type, requestId, accountId, expiresAt]
+        properties:
+          type: { const: action_deadline_updated }
+          requestId: { type: string }
+          accountId: { type: string }
+          expiresAt: { type: string, format: date-time }
+          activity: { type: string }
+
     PlaceAuctionBid:
       description: Open-outcry bid during an active auction. No withdraw needed; silence wins.
       payload:
@@ -261,12 +289,12 @@ components:
       description: Opens a simultaneous open-outcry auction with a silence countdown timer.
       payload:
         type: object
-        required: [type, position, startingBid, silenceDurationMs, endsAt, eligibleAccountIds]
+        required: [type, position, startingBid, idleGraceSeconds, endsAt, eligibleAccountIds]
         properties:
           type: { const: auction_started }
           position: { type: integer, minimum: 0, maximum: 39 }
           startingBid: { type: integer, minimum: 0 }
-          silenceDurationMs: { type: integer, minimum: 1000 }
+          idleGraceSeconds: { type: integer, minimum: 3 }
           endsAt: { type: string, format: date-time }
           eligibleAccountIds:
             type: array
@@ -346,7 +374,7 @@ components:
           type: { const: action_requested }
           requestId: { type: string }
           targetAccountId: { type: string }
-          timeoutMs: { type: [integer, 'null'], minimum: 1000, description: Optional turn/action idle timeout in ms }
+          timeoutSeconds: { type: [integer, 'null'], minimum: 5, description: Optional turn/action idle timeout in seconds }
           expiresAt: { type: [string, 'null'], format: date-time, description: UTC deadline; omitted in offline mode }
           validActions:
             type: array
