@@ -43,11 +43,36 @@ void ScheduleRoomCountdownIfNeeded(RoomSummary? room)
             if (cts.IsCancellationRequested) return;
             var (ok, started, _) = lobby.StartGame(roomId);
             if (!ok || started is null) return;
+            var roomMemberSockets = started.Seats
+                .Where(s => s.UserId is not null && lobbySockets.ContainsKey(s.UserId))
+                .Select(s => lobbySockets[s.UserId!])
+                .ToList();
+            await BroadcastAsync(roomMemberSockets, new
+            {
+                type = "initialise_game",
+                serverTime = ServerTime.NowUnixNanos(),
+                seq = 0,
+                roomId,
+                roster = started.Seats.Select(s => new
+                {
+                    userId = s.UserId,
+                    displayName = s.DisplayName,
+                    token = s.Token,
+                    isBot = s.IsBot,
+                }).ToList(),
+                houseRules = new
+                {
+                    auctionOnDecline = started.AuctionOnDecline,
+                    doubleGoOnLanding = started.DoubleGoOnLanding,
+                    freeParkingPot = started.FreeParkingPot,
+                },
+            }, CancellationToken.None);
             await BroadcastAsync(lobbySockets.Values, new
             {
                 type = "game_started",
                 serverTime = ServerTime.NowUnixNanos(),
                 roomId,
+                roomName = started.Name,
                 room = started,
             }, CancellationToken.None);
         }

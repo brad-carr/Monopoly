@@ -434,6 +434,21 @@ _ = Task.Run(async () =>
                                     rooms.Remove(rem.GetString() ?? "");
                                     PushLobby();
                                 }
+                                else if (t == "game_started")
+                                {
+                                    var rname = root.TryGetProperty("roomName", out var rn) ? rn.GetString() ?? "Room" : "Room";
+                                    uiApp.Invoke(() =>
+                                    {
+                                        if (appendChatWithOwner is not null)
+                                            appendChatWithOwner($"* Room '{rname}' started", false);
+                                        else
+                                            appendChat?.Invoke($"* Room '{rname}' started");
+                                    });
+                                }
+                                else if (t == "initialise_game")
+                                {
+                                    uiApp.Invoke(() => activeDlg?.RequestStop());
+                                }
                                 else if (t == "lobby_chat_message")
                                 {
                                     var fromId = root.TryGetProperty("userId", out var fid) ? fid.GetString() : null;
@@ -661,6 +676,21 @@ _ = Task.Run(async () =>
                                 {
                                     rooms.Remove(rem.GetString() ?? "");
                                     PushLobby();
+                                }
+                                else if (t == "game_started")
+                                {
+                                    var rname = root.TryGetProperty("roomName", out var rn) ? rn.GetString() ?? "Room" : "Room";
+                                    uiApp.Invoke(() =>
+                                    {
+                                        if (appendChatWithOwner is not null)
+                                            appendChatWithOwner($"* Room '{rname}' started", false);
+                                        else
+                                            appendChat?.Invoke($"* Room '{rname}' started");
+                                    });
+                                }
+                                else if (t == "initialise_game")
+                                {
+                                    uiApp.Invoke(() => activeDlg?.RequestStop());
                                 }
                                 else if (t == "lobby_chat_message")
                                 {
