@@ -1246,4 +1246,46 @@ public sealed class TuiDialogsTests
 
         Assert.Equal(expected, line);
     }
+
+    [Fact]
+    public async Task ChooseActionAsync_CancelsPromptlyWhenTokenCanceled()
+    {
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        var host = new MonopolyTuiApp();
+        var persona = new HumanTuiPersona(app, "Brad", "🎩", host);
+        var view = CreateView(cash: 1500);
+        IReadOnlyList<GameAction> actions =
+        [
+            new GameAction.EndTurnManagement(),
+            new GameAction.ProposeTrade(view.CurrentPlayerId, 0, 0, [], []),
+        ];
+
+        using var cts = new CancellationTokenSource();
+        var task = persona.ChooseActionAsync(view, actions, cts.Token);
+        cts.Cancel();
+
+        var completed = await Task.WhenAny(task, Task.Delay(500));
+        Assert.Same(task, completed);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await task);
+    }
+
+    [Fact]
+    public void BoardView_Reset_ClearsEventsAndDice()
+    {
+        var board = new BoardView { Width = 130, Height = 40 };
+        var win = new Window { Width = 130, Height = 40 };
+        win.Add(board);
+        var view = CreateView(cash: 1500);
+        board.UpdateState(view, "Brad rolled 6+2", (6, 2, false, "Brad"));
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(win);
+        app.Driver!.SetScreenSize(130, 40);
+        app.LayoutAndDraw(true);
+        Assert.Contains("Brad rolled 6+2", app.Driver.ToString());
+
+        board.Reset();
+        app.LayoutAndDraw(true);
+        Assert.DoesNotContain("Brad rolled 6+2", app.Driver.ToString());
+    }
 }

@@ -246,7 +246,8 @@ _ = Task.Run(async () =>
                     app.StatsTableBottomY,
                     onSave: SaveConfig,
                     onThemeChanged: name => app.ApplyTheme(name),
-                    onAlignmentChanged: name => app.ApplyAlignment(name));
+                    onAlignmentChanged: name => app.ApplyAlignment(name),
+                    isSettingsOnly: true);
                 dlg.Title = " Settings ";
                 try { uiApp.Run(dlg); }
                 finally { dlg.Dispose(); }
@@ -255,6 +256,7 @@ _ = Task.Run(async () =>
             var menuTcs = new TaskCompletionSource<TuiDialogs.MainMenuChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
             uiApp.Invoke(() =>
             {
+                app.ResetState();
                 app.UpdateState(previewView, null, null);
                 app.SetDimmed(true);
                 var menuDlg = TuiDialogs.CreateMainMenuDialog(
@@ -278,7 +280,7 @@ _ = Task.Run(async () =>
             var menuChoice = await menuTcs.Task;
             if (menuChoice == TuiDialogs.MainMenuChoice.Quit || menuChoice == TuiDialogs.MainMenuChoice.None)
             {
-                uiApp.Invoke(() => uiApp.RequestStop());
+                uiApp.Invoke(() => uiApp.RequestStop(app));
                 break;
             }
 
@@ -291,6 +293,7 @@ _ = Task.Run(async () =>
             var startTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             uiApp.Invoke(() =>
             {
+                app.ResetState();
                 app.UpdateState(previewView, null, null);
                 app.SetDimmed(true);
                 var dlg = TuiDialogs.CreateOfflineGameDialog(

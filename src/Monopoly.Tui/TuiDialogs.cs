@@ -3063,7 +3063,8 @@ public static class TuiDialogs
         int minTop = 0,
         Action<GameSettings>? onSave = null,
         Action<string>? onThemeChanged = null,
-        Action<string>? onAlignmentChanged = null)
+        Action<string>? onAlignmentChanged = null,
+        bool isSettingsOnly = false)
     {
         var humans = Math.Clamp(initial.HumanPlayers, 0, 1);
         var bots = Math.Clamp(initial.BotPlayers, Math.Max(0, 2 - humans), 5 - humans);
@@ -3185,11 +3186,13 @@ public static class TuiDialogs
             nameContainer.Add(lbl, tf);
             nameContainer.Y = 1;
             var offset = 3;
+            botsLbl.Visible = !isSettingsOnly;
             botsLbl.Y = offset;
-            auctionLbl.Y = offset + 2;
-            doubleGoLbl.Y = offset + 3;
-            freeParkingLbl.Y = offset + 4;
-            hintContainer.Y = offset + 9;
+            var rulesY = isSettingsOnly ? offset : offset + 2;
+            auctionLbl.Y = rulesY;
+            doubleGoLbl.Y = rulesY + 1;
+            freeParkingLbl.Y = rulesY + 2;
+            hintContainer.Y = rulesY + 7;
             nameContainer.SetNeedsLayout();
             dialog.SetNeedsLayout();
             UpdateStartEnabled();
@@ -3313,6 +3316,11 @@ public static class TuiDialogs
             onThemeChanged?.Invoke(name);
             dialog.SetNeedsDraw();
         }
+        themeLbl.HasFocusChanged += (_, e) =>
+        {
+            if (e.NewValue)
+                SetHint(("←/→", MonopolyTheme.Gold), (" rotate theme", MonopolyTheme.Muted));
+        };
         themeLbl.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
@@ -3348,6 +3356,11 @@ public static class TuiDialogs
             alignLbl.SetNeedsDraw();
             onAlignmentChanged?.Invoke(name);
         }
+        alignLbl.HasFocusChanged += (_, e) =>
+        {
+            if (e.NewValue)
+                SetHint(("←/→", MonopolyTheme.Gold), (" rotate alignment", MonopolyTheme.Muted));
+        };
         alignLbl.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
@@ -3365,7 +3378,7 @@ public static class TuiDialogs
 
         if (onSave is not null)
         {
-            var saveBtn = new Button { Text = "Save" };
+            var saveBtn = new Button { Text = "Save", IsDefault = isSettingsOnly };
             saveBtn.Accepting += (_, e) =>
             {
                 onSave(initial with
@@ -3380,34 +3393,39 @@ public static class TuiDialogs
                     Alignment = alignNames[alignIdx],
                 });
                 SetHint(("✓ Saved to config.toml", Terminal.Gui.Drawing.Color.BrightGreen));
+                if (isSettingsOnly)
+                    dialog.RequestStop();
                 e.Handled = true;
             };
             dialog.AddButton(saveBtn);
         }
 
-        startBtn.Accepting += (_, e) =>
+        if (!isSettingsOnly)
         {
-            if (!NamesValid())
+            startBtn.Accepting += (_, e) =>
             {
+                if (!NamesValid())
+                {
+                    e.Handled = true;
+                    return;
+                }
+                var next = initial with
+                {
+                    HumanPlayers = humans,
+                    BotPlayers = bots,
+                    AuctionOnDecline = auction,
+                    DoubleGoOnLanding = doubleGo,
+                    FreeParkingPot = freeParking,
+                    HumanNames = humanNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray(),
+                    Theme = themeNames[themeIdx],
+                    Alignment = alignNames[alignIdx],
+                };
+                dialog.RequestStop();
+                onStart(next);
                 e.Handled = true;
-                return;
-            }
-            var next = initial with
-            {
-                HumanPlayers = humans,
-                BotPlayers = bots,
-                AuctionOnDecline = auction,
-                DoubleGoOnLanding = doubleGo,
-                FreeParkingPot = freeParking,
-                HumanNames = humanNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray(),
-                Theme = themeNames[themeIdx],
-                Alignment = alignNames[alignIdx],
             };
-            dialog.RequestStop();
-            onStart(next);
-            e.Handled = true;
-        };
-        dialog.AddButton(startBtn);
+            dialog.AddButton(startBtn);
+        }
 
         dialog.KeyDown += (_, e) =>
         {
@@ -3499,9 +3517,27 @@ public static class TuiDialogs
             Y = 8,
             Width = Dim.Fill(2),
             Height = 1,
-            TextAlignment = Alignment.Center,
-            Text = isOnlineConnected ? "Server status: 🔌 Online" : "Server status: ⛔ Unavailable",
+            Text = isOnlineConnected ? "Server status: 🔌 Online" : "Server status: ⏳ Unavailable",
         };
+        if (!isOnlineConnected)
+        {
+            var flip = false;
+            var disposed = false;
+            var timer = new Timer(_ =>
+            {
+                if (disposed) return;
+                flip = !flip;
+                dialog.App?.Invoke(() =>
+                {
+                    if (!disposed)
+                    {
+                        statusLbl.Text = flip ? "Server status: ⌛ Unavailable" : "Server status: ⏳ Unavailable";
+                        statusLbl.SetNeedsDraw();
+                    }
+                });
+            }, null, 600, 600);
+            dialog.Disposing += (_, _) => { disposed = true; timer.Dispose(); };
+        }
         dialog.Add(lobbyBtn, offlineBtn, settingsBtn, statusLbl);
 
         var quitBtn = new Button { Text = "Quit" };
@@ -3633,7 +3669,7 @@ public static class TuiDialogs
                 {
                     var p = personaRoster[selected[idx]];
                     rowLbl.Text = $"Bot {idx + 1}: [{p.Name,-16}]";
-                    styleLbl.Text = $" - {p.Style}";
+                    styleLbl.Text = $"- {p.Style}";
                     rowLbl.SetNeedsDraw();
                     styleLbl.SetNeedsDraw();
                 }

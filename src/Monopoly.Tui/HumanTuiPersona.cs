@@ -39,6 +39,9 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
         IReadOnlyList<GameAction> validActions,
         CancellationToken ct = default)
     {
+        if (ct.IsCancellationRequested)
+            return Task.FromCanceled<GameAction>(ct);
+
         if (validActions.Count == 0)
             return Task.FromResult<GameAction>(new GameAction.EndTurnManagement());
 
@@ -60,7 +63,8 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
         }
 
         var tcs = new TaskCompletionSource<GameAction>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
+        var reg = ct.Register(() => tcs.TrySetCanceled(ct));
+        _ = tcs.Task.ContinueWith(_ => reg.Dispose(), TaskScheduler.Default);
 
         uiApp.Invoke(() =>
         {

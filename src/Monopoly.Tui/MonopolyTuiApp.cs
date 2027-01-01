@@ -942,6 +942,12 @@ public sealed class MonopolyTuiApp : Window
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         ".local", "state", "monopoly", "game.log");
 
+    public void ResetState()
+    {
+        _boardView.Reset();
+        ShowActionBar("Welcome!", [], () => ConfirmQuit());
+    }
+
     public void SetDiceSpinState((BoardView.DieSpinFrame D1, BoardView.DieSpinFrame D2)? state) =>
         _boardView.DiceSpinState = state;
 

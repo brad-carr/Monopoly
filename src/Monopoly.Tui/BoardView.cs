@@ -143,6 +143,15 @@ public sealed class BoardView : View
     private int _scrollToEndX1 = -1;
     private int _scrollToEndX2 = -1;
 
+    public void Reset()
+    {
+        _events.Clear();
+        _lastDice = null;
+        DiceSpinState = null;
+        _eventScrollTop = -1;
+        SetNeedsDraw();
+    }
+
     public void ScrollEvents(int delta)
     {
         var maxTop = Math.Max(0, _events.Count - _lastMaxEvents);
