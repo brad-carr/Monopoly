@@ -235,6 +235,21 @@ public sealed class LobbyManager
         }
     }
 
+    public RoomSummary? ResetRoomAfterGame(string roomId)
+    {
+        lock (_lock)
+        {
+            if (!_rooms.TryGetValue(roomId, out var room))
+                return null;
+            var resetSeats = room.Seats
+                .Select(s => s with { IsReady = s.IsBot })
+                .ToList();
+            var reset = room with { Status = "waiting", StartDeadline = null, Seats = resetSeats };
+            _rooms[roomId] = reset;
+            return reset;
+        }
+    }
+
     public LobbySnapshotPayload GetSnapshot() =>
         new(
             OnlineUsers: _users.Values.OrderBy(u => u.DisplayName).ToList(),

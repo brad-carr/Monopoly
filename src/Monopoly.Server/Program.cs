@@ -90,6 +90,7 @@ void ScheduleRoomCountdownIfNeeded(RoomSummary? room)
                 async (endedRoomId, endedRoomName, winner) =>
                 {
                     activeSessions.TryRemove(endedRoomId, out _);
+                    var resetRoom = lobby.ResetRoomAfterGame(endedRoomId);
                     await BroadcastAsync(lobbySockets.Values, new
                     {
                         type = "game_ended",
@@ -98,6 +99,15 @@ void ScheduleRoomCountdownIfNeeded(RoomSummary? room)
                         roomName = endedRoomName,
                         winner,
                     }, CancellationToken.None);
+                    if (resetRoom is not null)
+                    {
+                        await BroadcastAsync(lobbySockets.Values, new
+                        {
+                            type = "room_updated",
+                            serverTime = ServerTime.NowUnixNanos(),
+                            room = resetRoom,
+                        }, CancellationToken.None);
+                    }
                 });
             activeSessions[roomId] = session;
             _ = Task.Run(async () =>
