@@ -20,6 +20,7 @@ public sealed class OnlineGameAdapter
     private readonly Action? _onGameStarted;
     private readonly Action? _onGameEnded;
     private readonly Action<string>? _onTradeRejected;
+    private readonly Func<string?>? _getLocalUserId;
 
     public OnlineGameAdapter(
         Func<EditionData> loadEdition,
@@ -29,7 +30,8 @@ public sealed class OnlineGameAdapter
         Action? onGameStarted = null,
         Action? onGameEnded = null,
         Action<string, string, int, GameAction>? sendExplicitAction = null,
-        Action<string>? onTradeRejected = null)
+        Action<string>? onTradeRejected = null,
+        Func<string?>? getLocalUserId = null)
     {
         _loadEdition = loadEdition;
         _updateBoard = updateBoard;
@@ -39,6 +41,7 @@ public sealed class OnlineGameAdapter
         _onGameEnded = onGameEnded;
         _sendExplicitAction = sendExplicitAction;
         _onTradeRejected = onTradeRejected;
+        _getLocalUserId = getLocalUserId;
     }
 
     public GameView? LastView { get; private set; }
@@ -91,6 +94,10 @@ public sealed class OnlineGameAdapter
                     ? pt
                     : AccountType.Player;
                 var isBot = pEl.TryGetProperty("isBot", out var ib) && ib.GetBoolean();
+                var seatUserId = pEl.TryGetProperty("userId", out var suid) ? suid.GetString() : null;
+                var localUserId = _getLocalUserId?.Invoke();
+                if (localUserId is not null && seatUserId == localUserId)
+                    BoardView.LocalPlayerId = pid;
                 var pName = pEl.GetProperty("name").GetString() ?? "?";
                 if (isBot) pName = $"{pName} 🤖";
 

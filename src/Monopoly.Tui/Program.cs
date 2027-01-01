@@ -278,6 +278,7 @@ _ = Task.Run(async () =>
             OnlineGameAdapter CreateOnlineAdapter(
                 Monopoly.Client.MonopolyWebSocketClient client,
                 Func<Terminal.Gui.Views.Dialog?> getActiveDlg,
+                Func<string?> getLocalUserId,
                 CancellationToken ct) =>
                 new(
                     loadEdition: () => EditionLoader.Load(currentSettings.Edition),
@@ -379,7 +380,8 @@ _ = Task.Run(async () =>
                             humanPersona.NotifyTradeRejected(trade, rejectedBy);
                             lastProposedTrade = null;
                         }
-                    });
+                    },
+                    getLocalUserId: getLocalUserId);
 
             void SaveConfig(TuiDialogs.GameSettings saved)
             {
@@ -482,12 +484,12 @@ _ = Task.Run(async () =>
                 Action<string, bool>? appendChatWithOwner = null;
                 Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?>? showRoom = null;
                 Terminal.Gui.Views.Dialog? activeDlg = null;
-                var onlineAdapter = CreateOnlineAdapter(wsClient, () => activeDlg, lobbyCts.Token);
+                string? myUserId = null;
+                var onlineAdapter = CreateOnlineAdapter(wsClient, () => activeDlg, () => myUserId, lobbyCts.Token);
                 string? currentRoomId = null;
 
                 var users = new List<string>();
                 var rooms = new Dictionary<string, (string RoomId, string Summary)>();
-                string? myUserId = null;
 
                 void PushLobby() => uiApp.Invoke(() => updateLobby?.Invoke(users.ToList(), rooms.Values.ToList()));
 
@@ -780,12 +782,12 @@ _ = Task.Run(async () =>
                 Action<string, bool>? appendChatWithOwner = null;
                 Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?>? showRoom = null;
                 Terminal.Gui.Views.Dialog? activeDlg = null;
-                var onlineAdapter = CreateOnlineAdapter(wsClient, () => activeDlg, lobbyCts.Token);
+                string? myUserId = null;
+                var onlineAdapter = CreateOnlineAdapter(wsClient, () => activeDlg, () => myUserId, lobbyCts.Token);
                 string? currentRoomId = null;
 
                 var users = new List<string>();
                 var rooms = new Dictionary<string, (string RoomId, string Summary)>();
-                string? myUserId = null;
 
                 void PushLobby() => uiApp.Invoke(() => updateLobby?.Invoke(users.ToList(), rooms.Values.ToList()));
 

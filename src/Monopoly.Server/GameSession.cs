@@ -194,39 +194,49 @@ public sealed class GameSession
         }
     }
 
-    private object CreateGameEventPayload(int seq, string eventType, string summary, object? dice, GameView view) => new
+    private object CreateGameEventPayload(int seq, string eventType, string summary, object? dice, GameView view)
     {
-        type = "game_event",
-        serverTime = ServerTime.NowUnixNanos(),
-        roomId = _roomId,
-        seq,
-        eventType,
-        summary,
-        dice,
-        turnNumber = view.TurnNumber,
-        currentPlayerId = view.CurrentPlayerId.Value.ToString(),
-        freeParkingPot = view.FreeParkingPot,
-        players = view.Players.Select(p => new
+        var playerSeats = view.Players.Where(p => p.Type == AccountType.Player).ToList();
+        return new
         {
-            id = p.Id.Value.ToString(),
-            name = p.Name,
-            token = p.Token,
-            cash = p.Cash,
-            position = p.Position,
-            inJail = p.InJail,
-            jailTurns = p.JailTurns,
-            isBankrupt = p.IsBankrupt,
-            isBot = _seats.Any(s => s.DisplayName == p.Name && (s.IsBot || (s.UserId is not null && _replacedUsers.ContainsKey(s.UserId)))),
-            type = p.Type.ToString(),
-        }).ToList(),
-        properties = view.Properties.Select(pr => new
-        {
-            position = pr.Position,
-            ownerId = pr.OwnerId?.Value.ToString(),
-            houses = pr.Houses,
-            isMortgaged = pr.IsMortgaged,
-        }).ToList(),
-    };
+            type = "game_event",
+            serverTime = ServerTime.NowUnixNanos(),
+            roomId = _roomId,
+            seq,
+            eventType,
+            summary,
+            dice,
+            turnNumber = view.TurnNumber,
+            currentPlayerId = view.CurrentPlayerId.Value.ToString(),
+            freeParkingPot = view.FreeParkingPot,
+            players = view.Players.Select(p =>
+            {
+                var seatIdx = playerSeats.IndexOf(p);
+                var seat = seatIdx >= 0 && seatIdx < _seats.Count ? _seats[seatIdx] : null;
+                return new
+                {
+                    id = p.Id.Value.ToString(),
+                    userId = seat?.UserId,
+                    name = p.Name,
+                    token = p.Token,
+                    cash = p.Cash,
+                    position = p.Position,
+                    inJail = p.InJail,
+                    jailTurns = p.JailTurns,
+                    isBankrupt = p.IsBankrupt,
+                    isBot = seat is not null && (seat.IsBot || (seat.UserId is not null && _replacedUsers.ContainsKey(seat.UserId))),
+                    type = p.Type.ToString(),
+                };
+            }).ToList(),
+            properties = view.Properties.Select(pr => new
+            {
+                position = pr.Position,
+                ownerId = pr.OwnerId?.Value.ToString(),
+                houses = pr.Houses,
+                isMortgaged = pr.IsMortgaged,
+            }).ToList(),
+        };
+    }
 
     private sealed class RemotePlayerPersona(
         GameSession session,
