@@ -467,10 +467,98 @@ components:
         isBot: { type: boolean }
         connected: { type: boolean }
 
+    AssetStatus:
+      type: string
+      description: Ownership/improvement state of a title deed on board position 0..39.
+      enum: [mortgaged, owned, house_1, house_2, house_3, house_4, hotel]
+
+    OwnedAsset:
+      type: object
+      required: [position, status]
+      properties:
+        position:
+          type: integer
+          minimum: 0
+          maximum: 39
+          description: Edition-agnostic board tile ID (clients map to UK/US/etc. names locally).
+        status: { $ref: '#/components/schemas/AssetStatus' }
+
+    ParticipantBase:
+      type: object
+      required: [accountId, type, cash]
+      properties:
+        accountId: { type: string }
+        type: { type: string, enum: [player, bank, free_parking] }
+        cash: { type: integer, minimum: 0 }
+
+    PlayerParticipant:
+      allOf:
+        - $ref: '#/components/schemas/ParticipantBase'
+        - type: object
+          required:
+            - displayName
+            - ownedAssets
+            - pillIndex
+            - token
+            - position
+            - inJail
+            - jailTurns
+            - jailCards
+            - isBankrupt
+          properties:
+            type: { const: player }
+            displayName: { type: string }
+            ownedAssets:
+              type: array
+              items: { $ref: '#/components/schemas/OwnedAsset' }
+            pillIndex: { type: integer, minimum: 0, maximum: 5 }
+            token: { type: string }
+            position: { type: integer, minimum: 0, maximum: 39 }
+            inJail: { type: boolean }
+            jailTurns: { type: integer, minimum: 0, maximum: 3 }
+            jailCards: { type: integer, minimum: 0, maximum: 2 }
+            isBankrupt: { type: boolean }
+
+    BankParticipant:
+      allOf:
+        - $ref: '#/components/schemas/ParticipantBase'
+        - type: object
+          required: [ownedAssets, houses, hotels]
+          properties:
+            type: { const: bank }
+            ownedAssets:
+              type: array
+              items: { $ref: '#/components/schemas/OwnedAsset' }
+            houses: { type: integer, minimum: 0 }
+            hotels: { type: integer, minimum: 0 }
+
+    FreeParkingParticipant:
+      allOf:
+        - $ref: '#/components/schemas/ParticipantBase'
+        - type: object
+          properties:
+            type: { const: free_parking }
+
+    Participant:
+      discriminator: type
+      oneOf:
+        - $ref: '#/components/schemas/PlayerParticipant'
+        - $ref: '#/components/schemas/BankParticipant'
+        - $ref: '#/components/schemas/FreeParkingParticipant'
+
     GameView:
       type: object
-      description: Authoritative immutable board snapshot matching Monopoly.Core.Model.GameView.
-      additionalProperties: true
+      description: >
+        Normalized, edition-agnostic authoritative board snapshot. Tile names
+        are never transmitted; clients resolve positions 0..39 to their own
+        edition (UK, US, etc.) locally.
+      required: [turnNumber, currentPlayerId, participants]
+      properties:
+        turnNumber: { type: integer, minimum: 0 }
+        currentPlayerId: { type: string }
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/Participant' }
 
     GameEvent:
       type: object
