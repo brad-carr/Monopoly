@@ -14,6 +14,7 @@ long nextUserId = 0;
 var lobbySockets = new ConcurrentDictionary<string, WebSocket>();
 var roomSockets = new ConcurrentDictionary<string, ConcurrentDictionary<string, WebSocket>>();
 var roomCountdowns = new ConcurrentDictionary<string, CancellationTokenSource>();
+var activeSessions = new ConcurrentDictionary<string, GameSession>();
 
 void CancelRoomCountdown(string roomId)
 {
@@ -75,6 +76,35 @@ void ScheduleRoomCountdownIfNeeded(RoomSummary? room)
                 roomName = started.Name,
                 room = started,
             }, CancellationToken.None);
+
+            var rules = new Monopoly.Core.Model.GameRules(
+                AuctionOnDecline: started.AuctionOnDecline,
+                DoubleGoOnLanding: started.DoubleGoOnLanding,
+                FreeParkingPot: started.FreeParkingPot);
+            var session = new GameSession(
+                roomId,
+                started.Name,
+                started.Seats,
+                rules,
+                uid => lobbySockets.TryGetValue(uid, out var sock) ? sock : null,
+                async (endedRoomId, endedRoomName, winner) =>
+                {
+                    activeSessions.TryRemove(endedRoomId, out _);
+                    await BroadcastAsync(lobbySockets.Values, new
+                    {
+                        type = "game_ended",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        roomId = endedRoomId,
+                        roomName = endedRoomName,
+                        winner,
+                    }, CancellationToken.None);
+                });
+            activeSessions[roomId] = session;
+            _ = Task.Run(async () =>
+            {
+                try { await session.RunAsync(); }
+                catch { activeSessions.TryRemove(roomId, out _); }
+            });
         }
         catch (OperationCanceledException) { }
         finally
@@ -299,6 +329,15 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                         text,
                         timestamp = DateTimeOffset.UtcNow,
                     }, ctx.RequestAborted);
+                    break;
+                }
+                case "player_action_response":
+                {
+                    var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
+                    var requestId = root.TryGetProperty("requestId", out var reqId) ? reqId.GetString() ?? "" : "";
+                    var actionIndex = root.TryGetProperty("actionIndex", out var ai) ? ai.GetInt32() : 0;
+                    if (activeSessions.TryGetValue(roomId, out var session))
+                        session.TrySubmitAction(requestId, actionIndex);
                     break;
                 }
             }
