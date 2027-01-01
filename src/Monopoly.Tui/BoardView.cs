@@ -614,7 +614,7 @@ public sealed class BoardView : View
             if (showIcon)
             {
                 var leftCount = Math.Min(2, (visitors.Count + 1) / 2);
-                var leftX = startX;
+                var leftX = icon == "?" ? startX + Math.Max(0, 4 - (leftCount * 2)) : startX;
                 for (var vi = 0; vi < leftCount; vi++)
                 {
                     var idx = playerIndex.GetValueOrDefault(visitors[vi].Id, 0);
