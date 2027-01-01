@@ -420,7 +420,7 @@ public static partial class TuiDialogs
             botLbl.Text = $"Bot opponents:  [{botCount}]";
             rankLbl.Text = $"Min rank:       [{minRank}]";
             auctionLbl.Text = FormatRuleToggle(auctionOnDecline, "Auction on decline");
-            doubleGoLbl.Text = FormatRuleToggle(doubleGoOnLanding, "Double GO on landing (£400)");
+            doubleGoLbl.Text = FormatRuleToggle(doubleGoOnLanding, $"Double GO on landing ({BoardView.ActiveCurrencySymbol}400)");
             freeParkingLbl.Text = FormatRuleToggle(freeParkingPot, "Free Parking pot");
             maxLbl.SetNeedsDraw();
             botLbl.SetNeedsDraw();
@@ -599,7 +599,7 @@ public static partial class TuiDialogs
                 var detailRow = 0;
                 var activeRules = new List<string>();
                 if (auctionOnDecline) activeRules.Add("Auction on decline");
-                if (doubleGoOnLanding) activeRules.Add("Double GO on landing (£400)");
+                if (doubleGoOnLanding) activeRules.Add($"Double GO on landing ({BoardView.ActiveCurrencySymbol}400)");
                 if (freeParkingPot) activeRules.Add("Free Parking pot");
                 var rulesText = activeRules.Count > 0 ? string.Join(" · ", activeRules) : "Standard rules";
                 awaitingDetails.Add(new Label { X = 0, Y = detailRow++, Width = Dim.Fill(), Height = 1, Text = $"Rules: {rulesText}" });
@@ -611,7 +611,7 @@ public static partial class TuiDialogs
                 rulesHeader.SetScheme(headerScheme);
                 awaitingDetails.Add(rulesHeader);
                 awaitingDetails.Add(new Label { X = 28, Y = 1, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(auctionOnDecline, "Auction on decline") });
-                awaitingDetails.Add(new Label { X = 28, Y = 2, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(doubleGoOnLanding, "Double GO (£400)") });
+                awaitingDetails.Add(new Label { X = 28, Y = 2, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(doubleGoOnLanding, $"Double GO ({BoardView.ActiveCurrencySymbol}400)") });
                 awaitingDetails.Add(new Label { X = 28, Y = 3, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(freeParkingPot, "Free Parking pot") });
                 void AddReadyRow(string text, bool ready)
                 {
@@ -681,7 +681,7 @@ public static partial class TuiDialogs
             rulesHeader.SetScheme(headerScheme);
             awaitingDetails.Add(rulesHeader);
             awaitingDetails.Add(new Label { X = 28, Y = 1, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(auctionOnDecline, "Auction on decline") });
-            awaitingDetails.Add(new Label { X = 28, Y = 2, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(doubleGoOnLanding, "Double GO (£400)") });
+            awaitingDetails.Add(new Label { X = 28, Y = 2, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(doubleGoOnLanding, $"Double GO ({BoardView.ActiveCurrencySymbol}400)") });
             awaitingDetails.Add(new Label { X = 28, Y = 3, Width = Dim.Fill(), Height = 1, Text = FormatRuleToggle(freeParkingPot, "Free Parking pot") });
             foreach (var (seatName, isReady) in seats)
             {

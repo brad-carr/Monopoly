@@ -55,7 +55,7 @@ public sealed class HouseRuleTogglesView : View
     private void Refresh()
     {
         _auctionLbl.Text = Format(AuctionOnDecline, "Auction on decline");
-        _doubleGoLbl.Text = Format(DoubleGoOnLanding, "Double GO on landing (£400)");
+        _doubleGoLbl.Text = Format(DoubleGoOnLanding, $"Double GO on landing ({BoardView.ActiveCurrencySymbol}400)");
         _freeParkingLbl.Text = Format(FreeParkingPot, "Free Parking pot");
         _auctionLbl.SetNeedsDraw();
         _doubleGoLbl.SetNeedsDraw();

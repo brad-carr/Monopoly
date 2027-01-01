@@ -783,7 +783,7 @@ public sealed class BoardView : View
             var displayName = LocalPlayerId.HasValue && p.Id == LocalPlayerId.Value ? $"{cleanName} (me)" : cleanName;
             AddStr($"{pill} {displayName,-9}{(isBot ? "🤖" : "  ")}");
             SetAttribute(rowAttr);
-            AddStr($" £{p.Cash,6} £{worth,6} {status,-7} ");
+            AddStr($" {ActiveCurrencySymbol}{p.Cash,6} {ActiveCurrencySymbol}{worth,6} {status,-7} ");
 
             foreach (var group in scoreGroups)
             {
@@ -817,7 +817,7 @@ public sealed class BoardView : View
 
         SetAttribute(new Attribute(Color.Gray, players.Count % 2 == 0 ? tableBg : defaultAttr.Background));
         Move(statsX - 2, y);
-        AddStr($"  {"Bank",-11} £{bankCash,6} {"",7} {"",-7} ");
+        AddStr($"  {"Bank",-11} {ActiveCurrencySymbol}{bankCash,6} {"",7} {"",-7} ");
         foreach (var group in scoreGroups)
         {
             var unowned = view.Tiles.Count(t =>
@@ -1165,7 +1165,7 @@ public sealed class BoardView : View
             TileType.Utility => pos == 12 ? "⚡" : "💧",
             TileType.Chance => "?",
             TileType.CommunityChest => "📦",
-            TileType.Tax => $"£{tile.TaxAmount}",
+            TileType.Tax => $"{ActiveCurrencySymbol}{tile.TaxAmount}",
             _ => "",
         },
     };

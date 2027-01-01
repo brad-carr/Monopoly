@@ -83,31 +83,31 @@ public sealed class TuiGameRenderer(
                 $"{Name(d.AccountId)} rolled {d.Die1}+{d.Die2}{(view.Players.FirstOrDefault(p => p.Id == d.AccountId)?.InJail == true ? (d.IsDouble ? " (double, jailbreak!)" : " (still in Jail)") : (d.IsDouble ? " (double)" : ""))}",
                 (d.Die1, d.Die2, d.IsDouble, Name(d.AccountId))),
             GameEvent.PlayerMoved m => (
-                $"{Name(m.AccountId)} -> {Tile(m.ToPosition)}{(m.PassedGo ? (m.ToPosition == 0 ? $" (+£{(doubleGoOnLanding ? goSalary * 2 : goSalary)})" : $" (+£{goSalary} passed GO)") : "")}",
+                $"{Name(m.AccountId)} -> {Tile(m.ToPosition)}{(m.PassedGo ? (m.ToPosition == 0 ? $" (+{BoardView.ActiveCurrencySymbol}{(doubleGoOnLanding ? goSalary * 2 : goSalary)})" : $" (+{BoardView.ActiveCurrencySymbol}{goSalary} passed GO)") : "")}",
                 null),
             GameEvent.PropertyPurchased p => (
-                $"{Name(p.AccountId)} bought {p.TileName} (£{p.Price})",
+                $"{Name(p.AccountId)} bought {p.TileName} ({BoardView.ActiveCurrencySymbol}{p.Price})",
                 null),
             GameEvent.AuctionStarted a => (
                 $"Auction started for {a.TileName}",
                 null),
             GameEvent.AuctionWon w => (
-                $"{Name(w.WinnerId)} won {w.TileName} at auction (£{w.Amount})",
+                $"{Name(w.WinnerId)} won {w.TileName} at auction ({BoardView.ActiveCurrencySymbol}{w.Amount})",
                 null),
             GameEvent.AuctionNoSale ns => (
                 $"Auction for {ns.TileName} ended — all withdrew",
                 null),
             GameEvent.RentPaid r => (
-                $"{Name(r.FromPlayerId)} paid £{r.Amount} rent to {Name(r.ToPlayerId)} ({r.TileName})",
+                $"{Name(r.FromPlayerId)} paid {BoardView.ActiveCurrencySymbol}{r.Amount} rent to {Name(r.ToPlayerId)} ({r.TileName})",
                 null),
             GameEvent.TaxPaid t => (
-                $"{Name(t.AccountId)} paid £{t.Amount} tax ({t.TileName})",
+                $"{Name(t.AccountId)} paid {BoardView.ActiveCurrencySymbol}{t.Amount} tax ({t.TileName})",
                 null),
             GameEvent.HouseBuilt b => (
-                $"{Name(b.AccountId)} built on {b.TileName} (lvl {b.NewHouseCount}, -£{b.Cost})",
+                $"{Name(b.AccountId)} built on {b.TileName} (lvl {b.NewHouseCount}, -{BoardView.ActiveCurrencySymbol}{b.Cost})",
                 null),
             GameEvent.CardDrawn c => (
-                $"{Name(c.AccountId)} {c.Deck}: {(doubleGoOnLanding && c.Text.Contains("Advance to Go", StringComparison.OrdinalIgnoreCase) ? c.Text.Replace($"£{goSalary}", $"£{goSalary * 2}") : c.Text)}",
+                $"{Name(c.AccountId)} {c.Deck}: {(doubleGoOnLanding && c.Text.Contains("Advance to Go", StringComparison.OrdinalIgnoreCase) ? c.Text.Replace($"{BoardView.ActiveCurrencySymbol}{goSalary}", $"{BoardView.ActiveCurrencySymbol}{goSalary * 2}") : c.Text)}",
                 null),
             GameEvent.SentToJail j => (
                 $"{Name(j.AccountId)} sent to Jail",
@@ -133,7 +133,7 @@ public sealed class TuiGameRenderer(
             if (positions is not null)
                 items.AddRange(positions.Select(p => v.Tiles[p].Name));
             if (cash > 0)
-                items.Add($"£{cash}");
+                items.Add($"{BoardView.ActiveCurrencySymbol}{cash}");
             return items.Count > 0 ? string.Join(", ", items) : "nothing";
         }
 
