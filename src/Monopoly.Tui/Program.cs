@@ -652,45 +652,40 @@ _ = Task.Run(async () =>
                 }
             }, menuCts.Token);
 
-            if (returnToLobby)
+            var openLobbyOnShow = returnToLobby;
+            returnToLobby = false;
+            uiApp.Invoke(() =>
             {
-                returnToLobby = false;
-                menuCts.Cancel();
-                menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.EnterLobby);
-            }
-            else
-            {
-                uiApp.Invoke(() =>
+                app.ResetState();
+                app.UpdateState(previewView, null, null);
+                app.SetDimmed(true);
+                var menuDlg = TuiDialogs.CreateMainMenuDialog(
+                    isOnlineConnected: isOnlineConnected,
+                    choice => menuTcs.TrySetResult(choice),
+                    out setOnlineStatus,
+                    app.GetScheme(),
+                    app.StatsTableBottomY,
+                    onSettings: ShowSettings,
+                    onLobby: ShowLobby);
+                currentMenuDlg = menuDlg;
+                if (openLobbyOnShow)
+                    uiApp.Invoke(ShowLobby);
+                try
                 {
-                    app.ResetState();
-                    app.UpdateState(previewView, null, null);
-                    app.SetDimmed(true);
-                    var menuDlg = TuiDialogs.CreateMainMenuDialog(
-                        isOnlineConnected: isOnlineConnected,
-                        choice => menuTcs.TrySetResult(choice),
-                        out setOnlineStatus,
-                        app.GetScheme(),
-                        app.StatsTableBottomY,
-                        onSettings: ShowSettings,
-                        onLobby: ShowLobby);
-                    currentMenuDlg = menuDlg;
-                    try
-                    {
-                        uiApp.Run(menuDlg);
-                    }
-                    finally
-                    {
-                        currentMenuDlg = null;
-                        menuCts.Cancel();
-                        menuDlg.Dispose();
-                        app.SetDimmed(false);
-                    }
-                    if (activeOnlineGame is not null)
-                        menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.None);
-                    else
-                        menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.Quit);
-                });
-            }
+                    uiApp.Run(menuDlg);
+                }
+                finally
+                {
+                    currentMenuDlg = null;
+                    menuCts.Cancel();
+                    menuDlg.Dispose();
+                    app.SetDimmed(false);
+                }
+                if (activeOnlineGame is not null)
+                    menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.None);
+                else
+                    menuTcs.TrySetResult(TuiDialogs.MainMenuChoice.Quit);
+            });
 
             var menuChoice = await menuTcs.Task;
             if (activeOnlineGame is not null)
