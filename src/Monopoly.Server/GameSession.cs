@@ -24,6 +24,7 @@ public sealed class GameSession
     private readonly GameRules _rules;
     private readonly Func<string, string, string, Task>? _onGameEnded;
     private readonly ConcurrentDictionary<string, (TaskCompletionSource<GameAction> Tcs, IReadOnlyList<GameAction> ValidActions)> _pendingActions = new();
+    private readonly ConcurrentDictionary<string, bool> _replacedUsers = new();
     private int _seq;
 
     public GameSession(
@@ -163,6 +164,7 @@ public sealed class GameSession
                     inJail = p.InJail,
                     jailTurns = p.JailTurns,
                     isBankrupt = p.IsBankrupt,
+                    isBot = session._seats.Any(s => s.DisplayName == p.Name && (s.IsBot || (s.UserId is not null && session._replacedUsers.ContainsKey(s.UserId)))),
                     type = p.Type.ToString(),
                 }).ToList(),
             }, ct);
@@ -175,17 +177,60 @@ public sealed class GameSession
         string name,
         string token) : IPlayerPersona
     {
+        private readonly SmartBot _fallbackBot = new(name, token);
+        private bool _replacedByBot;
+
         public string Name { get; } = name;
         public string Token { get; } = token;
+
+        private async Task ReplaceWithBotAsync(GameView view, CancellationToken ct)
+        {
+            if (_replacedByBot) return;
+            _replacedByBot = true;
+            session._replacedUsers[userId] = true;
+            var seq = Interlocked.Increment(ref session._seq);
+            await session.BroadcastAsync(new
+            {
+                type = "game_event",
+                serverTime = ServerTime.NowUnixNanos(),
+                roomId = session._roomId,
+                seq,
+                eventType = "PlayerReplacedByBot",
+                summary = $"{Name} left — replaced by bot",
+                dice = (object?)null,
+                turnNumber = view.TurnNumber,
+                currentPlayerId = view.CurrentPlayerId.Value.ToString(),
+                freeParkingPot = view.FreeParkingPot,
+                players = view.Players.Select(p => new
+                {
+                    id = p.Id.Value.ToString(),
+                    name = p.Name,
+                    token = p.Token,
+                    cash = p.Cash,
+                    position = p.Position,
+                    inJail = p.InJail,
+                    jailTurns = p.JailTurns,
+                    isBankrupt = p.IsBankrupt,
+                    isBot = session._seats.Any(s => s.DisplayName == p.Name && (s.IsBot || (s.UserId is not null && session._replacedUsers.ContainsKey(s.UserId)))),
+                    type = p.Type.ToString(),
+                }).ToList(),
+            }, ct);
+        }
 
         public async Task<GameAction> ChooseActionAsync(
             GameView view,
             IReadOnlyList<GameAction> validActions,
             CancellationToken ct = default)
         {
+            if (_replacedByBot)
+                return await _fallbackBot.ChooseActionAsync(view, validActions, ct);
+
             var ws = session._getSocket(userId);
             if (ws is null || ws.State != WebSocketState.Open)
-                return validActions[0];
+            {
+                await ReplaceWithBotAsync(view, ct);
+                return await _fallbackBot.ChooseActionAsync(view, validActions, ct);
+            }
 
             var requestId = Guid.NewGuid().ToString("N");
             var tcs = new TaskCompletionSource<GameAction>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -230,7 +275,8 @@ public sealed class GameSession
             catch
             {
                 session._pendingActions.TryRemove(requestId, out _);
-                return validActions[0];
+                await ReplaceWithBotAsync(view, ct);
+                return await _fallbackBot.ChooseActionAsync(view, validActions, ct);
             }
         }
     }

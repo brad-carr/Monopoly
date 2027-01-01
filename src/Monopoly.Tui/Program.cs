@@ -542,9 +542,12 @@ _ = Task.Run(async () =>
                                         {
                                             var pid = Guid.TryParse(pEl.GetProperty("id").GetString(), out var pGuid) ? new AccountId(pGuid) : new AccountId(Guid.NewGuid());
                                             var pType = Enum.TryParse<AccountType>(pEl.GetProperty("type").GetString(), out var pt) ? pt : AccountType.Player;
+                                            var isBot = pEl.TryGetProperty("isBot", out var ib) && ib.GetBoolean();
+                                            var pName = pEl.GetProperty("name").GetString() ?? "?";
+                                            if (isBot) pName = $"{pName} [Bot]";
                                             onlinePlayers.Add(new AccountSnapshot(
                                                 pid,
-                                                pEl.GetProperty("name").GetString() ?? "?",
+                                                pName,
                                                 pEl.GetProperty("token").GetString() ?? "",
                                                 pEl.GetProperty("cash").GetInt32(),
                                                 pEl.GetProperty("position").GetInt32(),
@@ -940,9 +943,12 @@ _ = Task.Run(async () =>
                                         {
                                             var pid = Guid.TryParse(pEl.GetProperty("id").GetString(), out var pGuid) ? new AccountId(pGuid) : new AccountId(Guid.NewGuid());
                                             var pType = Enum.TryParse<AccountType>(pEl.GetProperty("type").GetString(), out var pt) ? pt : AccountType.Player;
+                                            var isBot = pEl.TryGetProperty("isBot", out var ib) && ib.GetBoolean();
+                                            var pName = pEl.GetProperty("name").GetString() ?? "?";
+                                            if (isBot) pName = $"{pName} [Bot]";
                                             onlinePlayers.Add(new AccountSnapshot(
                                                 pid,
-                                                pEl.GetProperty("name").GetString() ?? "?",
+                                                pName,
                                                 pEl.GetProperty("token").GetString() ?? "",
                                                 pEl.GetProperty("cash").GetInt32(),
                                                 pEl.GetProperty("position").GetInt32(),

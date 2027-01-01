@@ -113,6 +113,23 @@ public sealed class BoardViewTests
     }
 
     [Fact]
+    public void LiveState_RendersBotSuffixInScoreboard()
+    {
+        var view = CreateSampleGameView();
+        var updatedPlayers = view.Players
+            .Select(p => p.Name == "Bob" ? p with { Name = "Bob [Bot]" } : p)
+            .ToList();
+        var botView = view with { Players = updatedPlayers };
+
+        var board = new BoardView();
+        board.UpdateState(botView, eventLine: "Bob left — replaced by bot", dice: null);
+        var screen = RenderHeadless(board);
+
+        Assert.Contains("Bob [Bot]", screen);
+        Assert.Contains("Bob left — replaced by bot", screen);
+    }
+
+    [Fact]
     public void LiveState_RendersBoardScoreboardDiceAndEvents()
     {
         var board = new BoardView();
