@@ -18,9 +18,17 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
     }
 
     using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+    var welcome = JsonSerializer.Serialize(new
+    {
+        type = "welcome",
+        protocolVersion = "0.1.0",
+        serverTime = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) * 100L,
+    });
+    await ws.SendAsync(Encoding.UTF8.GetBytes(welcome), WebSocketMessageType.Text, true, ctx.RequestAborted);
     var snapshot = JsonSerializer.Serialize(new
     {
         type = "lobby_snapshot",
+        serverTime = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) * 100L,
         onlineUsers = Array.Empty<object>(),
         rooms = Array.Empty<object>(),
     });
@@ -46,6 +54,13 @@ app.Map("/ws/rooms/{roomId}", async (HttpContext ctx, string roomId) =>
     }
 
     using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+    var welcome = JsonSerializer.Serialize(new
+    {
+        type = "welcome",
+        protocolVersion = "0.1.0",
+        serverTime = (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) * 100L,
+    });
+    await ws.SendAsync(Encoding.UTF8.GetBytes(welcome), WebSocketMessageType.Text, true, ctx.RequestAborted);
     var buffer = new byte[4096];
     while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
     {
