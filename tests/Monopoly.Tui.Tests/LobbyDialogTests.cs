@@ -1,6 +1,7 @@
 using Terminal.Gui.App;
 using Terminal.Gui.Drivers;
 using Terminal.Gui.Input;
+using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
 namespace Monopoly.Tui.Tests;
@@ -87,8 +88,8 @@ public sealed class LobbyDialogTests
         Assert.Contains("Alice: Hello!", screen);
 
         // Blank chat ignored
-        var chatInput = dlg.SubViews.OfType<TextField>().Single();
-        var sendBtn = dlg.SubViews.OfType<Button>().First(b => b.Text.Contains("Send"));
+        var chatInput = dlg.SubViews.OfType<View>().SelectMany(v => v.SubViews.OfType<TextField>()).First();
+        var sendBtn = dlg.SubViews.OfType<View>().SelectMany(v => v.SubViews.OfType<Button>()).First(b => b.Text.Contains("Send"));
         chatInput.Text = "   ";
         sendBtn.NewKeyDownEvent(Key.Enter);
         Assert.Empty(sentChats);
@@ -99,14 +100,8 @@ public sealed class LobbyDialogTests
         Assert.Equal(["gg wp"], sentChats);
         Assert.Equal("", chatInput.Text);
 
-        // Create Room
-        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
-        createBtn.NewKeyDownEvent(Key.Enter);
-        Assert.Single(created);
-        Assert.Equal(("Brad's Room", 4, 0, 0), created[0]);
-
         // Join Room uses selected room ID
-        var roomsList = dlg.SubViews.OfType<ListView>().ElementAt(1);
+        var roomsList = dlg.SubViews.OfType<View>().SelectMany(v => v.SubViews.OfType<ListView>()).ElementAt(1);
         roomsList.SelectedItem = 1;
         var joinBtn = dlg.Buttons.First(b => b.Text.Contains("Join Room"));
         joinBtn.NewKeyDownEvent(Key.Enter);
@@ -115,7 +110,221 @@ public sealed class LobbyDialogTests
         // Chat caps at 50 entries
         for (var i = 0; i < 60; i++)
             appendChat($"msg-{i}");
-        var chatList = dlg.SubViews.OfType<ListView>().ElementAt(2);
+        var chatList = dlg.SubViews.OfType<View>().SelectMany(v => v.SubViews.OfType<ListView>()).ElementAt(2);
         Assert.Equal(50, chatList.Source!.Count);
+
+        // Inline Create Room step transitions breadcrumb and submits
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+        Assert.Contains("Lobby  ▸  Create Room", app.Driver.ToString()!);
+        Assert.Contains("Auction on decline", app.Driver.ToString()!);
+        Assert.Contains("Double GO on landing", app.Driver.ToString()!);
+        Assert.Contains("Free Parking pot", app.Driver.ToString()!);
+        Assert.Contains("Bot 1:", app.Driver.ToString()!);
+
+        // Submit Create returns to Lobby and fires callback
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+        Assert.Single(created);
+        Assert.Equal(("Brad's Room", 4, 1, 0), created[0]);
+        Assert.DoesNotContain("Lobby  ▸  Create Room", app.Driver.ToString()!);
+    }
+
+    [Fact]
+    public void FormatOnlineUsers_AppendsMeOnlyWhenDisplayNameDuplicated()
+    {
+        // Single Brad -> no suffix
+        Assert.Equal(["Brad"], TuiDialogs.FormatOnlineUsers([("u1", "Brad")], "u1"));
+
+        // Two Brads -> only my userId gets (me)
+        Assert.Equal(
+            ["Brad (me)", "Alice", "Brad"],
+            TuiDialogs.FormatOnlineUsers([("u1", "Brad"), ("u2", "Alice"), ("u3", "Brad")], "u1"));
+
+        // Case-insensitive duplicate detection
+        Assert.Equal(
+            ["brad (me)", "Brad"],
+            TuiDialogs.FormatOnlineUsers([("u1", "brad"), ("u2", "Brad")], "u1"));
+
+        // Unknown myUserId -> no suffix
+        Assert.Equal(
+            ["Brad", "Brad"],
+            TuiDialogs.FormatOnlineUsers([("u1", "Brad"), ("u2", "Brad")], null));
+    }
+
+    [Fact]
+    public void CreateRoom_TabAdvancesThroughAllWidgets()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var focusedLabels = new List<string>();
+        var current = dlg.MostFocused;
+        Assert.IsType<TextField>(current);
+        focusedLabels.Add("TextField:" + current!.Text);
+
+        for (var i = 0; i < 10; i++)
+        {
+            app.Keyboard.RaiseKeyDownEvent(Key.Tab);
+            app.LayoutAndDraw(true);
+            current = dlg.MostFocused;
+            focusedLabels.Add(current is null ? "null" : $"{current.GetType().Name}:{current.Text}");
+        }
+
+        Assert.Contains(focusedLabels, s => s.StartsWith("Label:Max players"));
+        Assert.Contains(focusedLabels, s => s.StartsWith("Label:Bot opponents"));
+        Assert.Contains(focusedLabels, s => s.StartsWith("Label:Min rank"));
+        Assert.Contains(focusedLabels, s => s.Contains("Auction on decline"));
+        Assert.Contains(focusedLabels, s => s.Contains("Double GO on landing"));
+        Assert.Contains(focusedLabels, s => s.Contains("Free Parking pot"));
+        Assert.Contains(focusedLabels, s => s.Contains("Bot 1:"));
+    }
+
+    [Fact]
+    public void CreateRoom_UsesInitialHouseRules()
+    {
+        var settings = new TuiDialogs.GameSettings(
+            AuctionOnDecline: true,
+            DoubleGoOnLanding: true,
+            FreeParkingPot: false);
+
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _,
+            initialSettings: settings);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver.ToString()!;
+        Assert.Contains("[x] Auction on decline", screen);
+        Assert.Contains("[x] Double GO on landing (£400)", screen);
+        Assert.Contains("[ ] Free Parking pot", screen);
+    }
+
+    [Fact]
+    public void SettingsDialog_ToggleHintSaysSaveNotStart()
+    {
+        var dlg = TuiDialogs.CreateNewGameDialog(
+            new TuiDialogs.GameSettings(),
+            _ => { },
+            isSettingsOnly: true);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var auctionLbl = dlg.SubViews.OfType<Label>().First(l => l.Text.Contains("Auction on decline"));
+        auctionLbl.SetFocus();
+        app.LayoutAndDraw(true);
+
+        var screen = app.Driver.ToString()!;
+        Assert.DoesNotContain("Enter", screen);
+        Assert.Contains("Space toggle", screen);
+    }
+
+    [Fact]
+    public void CreateRoom_ShowsContextualHints()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        // Room name input focused by default
+        Assert.Contains("Type room name", app.Driver.ToString()!);
+
+        // Advance to Max players
+        app.Keyboard.RaiseKeyDownEvent(Key.Tab);
+        app.LayoutAndDraw(true);
+        Assert.Contains("←/→ adjust", app.Driver.ToString()!);
+
+        // Advance to Auction on decline (Max -> Bot -> Rank -> Auction)
+        app.Keyboard.RaiseKeyDownEvent(Key.Tab);
+        app.Keyboard.RaiseKeyDownEvent(Key.Tab);
+        app.Keyboard.RaiseKeyDownEvent(Key.Tab);
+        app.LayoutAndDraw(true);
+        Assert.Contains("Space toggle", app.Driver.ToString()!);
+
+        // Advance to Bot 1 (Auction -> DoubleGo -> FreeParking -> Bot 1)
+        app.Keyboard.RaiseKeyDownEvent(Key.Tab);
+        app.Keyboard.RaiseKeyDownEvent(Key.Tab);
+        app.Keyboard.RaiseKeyDownEvent(Key.Tab);
+        app.LayoutAndDraw(true);
+        Assert.Contains("←/→ cycle bot", app.Driver.ToString()!);
+    }
+
+    [Fact]
+    public void CreateRoom_BotRowNotDoubleIndented_AndBlankLineBeforeHint()
+    {
+        var dlg = TuiDialogs.CreateLobbyDialog(
+            "Brad",
+            onSendChat: _ => { },
+            onCreateRoom: (_, _, _, _) => { },
+            onJoinRoom: _ => { },
+            out _,
+            out _);
+
+        using var app = Application.Create().Init(DriverRegistry.Names.ANSI);
+        app.Begin(dlg);
+        app.Driver!.SetScreenSize(100, 30);
+        app.LayoutAndDraw(true);
+
+        var createBtn = dlg.Buttons.First(b => b.Text.Contains("Create Room"));
+        createBtn.NewKeyDownEvent(Key.Enter);
+        app.LayoutAndDraw(true);
+
+        var createPanel = dlg.SubViews.OfType<View>().First(v => v.Visible && v.SubViews.OfType<TextField>().Any());
+        var botRows = createPanel.SubViews.OfType<View>().First(v => v.SubViews.OfType<Label>().Any(l => l.Text.Contains("Bot 1:")));
+        var botRow = botRows.SubViews.OfType<Label>().First(l => l.Text.Contains("Bot 1:"));
+
+        // Bot row must align at X = 0 inside botRows (which is already at X = 1)
+        Assert.Equal(0, botRow.Frame.X);
+
+        // Style label must be italic
+        var styleLbl = botRows.SubViews.OfType<Label>().First(l => l.Text.Contains("The Broker"));
+        Assert.True(styleLbl.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Style.HasFlag(Terminal.Gui.Drawing.TextStyle.Italic));
+
+        // Blank line between last bot row (botCount = 1 => Y = 11) and hint line (Y = 13)
+        var hintContainer = createPanel.SubViews.OfType<View>().First(v => v.SubViews.OfType<Label>().Any(l => l.Text == "Type"));
+        Assert.Equal(botRows.Frame.Y + 1 + 1, hintContainer.Frame.Y);
     }
 }

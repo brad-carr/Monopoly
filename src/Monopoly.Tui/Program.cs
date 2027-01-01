@@ -224,15 +224,32 @@ _ = Task.Run(async () =>
                 File.WriteAllLines(configPath,
                 [
                     "# Monopoly (UK Edition) — User Configuration",
+                    $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? Environment.UserName}\"",
+                    $"render_delay_ms = {saved.RenderDelayMs}",
+                    $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",
+                    "",
+                    "[offline]",
                     $"human_players = {saved.HumanPlayers}",
                     $"bot_players = {saved.BotPlayers}",
-                    $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? "Brad"}\"",
                     $"bot_personas = \"{string.Join(", ", saved.BotPersonas ?? [])}\"",
                     $"free_parking_pot = {saved.FreeParkingPot.ToString().ToLowerInvariant()}",
                     $"auction_on_decline = {saved.AuctionOnDecline.ToString().ToLowerInvariant()}",
                     $"double_go_on_landing = {saved.DoubleGoOnLanding.ToString().ToLowerInvariant()}",
-                    $"render_delay_ms = {saved.RenderDelayMs}",
-                    $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",
+                    .. (saved.OnlineRoom is { } o
+                        ? new[]
+                        {
+                            "",
+                            "[online]",
+                            $"room_name = \"{o.RoomName ?? ""}\"",
+                            $"max_players = {o.MaxPlayers}",
+                            $"bot_count = {o.BotCount}",
+                            $"min_rank = {o.MinRank}",
+                            $"auction_on_decline = {(o.AuctionOnDecline ?? saved.AuctionOnDecline).ToString().ToLowerInvariant()}",
+                            $"double_go_on_landing = {(o.DoubleGoOnLanding ?? saved.DoubleGoOnLanding).ToString().ToLowerInvariant()}",
+                            $"free_parking_pot = {(o.FreeParkingPot ?? saved.FreeParkingPot).ToString().ToLowerInvariant()}",
+                            $"bot_personas = \"{string.Join(", ", o.BotPersonas ?? [])}\"",
+                        }
+                        : Array.Empty<string>()),
                     $"alignment = \"{saved.Alignment ?? "Top Left"}\"",
                 ]);
             }
@@ -267,7 +284,7 @@ _ = Task.Run(async () =>
 
             void ShowLobby()
             {
-                var playerName = currentSettings.HumanNames?.FirstOrDefault() ?? "Brad";
+                var playerName = currentSettings.HumanNames?.FirstOrDefault() ?? Environment.UserName;
                 var wsClient = new Monopoly.Client.MonopolyWebSocketClient();
                 using var lobbyCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
                 Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>>? updateLobby = null;
@@ -275,6 +292,7 @@ _ = Task.Run(async () =>
 
                 var users = new List<string>();
                 var rooms = new Dictionary<string, (string RoomId, string Summary)>();
+                string? myUserId = null;
 
                 void PushLobby() => uiApp.Invoke(() => updateLobby?.Invoke(users.ToList(), rooms.Values.ToList()));
 
@@ -292,14 +310,24 @@ _ = Task.Run(async () =>
                                 var root = doc.RootElement;
                                 if (!root.TryGetProperty("type", out var tp)) continue;
                                 var t = tp.GetString();
-                                if (t is "lobby_snapshot" or "presence_updated" && root.TryGetProperty("onlineUsers", out var ou))
+                                if (t == "welcome" && root.TryGetProperty("userId", out var uidProp))
+                                {
+                                    myUserId = uidProp.GetString();
+                                }
+                                else if (t is "lobby_snapshot" or "presence_updated" && root.TryGetProperty("onlineUsers", out var ou))
                                 {
                                     users.Clear();
+                                    var parsed = new List<(string? Id, string Name)>();
                                     foreach (var u in ou.EnumerateArray())
                                     {
                                         if (u.TryGetProperty("DisplayName", out var dn) || u.TryGetProperty("displayName", out dn))
-                                            users.Add(dn.GetString() ?? "Player");
+                                        {
+                                            var name = dn.GetString() ?? "Player";
+                                            var uid = u.TryGetProperty("UserId", out var up) || u.TryGetProperty("userId", out up) ? up.GetString() : null;
+                                            parsed.Add((uid, name));
+                                        }
                                     }
+                                    users.AddRange(TuiDialogs.FormatOnlineUsers(parsed, myUserId));
                                     if (t == "lobby_snapshot" && root.TryGetProperty("rooms", out var rs))
                                     {
                                         rooms.Clear();
@@ -352,12 +380,19 @@ _ = Task.Run(async () =>
                     out updateLobby,
                     out appendChat,
                     app.GetScheme(),
-                    app.StatsTableBottomY);
+                    app.StatsTableBottomY,
+                    initialSettings: currentSettings,
+                    onSaveOnlineSettings: online => SaveConfig(currentSettings with { OnlineRoom = online }));
                 try { uiApp.Run(dlg); }
                 finally
                 {
-                    lobbyCts.Cancel();
-                    _ = wsClient.DisposeAsync();
+                    _ = Task.Run(async () =>
+                    {
+                        using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                        await wsClient.CloseAsync(closeCts.Token);
+                        lobbyCts.Cancel();
+                        await wsClient.DisposeAsync();
+                    });
                     dlg.Dispose();
                 }
             }
@@ -396,7 +431,7 @@ _ = Task.Run(async () =>
 
             if (menuChoice == TuiDialogs.MainMenuChoice.EnterLobby)
             {
-                var playerName = currentSettings.HumanNames?.FirstOrDefault() ?? "Brad";
+                var playerName = currentSettings.HumanNames?.FirstOrDefault() ?? Environment.UserName;
                 await using var wsClient = new Monopoly.Client.MonopolyWebSocketClient();
                 using var lobbyCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
                 Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>>? updateLobby = null;
@@ -404,6 +439,7 @@ _ = Task.Run(async () =>
 
                 var users = new List<string>();
                 var rooms = new Dictionary<string, (string RoomId, string Summary)>();
+                string? myUserId = null;
 
                 void PushLobby() => uiApp.Invoke(() => updateLobby?.Invoke(users.ToList(), rooms.Values.ToList()));
 
@@ -421,14 +457,24 @@ _ = Task.Run(async () =>
                                 var root = doc.RootElement;
                                 if (!root.TryGetProperty("type", out var tp)) continue;
                                 var t = tp.GetString();
-                                if (t is "lobby_snapshot" or "presence_updated" && root.TryGetProperty("onlineUsers", out var ou))
+                                if (t == "welcome" && root.TryGetProperty("userId", out var uidProp))
+                                {
+                                    myUserId = uidProp.GetString();
+                                }
+                                else if (t is "lobby_snapshot" or "presence_updated" && root.TryGetProperty("onlineUsers", out var ou))
                                 {
                                     users.Clear();
+                                    var parsed = new List<(string? Id, string Name)>();
                                     foreach (var u in ou.EnumerateArray())
                                     {
                                         if (u.TryGetProperty("DisplayName", out var dn) || u.TryGetProperty("displayName", out dn))
-                                            users.Add(dn.GetString() ?? "Player");
+                                        {
+                                            var name = dn.GetString() ?? "Player";
+                                            var uid = u.TryGetProperty("UserId", out var up) || u.TryGetProperty("userId", out up) ? up.GetString() : null;
+                                            parsed.Add((uid, name));
+                                        }
                                     }
+                                    users.AddRange(TuiDialogs.FormatOnlineUsers(parsed, myUserId));
                                     if (t == "lobby_snapshot" && root.TryGetProperty("rooms", out var rs))
                                     {
                                         rooms.Clear();
@@ -484,11 +530,18 @@ _ = Task.Run(async () =>
                         out updateLobby,
                         out appendChat,
                         app.GetScheme(),
-                        app.StatsTableBottomY);
+                        app.StatsTableBottomY,
+                        initialSettings: currentSettings,
+                        onSaveOnlineSettings: online => SaveConfig(currentSettings with { OnlineRoom = online }));
                     try { uiApp.Run(dlg); }
                     finally
                     {
-                        lobbyCts.Cancel();
+                        _ = Task.Run(async () =>
+                        {
+                            using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                            await wsClient.CloseAsync(closeCts.Token);
+                            lobbyCts.Cancel();
+                        });
                         dlg.Dispose();
                         app.SetDimmed(false);
                     }
@@ -547,7 +600,7 @@ _ = Task.Run(async () =>
             {
                 var pName = currentSettings.HumanNames is not null && h < currentSettings.HumanNames.Length && !string.IsNullOrWhiteSpace(currentSettings.HumanNames[h])
                     ? currentSettings.HumanNames[h].Trim()
-                    : h == 0 ? "Brad" : $"Player {h + 1}";
+                    : h == 0 ? Environment.UserName : $"Player {h + 1}";
                 usedNames.Add(pName);
                 roundPersonas.Add(h == 0 ? humanPersona : new HumanTuiPersona(uiApp, pName, "🎩", app));
             }

@@ -57,6 +57,7 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
     {
         type = "welcome",
         protocolVersion = "0.1.0",
+        userId,
         serverTime = ServerTime.NowUnixNanos(),
     }, ctx.RequestAborted);
 
@@ -253,6 +254,7 @@ app.Map("/ws/rooms/{roomId}", async (HttpContext ctx, string roomId) =>
     {
         type = "welcome",
         protocolVersion = "0.1.0",
+        userId = connId,
         serverTime = ServerTime.NowUnixNanos(),
     }, ctx.RequestAborted);
 

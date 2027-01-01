@@ -75,12 +75,24 @@ public sealed class MonopolyWebSocketClient : IAsyncDisposable
         }
     }
 
+    public async Task CloseAsync(CancellationToken ct = default)
+    {
+        if (_ws.State is WebSocketState.Open or WebSocketState.CloseReceived)
+        {
+            try
+            {
+                await _ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", ct);
+            }
+            catch (Exception ex) when (ex is WebSocketException or OperationCanceledException)
+            {
+                // Server already disconnected or timed out during close handshake.
+            }
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
-        if (_ws.State == WebSocketState.Open)
-        {
-            await _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
-        }
+        await CloseAsync(CancellationToken.None);
         _ws.Dispose();
     }
 }

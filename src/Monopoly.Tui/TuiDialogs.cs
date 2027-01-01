@@ -3056,6 +3056,16 @@ public static class TuiDialogs
         return dialog;
     }
 
+    public sealed record OnlineRoomSettings(
+        string? RoomName = null,
+        int MaxPlayers = 4,
+        int BotCount = 1,
+        int MinRank = 0,
+        bool? AuctionOnDecline = null,
+        bool? DoubleGoOnLanding = null,
+        bool? FreeParkingPot = null,
+        string[]? BotPersonas = null);
+
     public sealed record GameSettings(
         int HumanPlayers = 1,
         int BotPlayers = 3,
@@ -3066,7 +3076,8 @@ public static class TuiDialogs
         string[]? HumanNames = null,
         string? Theme = null,
         string? Alignment = null,
-        string[]? BotPersonas = null);
+        string[]? BotPersonas = null,
+        OnlineRoomSettings? OnlineRoom = null);
 
     public static Dialog CreateNewGameDialog(
         GameSettings initial,
@@ -3102,7 +3113,7 @@ public static class TuiDialogs
         for (var i = 0; i < 5; i++)
             humanNames[i] = initial.HumanNames is not null && i < initial.HumanNames.Length && !string.IsNullOrWhiteSpace(initial.HumanNames[i])
                 ? initial.HumanNames[i]
-                : i == 0 && (initial.HumanNames is null || initial.HumanNames.Length == 0) ? "Brad" : "";
+                : i == 0 && (initial.HumanNames is null || initial.HumanNames.Length == 0) ? Environment.UserName : "";
 
         var rowY = 1;
         var humansLbl = new Label { X = 1, Y = rowY++, Width = Dim.Fill(1), Height = 1, CanFocus = true };
@@ -3121,46 +3132,26 @@ public static class TuiDialogs
             Height = 1,
         };
 
-        void SetHint(params (string Text, Terminal.Gui.Drawing.Color Color)[] parts)
-        {
-            hintContainer.RemoveAll();
-            var hx = 0;
-            foreach (var (text, col) in parts)
-            {
-                var l = new Label
-                {
-                    X = hx,
-                    Y = 0,
-                    Width = text.Length,
-                    Height = 1,
-                    Text = text,
-                };
-                var curBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
-                l.SetScheme(new Terminal.Gui.Drawing.Scheme(
-                    new Terminal.Gui.Drawing.Attribute(col, curBg)));
-                hintContainer.Add(l);
-                hx += text.Length;
-            }
-            hintContainer.SetNeedsDraw();
-        }
+        void SetHint(params (string Text, Terminal.Gui.Drawing.Color Color)[] parts) =>
+            SetColoredHint(
+                hintContainer,
+                dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background,
+                parts);
 
         void ShowPlayerHint() => SetHint(
-            ("←/→", MonopolyTheme.Gold),
-            (" adjust players   ", Terminal.Gui.Drawing.Color.Gray),
-            ("Enter", MonopolyTheme.Gold),
-            (" start", Terminal.Gui.Drawing.Color.Gray));
+            isSettingsOnly
+                ? [("←/→", MonopolyTheme.Gold), (" adjust players", Terminal.Gui.Drawing.Color.Gray)]
+                : [("←/→", MonopolyTheme.Gold), (" adjust players   ", Terminal.Gui.Drawing.Color.Gray), ("Enter", MonopolyTheme.Gold), (" start", Terminal.Gui.Drawing.Color.Gray)]);
 
         void ShowToggleHint() => SetHint(
-            ("Space", MonopolyTheme.Gold),
-            (" toggle   ", Terminal.Gui.Drawing.Color.Gray),
-            ("Enter", MonopolyTheme.Gold),
-            (" start", Terminal.Gui.Drawing.Color.Gray));
+            isSettingsOnly
+                ? [("Space", MonopolyTheme.Gold), (" toggle", Terminal.Gui.Drawing.Color.Gray)]
+                : [("Space", MonopolyTheme.Gold), (" toggle   ", Terminal.Gui.Drawing.Color.Gray), ("Enter", MonopolyTheme.Gold), (" start", Terminal.Gui.Drawing.Color.Gray)]);
 
         void ShowNameHint() => SetHint(
-            ("Type", MonopolyTheme.Gold),
-            (" player name   ", Terminal.Gui.Drawing.Color.Gray),
-            ("Enter", MonopolyTheme.Gold),
-            (" start", Terminal.Gui.Drawing.Color.Gray));
+            isSettingsOnly
+                ? [("Type", MonopolyTheme.Gold), (" player name", Terminal.Gui.Drawing.Color.Gray)]
+                : [("Type", MonopolyTheme.Gold), (" player name   ", Terminal.Gui.Drawing.Color.Gray), ("Enter", MonopolyTheme.Gold), (" start", Terminal.Gui.Drawing.Color.Gray)]);
 
         var startBtn = new Button { Text = "Start Game", IsDefault = true };
 
@@ -3547,14 +3538,21 @@ public static class TuiDialogs
             {
                 if (disposed) return;
                 flip = !flip;
-                dialog.App?.Invoke(() =>
+                try
                 {
-                    if (!disposed)
+                    dialog.App?.Invoke(() =>
                     {
-                        statusLbl.Text = flip ? "Server status: ⌛ Unavailable" : "Server status: ⏳ Unavailable";
-                        statusLbl.SetNeedsDraw();
-                    }
-                });
+                        if (!disposed)
+                        {
+                            statusLbl.Text = flip ? "Server status: ⌛ Unavailable" : "Server status: ⏳ Unavailable";
+                            statusLbl.SetNeedsDraw();
+                        }
+                    });
+                }
+                catch (Terminal.Gui.App.NotInitializedException)
+                {
+                    // Dialog torn down before timer tick completed.
+                }
             }, null, 600, 600);
             dialog.Disposing += (_, _) => { disposed = true; timer.Dispose(); };
         }
@@ -3615,6 +3613,86 @@ public static class TuiDialogs
         return dialog;
     }
 
+    private static void SetColoredHint(View container, Terminal.Gui.Drawing.Color bg, params (string Text, Terminal.Gui.Drawing.Color Color)[] parts)
+    {
+        container.RemoveAll();
+        var hx = 0;
+        foreach (var (text, col) in parts)
+        {
+            var l = new Label
+            {
+                X = hx,
+                Y = 0,
+                Width = text.Length,
+                Height = 1,
+                Text = text,
+            };
+            l.SetScheme(new Terminal.Gui.Drawing.Scheme(
+                new Terminal.Gui.Drawing.Attribute(col, bg)));
+            container.Add(l);
+            hx += text.Length;
+        }
+        container.SetNeedsDraw();
+    }
+
+    private static Label CreateBotPersonaStyleLabel(int x, int y, Terminal.Gui.Drawing.Color bg)
+    {
+        var styleLbl = new Label { X = x, Y = y, Width = Dim.Fill(), Height = 1 };
+        styleLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
+            new Terminal.Gui.Drawing.Attribute(MonopolyTheme.Muted, bg, Terminal.Gui.Drawing.TextStyle.Italic)));
+        return styleLbl;
+    }
+
+    private static string FormatRuleToggle(bool enabled, string label) =>
+        $"{(enabled ? "[x]" : "[ ]")} {label}";
+
+    private static void WireRuleToggle(Label lbl, Action toggle)
+    {
+        lbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode is Terminal.Gui.Drivers.KeyCode.Space or Terminal.Gui.Drivers.KeyCode.Enter)
+            {
+                toggle();
+                e.Handled = true;
+            }
+        };
+        lbl.MouseEvent += (_, e) =>
+        {
+            if (e.Flags.HasFlag(Terminal.Gui.Input.MouseFlags.LeftButtonClicked))
+            {
+                toggle();
+                e.Handled = true;
+            }
+        };
+    }
+
+    public static IReadOnlyList<string> FormatOnlineUsers(
+        IEnumerable<(string? Id, string Name)> users,
+        string? myUserId)
+    {
+        var list = users.ToList();
+        var dupNames = list
+            .GroupBy(u => u.Name, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return list
+            .Select(u => myUserId is not null && u.Id == myUserId && dupNames.Contains(u.Name)
+                ? $"{u.Name} (me)"
+                : u.Name)
+            .ToList();
+    }
+
+    public static readonly (string Name, string Style)[] BotPersonaRoster =
+    [
+        ("Del-boy", "The Broker"),
+        ("Ebenezer Scrooge", "The Shark"),
+        ("Fantastic Mr Fox", "The Dealmaker"),
+        ("Suggs", "The Builder"),
+        ("Wallace", "The Wildcard"),
+        ("Sméagol", "The Hoarder"),
+    ];
+
     public static Dialog CreateOfflineGameDialog(
         GameSettings initial,
         Action<GameSettings> onStart,
@@ -3622,15 +3700,7 @@ public static class TuiDialogs
         int minTop = 0)
     {
         var bots = Math.Clamp(initial.BotPlayers, 1, 4);
-        (string Name, string Style)[] personaRoster =
-        [
-            ("Del-boy", "The Broker"),
-            ("Ebenezer Scrooge", "The Shark"),
-            ("Fantastic Mr Fox", "The Dealmaker"),
-            ("Suggs", "The Builder"),
-            ("Wallace", "The Wildcard"),
-            ("Sméagol", "The Hoarder"),
-        ];
+        var personaRoster = BotPersonaRoster;
         var selected = new[] { 0, 1, 2, 3 };
         if (initial.BotPersonas is { Length: > 0 } savedPersonas)
         {
@@ -3797,7 +3867,9 @@ public static class TuiDialogs
         out Action<IReadOnlyList<string>, IReadOnlyList<(string RoomId, string Summary)>> updateLobby,
         out Action<string> appendChat,
         Terminal.Gui.Drawing.Scheme? scheme = null,
-        int minTop = 0)
+        int minTop = 0,
+        GameSettings? initialSettings = null,
+        Action<OnlineRoomSettings>? onSaveOnlineSettings = null)
     {
         var dialog = new Dialog
         {
@@ -3805,10 +3877,14 @@ public static class TuiDialogs
             X = ComputeDialogPos(minTop).X,
             Y = ComputeDialogPos(minTop).Y,
             Width = 76,
-            Height = 22,
+            Height = 23,
         };
         if (scheme is not null)
             dialog.SetScheme(scheme);
+
+        var breadcrumbLbl = new Label { X = 1, Y = 0, Width = Dim.Fill(1), Height = 1, Text = "Lobby" };
+        var lobbyPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = 19, CanFocus = true };
+        var createPanel = new View { X = 0, Y = 1, Width = Dim.Fill(), Height = 19, Visible = false, CanFocus = true };
 
         var usersLbl = new Label { X = 1, Y = 0, Width = 24, Height = 1, Text = "Online players:" };
         var usersList = new ListView { X = 1, Y = 1, Width = 24, Height = 8 };
@@ -3864,21 +3940,224 @@ public static class TuiDialogs
             }
         };
 
-        dialog.Add(usersLbl, usersList, roomsLbl, roomsList, chatLbl, chatList, chatInput, sendBtn);
+        lobbyPanel.Add(usersLbl, usersList, roomsLbl, roomsList, chatLbl, chatList, chatInput, sendBtn);
 
-        var backBtn = new Button { Text = "Back" };
-        backBtn.Accepting += (_, e) => { dialog.RequestStop(); e.Handled = true; };
-        dialog.AddButton(backBtn);
-
-        var createBtn = new Button { Text = "Create Room" };
-        createBtn.Accepting += (_, e) =>
+        // Embedded Create Room step (reuses BotPersonaRoster)
+        var onlineInitial = initialSettings?.OnlineRoom;
+        var roomNameLbl = new Label { X = 1, Y = 1, Width = 14, Height = 1, Text = "Room name:" };
+        var roomNameInput = new TextField
         {
-            onCreateRoom($"{playerName}'s Room", 4, 0, 0);
+            X = 16,
+            Y = 1,
+            Width = 30,
+            Text = !string.IsNullOrWhiteSpace(onlineInitial?.RoomName) ? onlineInitial.RoomName : $"{playerName}'s Room",
+        };
+        var maxPlayers = onlineInitial is not null ? Math.Clamp(onlineInitial.MaxPlayers, 2, 5) : 4;
+        var botCount = onlineInitial is not null ? Math.Clamp(onlineInitial.BotCount, 0, maxPlayers - 1) : 1;
+        var minRank = onlineInitial is not null ? Math.Max(0, onlineInitial.MinRank) : 0;
+        var auctionOnDecline = onlineInitial?.AuctionOnDecline ?? initialSettings?.AuctionOnDecline ?? false;
+        var doubleGoOnLanding = onlineInitial?.DoubleGoOnLanding ?? initialSettings?.DoubleGoOnLanding ?? false;
+        var freeParkingPot = onlineInitial?.FreeParkingPot ?? initialSettings?.FreeParkingPot ?? true;
+        var selectedBots = new[] { 0, 1, 2, 3 };
+        if (onlineInitial?.BotPersonas is { Length: > 0 } savedBots)
+        {
+            for (var i = 0; i < Math.Min(selectedBots.Length, savedBots.Length); i++)
+            {
+                var found = Array.FindIndex(BotPersonaRoster, p => string.Equals(p.Name, savedBots[i], StringComparison.OrdinalIgnoreCase));
+                if (found >= 0) selectedBots[i] = found;
+            }
+        }
+
+        var maxLbl = new Label { X = 1, Y = 3, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var botLbl = new Label { X = 1, Y = 4, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var rankLbl = new Label { X = 1, Y = 5, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var auctionLbl = new Label { X = 1, Y = 7, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var doubleGoLbl = new Label { X = 1, Y = 8, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var freeParkingLbl = new Label { X = 1, Y = 9, Width = Dim.Fill(1), Height = 1, CanFocus = true };
+        var botRows = new View { X = 1, Y = 11, Width = Dim.Fill(1), Height = 4, CanFocus = true };
+        var hintContainer = new View { X = 1, Y = 15, Width = Dim.Fill(1), Height = 1 };
+
+        void SetCreateHint(string key, string desc)
+        {
+            var curBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
+            SetColoredHint(
+                hintContainer,
+                curBg,
+                (key, MonopolyTheme.Gold),
+                (desc, Terminal.Gui.Drawing.Color.Gray));
+        }
+
+        SetCreateHint("Type", " room name");
+        roomNameInput.HasFocusChanged += (_, e) => { if (e.NewValue) SetCreateHint("Type", " room name"); };
+        maxLbl.HasFocusChanged += (_, e) => { if (e.NewValue) SetCreateHint("←/→", " adjust"); };
+        botLbl.HasFocusChanged += (_, e) => { if (e.NewValue) SetCreateHint("←/→", " adjust"); };
+        rankLbl.HasFocusChanged += (_, e) => { if (e.NewValue) SetCreateHint("←/→", " adjust"); };
+        auctionLbl.HasFocusChanged += (_, e) => { if (e.NewValue) SetCreateHint("Space", " toggle"); };
+        doubleGoLbl.HasFocusChanged += (_, e) => { if (e.NewValue) SetCreateHint("Space", " toggle"); };
+        freeParkingLbl.HasFocusChanged += (_, e) => { if (e.NewValue) SetCreateHint("Space", " toggle"); };
+
+        void RebuildCreateBots()
+        {
+            botRows.RemoveAll();
+            var styleBg = dialog.GetAttributeForRole(Terminal.Gui.Drawing.VisualRole.Normal).Background;
+            for (var i = 0; i < botCount; i++)
+            {
+                var idx = i;
+                var row = new Label { X = 0, Y = i, Width = 26, Height = 1, CanFocus = true };
+                var styleLbl = CreateBotPersonaStyleLabel(26, i, styleBg);
+                void UpdateRow()
+                {
+                    var p = BotPersonaRoster[selectedBots[idx]];
+                    row.Text = $"Bot {idx + 1}: [{p.Name,-16}]";
+                    styleLbl.Text = $" - {p.Style}";
+                    row.SetNeedsDraw();
+                    styleLbl.SetNeedsDraw();
+                }
+                UpdateRow();
+                row.HasFocusChanged += (_, e) => { if (e.NewValue) SetCreateHint("←/→", " cycle bot"); };
+                row.KeyDown += (_, e) =>
+                {
+                    if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft)
+                    {
+                        selectedBots[idx] = (selectedBots[idx] - 1 + BotPersonaRoster.Length) % BotPersonaRoster.Length;
+                        UpdateRow();
+                        e.Handled = true;
+                    }
+                    else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight || e.KeyCode == Terminal.Gui.Drivers.KeyCode.Space)
+                    {
+                        selectedBots[idx] = (selectedBots[idx] + 1) % BotPersonaRoster.Length;
+                        UpdateRow();
+                        e.Handled = true;
+                    }
+                };
+                botRows.Add(row, styleLbl);
+            }
+            hintContainer.Y = 11 + botCount + 1;
+            botRows.SetNeedsLayout();
+            hintContainer.SetNeedsLayout();
+        }
+
+        void RefreshCreate()
+        {
+            maxLbl.Text = $"Max players:    [{maxPlayers}]  (←/→)";
+            botLbl.Text = $"Bot opponents:  [{botCount}]  (←/→)";
+            rankLbl.Text = $"Min rank:       [{minRank}]  (←/→)";
+            auctionLbl.Text = FormatRuleToggle(auctionOnDecline, "Auction on decline");
+            doubleGoLbl.Text = FormatRuleToggle(doubleGoOnLanding, "Double GO on landing (£400)");
+            freeParkingLbl.Text = FormatRuleToggle(freeParkingPot, "Free Parking pot");
+            maxLbl.SetNeedsDraw();
+            botLbl.SetNeedsDraw();
+            rankLbl.SetNeedsDraw();
+            auctionLbl.SetNeedsDraw();
+            doubleGoLbl.SetNeedsDraw();
+            freeParkingLbl.SetNeedsDraw();
+            RebuildCreateBots();
+        }
+
+        WireRuleToggle(auctionLbl, () => { auctionOnDecline = !auctionOnDecline; RefreshCreate(); });
+        WireRuleToggle(doubleGoLbl, () => { doubleGoOnLanding = !doubleGoOnLanding; RefreshCreate(); });
+        WireRuleToggle(freeParkingLbl, () => { freeParkingPot = !freeParkingPot; RefreshCreate(); });
+
+        maxLbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft && maxPlayers > 2)
+            {
+                maxPlayers--;
+                if (botCount >= maxPlayers) botCount = maxPlayers - 1;
+                RefreshCreate();
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight && maxPlayers < 5)
+            {
+                maxPlayers++;
+                RefreshCreate();
+                e.Handled = true;
+            }
+        };
+        botLbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft && botCount > 0)
+            {
+                botCount--;
+                RefreshCreate();
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight && botCount < maxPlayers - 1)
+            {
+                botCount++;
+                RefreshCreate();
+                e.Handled = true;
+            }
+        };
+        rankLbl.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorLeft && minRank > 0)
+            {
+                minRank = Math.Max(0, minRank - 100);
+                RefreshCreate();
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.CursorRight)
+            {
+                minRank += 100;
+                RefreshCreate();
+                e.Handled = true;
+            }
+        };
+
+        RefreshCreate();
+        createPanel.Add(roomNameLbl, roomNameInput, maxLbl, botLbl, rankLbl, auctionLbl, doubleGoLbl, freeParkingLbl, botRows, hintContainer);
+        dialog.Add(breadcrumbLbl, lobbyPanel, createPanel);
+
+        var inCreateStep = false;
+        var backBtn = new Button { Text = "Back" };
+        var createBtn = new Button { Text = "Create Room" };
+        var joinBtn = new Button { Text = "Join Room", IsDefault = true };
+
+        void SetStep(bool creating)
+        {
+            inCreateStep = creating;
+            lobbyPanel.Visible = !creating;
+            createPanel.Visible = creating;
+            breadcrumbLbl.Text = creating ? "Lobby  ▸  Create Room" : "Lobby";
+            createBtn.Text = creating ? "Create" : "Create Room";
+            joinBtn.Visible = !creating;
+            breadcrumbLbl.SetNeedsDraw();
+            dialog.SetNeedsLayout();
+            if (creating) roomNameInput.SetFocus();
+            else chatInput.SetFocus();
+        }
+
+        backBtn.Accepting += (_, e) =>
+        {
+            if (inCreateStep) SetStep(false);
+            else dialog.RequestStop();
             e.Handled = true;
         };
-        dialog.AddButton(createBtn);
-
-        var joinBtn = new Button { Text = "Join Room", IsDefault = true };
+        createBtn.Accepting += (_, e) =>
+        {
+            if (!inCreateStep)
+            {
+                SetStep(true);
+            }
+            else
+            {
+                var name = roomNameInput.Text?.ToString()?.Trim();
+                if (string.IsNullOrWhiteSpace(name)) name = $"{playerName}'s Room";
+                onSaveOnlineSettings?.Invoke(new OnlineRoomSettings(
+                    RoomName: name,
+                    MaxPlayers: maxPlayers,
+                    BotCount: botCount,
+                    MinRank: minRank,
+                    AuctionOnDecline: auctionOnDecline,
+                    DoubleGoOnLanding: doubleGoOnLanding,
+                    FreeParkingPot: freeParkingPot,
+                    BotPersonas: selectedBots.Take(botCount).Select(idx => BotPersonaRoster[idx].Name).ToArray()));
+                onCreateRoom(name, maxPlayers, botCount, minRank);
+                SetStep(false);
+            }
+            e.Handled = true;
+        };
         joinBtn.Accepting += (_, e) =>
         {
             var idx = roomsList.SelectedItem ?? -1;
@@ -3886,13 +4165,17 @@ public static class TuiDialogs
                 onJoinRoom(roomIds[idx]);
             e.Handled = true;
         };
+
+        dialog.AddButton(backBtn);
+        dialog.AddButton(createBtn);
         dialog.AddButton(joinBtn);
 
         dialog.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
             {
-                dialog.RequestStop();
+                if (inCreateStep) SetStep(false);
+                else dialog.RequestStop();
                 e.Handled = true;
             }
         };
