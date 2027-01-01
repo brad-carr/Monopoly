@@ -61,6 +61,8 @@ channels:
         $ref: '#/components/messages/ActionActivity'
       placeAuctionBid:
         $ref: '#/components/messages/PlaceAuctionBid'
+      tradeResponse:
+        $ref: '#/components/messages/TradeResponse'
       sendRoomChat:
         $ref: '#/components/messages/SendRoomChat'
       gameStarted:
@@ -121,6 +123,7 @@ operations:
       - $ref: '#/channels/room/messages/submitAction'
       - $ref: '#/channels/room/messages/actionActivity'
       - $ref: '#/channels/room/messages/placeAuctionBid'
+      - $ref: '#/channels/room/messages/tradeResponse'
       - $ref: '#/channels/room/messages/sendRoomChat'
 
   receiveRoomServerMessages:
@@ -284,6 +287,18 @@ components:
           type: { const: place_auction_bid }
           position: { type: integer, minimum: 0, maximum: 39 }
           amount: { type: integer, minimum: 1 }
+
+    TradeResponse:
+      description: >
+        Responds to an incoming trade proposal. 'reject' declines this specific offer;
+        'never' blocks repeat proposals from this proposer / for these properties.
+      payload:
+        type: object
+        required: [type, requestId, decision]
+        properties:
+          type: { const: trade_response }
+          requestId: { type: string }
+          decision: { type: string, enum: [accept, reject, never] }
 
     AuctionStarted:
       description: Opens a simultaneous open-outcry auction with a silence countdown timer.

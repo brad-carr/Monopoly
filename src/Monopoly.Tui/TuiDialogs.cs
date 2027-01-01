@@ -319,6 +319,17 @@ public static class TuiDialogs
         };
 
         var rejectAction = actions.FirstOrDefault(a => a is GameAction.RejectTrade) ?? actions[^1];
+        var neverBtn = new Button
+        {
+            Text = "Never",
+        };
+        neverBtn.Accepting += (_, e) =>
+        {
+            onSelected(rejectAction);
+            dialog.RequestStop();
+            e.Handled = true;
+        };
+
         var rejectBtn = new Button
         {
             Text = "Reject",
@@ -330,8 +341,9 @@ public static class TuiDialogs
             e.Handled = true;
         };
 
-        dialog.AddButton(acceptBtn);
+        dialog.AddButton(neverBtn);
         dialog.AddButton(rejectBtn);
+        dialog.AddButton(acceptBtn);
 
         var dummyList = new ListView { Visible = false };
         dialog.Add(dummyList);
