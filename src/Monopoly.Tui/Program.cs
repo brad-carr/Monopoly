@@ -273,8 +273,58 @@ _ = Task.Run(async () =>
             Terminal.Gui.Views.Dialog? currentMenuDlg = null;
             Task? activeOnlineGame = null;
             TaskCompletionSource? onlineGameTcs = null;
-            (int Die1, int Die2, bool IsDouble, string PlayerName)? lastOnlineDice = null;
-            GameView? lastOnlineView = null;
+
+            OnlineGameAdapter CreateOnlineAdapter(
+                Monopoly.Client.MonopolyWebSocketClient client,
+                Func<Terminal.Gui.Views.Dialog?> getActiveDlg,
+                CancellationToken ct) =>
+                new(
+                    loadEdition: () => EditionLoader.Load(currentSettings.Edition),
+                    updateBoard: (view, summary, dice) =>
+                    {
+                        var ed = EditionLoader.Load(currentSettings.Edition);
+                        BoardView.ActiveEditionName = ed.Name;
+                        BoardView.ActiveCurrencySymbol = ed.CurrencySymbol;
+                        app.UpdateState(view, summary, dice);
+                    },
+                    sendActionResponse: (roomId, requestId, actionIndex) =>
+                    {
+                        _ = Task.Run(async () =>
+                        {
+                            try
+                            {
+                                await client.SendAsync(new
+                                {
+                                    type = "player_action_response",
+                                    roomId,
+                                    requestId,
+                                    actionIndex,
+                                }, ct);
+                            }
+                            catch { }
+                        });
+                    },
+                    showActionPrompt: (view, actions, choose) =>
+                    {
+                        var dlgRef = getActiveDlg();
+                        if (dlgRef is not null) { dlgRef.Visible = false; dlgRef.RequestStop(); }
+                        if (currentMenuDlg is not null) { currentMenuDlg.Visible = false; currentMenuDlg.RequestStop(); }
+                        var (title, prompt) = TuiDialogs.GetPromptForActions(view, actions);
+                        var (dlg, _) = TuiDialogs.CreateActionDialog(title, prompt, view, actions, choose, app.GetScheme(), app.StatsTableBottomY);
+                        try { uiApp.Run(dlg); }
+                        finally { dlg.Dispose(); }
+                    },
+                    onGameStarted: () =>
+                    {
+                        var dlgRef = getActiveDlg();
+                        if (dlgRef is not null) { dlgRef.Visible = false; dlgRef.RequestStop(); }
+                        if (currentMenuDlg is not null) { currentMenuDlg.Visible = false; currentMenuDlg.RequestStop(); }
+                        app.SetDimmed(false);
+                        onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        activeOnlineGame = onlineGameTcs.Task;
+                        app.OnLeaveGame = () => onlineGameTcs?.TrySetResult();
+                    },
+                    onGameEnded: () => onlineGameTcs?.TrySetResult());
 
             void SaveConfig(TuiDialogs.GameSettings saved)
             {
@@ -377,6 +427,7 @@ _ = Task.Run(async () =>
                 Action<string, bool>? appendChatWithOwner = null;
                 Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?>? showRoom = null;
                 Terminal.Gui.Views.Dialog? activeDlg = null;
+                var onlineAdapter = CreateOnlineAdapter(wsClient, () => activeDlg, lobbyCts.Token);
                 string? currentRoomId = null;
 
                 var users = new List<string>();
@@ -488,185 +539,21 @@ _ = Task.Run(async () =>
                                 }
                                 else if (t == "initialise_game")
                                 {
-                                    var initRoster = new List<(string? UserId, string Name, string Token, bool IsBot)>();
-                                    if (root.TryGetProperty("roster", out var rEl))
-                                    {
-                                        foreach (var s in rEl.EnumerateArray())
-                                        {
-                                            initRoster.Add((
-                                                s.TryGetProperty("userId", out var uid) ? uid.GetString() : null,
-                                                s.TryGetProperty("displayName", out var dn) ? dn.GetString() ?? "Player" : "Player",
-                                                s.TryGetProperty("token", out var tk) ? tk.GetString() ?? "🎩" : "🎩",
-                                                s.TryGetProperty("isBot", out var ib) && ib.GetBoolean()));
-                                        }
-                                    }
-                                    var initRules = new GameRules();
-                                    if (root.TryGetProperty("houseRules", out var hr))
-                                    {
-                                        initRules = new GameRules(
-                                            AuctionOnDecline: hr.TryGetProperty("auctionOnDecline", out var aod) && aod.GetBoolean(),
-                                            DoubleGoOnLanding: hr.TryGetProperty("doubleGoOnLanding", out var dgol) && dgol.GetBoolean(),
-                                            FreeParkingPot: !hr.TryGetProperty("freeParkingPot", out var fpp) || fpp.GetBoolean());
-                                    }
-                                    uiApp.Invoke(() =>
-                                    {
-                                        if (activeDlg is not null)
-                                        {
-                                            activeDlg.Visible = false;
-                                            activeDlg.RequestStop();
-                                        }
-                                        if (currentMenuDlg is not null)
-                                        {
-                                            currentMenuDlg.Visible = false;
-                                            currentMenuDlg.RequestStop();
-                                        }
-                                        app.SetDimmed(false);
-                                        onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                                        activeOnlineGame = onlineGameTcs.Task;
-                                        app.OnLeaveGame = () => onlineGameTcs?.TrySetResult();
-                                        lastOnlineDice = null;
-                                        var initEdition = EditionLoader.Load(currentSettings.Edition);
-                                        BoardView.ActiveEditionName = initEdition.Name;
-                                        BoardView.ActiveCurrencySymbol = initEdition.CurrencySymbol;
-                                        var initProps = initEdition.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
-                                        var initView = new GameView(0, AccountId.Bank, initEdition.Board.Tiles, [], initProps, 32, 12);
-                                        app.UpdateState(initView, "Starting online game...", null);
-                                    });
+                                    uiApp.Invoke(() => onlineAdapter.HandleInitialiseGame());
                                 }
                                 else if (t == "game_event")
                                 {
-                                    var turnNumber = root.TryGetProperty("turnNumber", out var tn) ? tn.GetInt32() : 0;
-                                    var freeParkingPot = root.TryGetProperty("freeParkingPot", out var fp) ? fp.GetInt32() : 0;
-                                    var summary = root.TryGetProperty("summary", out var sm) ? sm.GetString() : null;
-                                    var currentIdStr = root.TryGetProperty("currentPlayerId", out var cid) ? cid.GetString() : null;
-                                    var currentPlayerId = Guid.TryParse(currentIdStr, out var cGuid) ? new AccountId(cGuid) : AccountId.Bank;
-                                    var eventType = root.TryGetProperty("eventType", out var et) ? et.GetString() : null;
-                                    if (eventType == "TurnStarted")
-                                        lastOnlineDice = null;
-                                    if (root.TryGetProperty("dice", out var diceEl) && diceEl.ValueKind == System.Text.Json.JsonValueKind.Object)
-                                    {
-                                        lastOnlineDice = (
-                                            diceEl.GetProperty("die1").GetInt32(),
-                                            diceEl.GetProperty("die2").GetInt32(),
-                                            diceEl.GetProperty("isDouble").GetBoolean(),
-                                            diceEl.GetProperty("playerName").GetString() ?? "?");
-                                    }
-                                    var onlinePlayers = new List<AccountSnapshot>();
-                                    if (root.TryGetProperty("players", out var pls) && pls.ValueKind == System.Text.Json.JsonValueKind.Array)
-                                    {
-                                        foreach (var pEl in pls.EnumerateArray())
-                                        {
-                                            var pid = Guid.TryParse(pEl.GetProperty("id").GetString(), out var pGuid) ? new AccountId(pGuid) : new AccountId(Guid.NewGuid());
-                                            var pType = Enum.TryParse<AccountType>(pEl.GetProperty("type").GetString(), out var pt) ? pt : AccountType.Player;
-                                            var isBot = pEl.TryGetProperty("isBot", out var ib) && ib.GetBoolean();
-                                            var pName = pEl.GetProperty("name").GetString() ?? "?";
-                                            if (isBot) pName = $"{pName} 🤖";
-                                            onlinePlayers.Add(new AccountSnapshot(
-                                                pid,
-                                                pName,
-                                                pEl.GetProperty("token").GetString() ?? "",
-                                                pEl.GetProperty("cash").GetInt32(),
-                                                pEl.GetProperty("position").GetInt32(),
-                                                pEl.GetProperty("inJail").GetBoolean(),
-                                                pEl.GetProperty("jailTurns").GetInt32(),
-                                                0,
-                                                pEl.GetProperty("isBankrupt").GetBoolean(),
-                                                [],
-                                                Type: pType));
-                                        }
-                                    }
-                                    var onlineProps = new List<PropertySnapshot>();
-                                    if (root.TryGetProperty("properties", out var prEl) && prEl.ValueKind == System.Text.Json.JsonValueKind.Array)
-                                    {
-                                        foreach (var propEl in prEl.EnumerateArray())
-                                        {
-                                            var ownerStr = propEl.TryGetProperty("ownerId", out var oEl) && oEl.ValueKind == System.Text.Json.JsonValueKind.String ? oEl.GetString() : null;
-                                            AccountId? ownerId = Guid.TryParse(ownerStr, out var oGuid) ? new AccountId(oGuid) : null;
-                                            onlineProps.Add(new PropertySnapshot(
-                                                propEl.GetProperty("position").GetInt32(),
-                                                ownerId,
-                                                propEl.GetProperty("houses").GetInt32(),
-                                                propEl.GetProperty("isMortgaged").GetBoolean()));
-                                        }
-                                    }
-                                    var diceToShow = lastOnlineDice;
-                                    uiApp.Invoke(() =>
-                                    {
-                                        var ed = EditionLoader.Load(currentSettings.Edition);
-                                        var props = onlineProps.Count > 0
-                                            ? onlineProps
-                                            : ed.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
-                                        var playersWithOwned = onlinePlayers.Select(p =>
-                                            p with { OwnedPositions = props.Where(pr => pr.OwnerId == p.Id).Select(pr => pr.Position).ToList() }).ToList();
-                                        var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
-                                        lastOnlineView = view;
-                                        app.UpdateState(view, summary, diceToShow);
-                                    });
+                                    var cloned = root.Clone();
+                                    uiApp.Invoke(() => onlineAdapter.HandleGameEvent(cloned));
                                 }
                                 else if (t == "game_ended")
                                 {
-                                    onlineGameTcs?.TrySetResult();
+                                    onlineAdapter.HandleGameEnded();
                                 }
                                 else if (t == "player_action_required")
                                 {
-                                    var actionRoomId = root.TryGetProperty("roomId", out var arid) ? arid.GetString() ?? "" : "";
-                                    var requestId = root.TryGetProperty("requestId", out var reqId) ? reqId.GetString() ?? "" : "";
-                                    var parsedActions = new List<GameAction>();
-                                    if (root.TryGetProperty("validActions", out var vaEl) && vaEl.ValueKind == System.Text.Json.JsonValueKind.Array)
-                                    {
-                                        foreach (var aEl in vaEl.EnumerateArray())
-                                        {
-                                            var kind = aEl.TryGetProperty("kind", out var k) ? k.GetString() ?? "EndTurn" : "EndTurn";
-                                            var pos = aEl.TryGetProperty("position", out var pEl) && pEl.ValueKind == System.Text.Json.JsonValueKind.Number ? pEl.GetInt32() : (int?)null;
-                                            var amt = aEl.TryGetProperty("amount", out var amEl) && amEl.ValueKind == System.Text.Json.JsonValueKind.Number ? amEl.GetInt32() : (int?)null;
-                                            parsedActions.Add(OnlineActionFormatter.ParseAction(kind, pos, amt));
-                                        }
-                                    }
-                                    if (parsedActions.Count > 0)
-                                    {
-                                        uiApp.Invoke(() =>
-                                        {
-                                            var viewForPrompt = lastOnlineView;
-                                            if (viewForPrompt is null) return;
-                                            if (activeDlg is not null)
-                                            {
-                                                activeDlg.Visible = false;
-                                                activeDlg.RequestStop();
-                                            }
-                                            if (currentMenuDlg is not null)
-                                            {
-                                                currentMenuDlg.Visible = false;
-                                                currentMenuDlg.RequestStop();
-                                            }
-                                            var chosenIdx = 0;
-                                            var (title, prompt) = TuiDialogs.GetPromptForActions(viewForPrompt, parsedActions);
-                                            var (dlg, _) = TuiDialogs.CreateActionDialog(
-                                                title,
-                                                prompt,
-                                                viewForPrompt,
-                                                parsedActions,
-                                                action =>
-                                                {
-                                                    var idx = parsedActions.IndexOf(action);
-                                                    chosenIdx = idx >= 0 ? idx : 0;
-                                                },
-                                                app.GetScheme(),
-                                                app.StatsTableBottomY);
-                                            try { uiApp.Run(dlg); }
-                                            finally { dlg.Dispose(); }
-
-                                            _ = Task.Run(async () =>
-                                            {
-                                                await wsClient.SendAsync(new
-                                                {
-                                                    type = "player_action_response",
-                                                    roomId = actionRoomId,
-                                                    requestId,
-                                                    actionIndex = chosenIdx,
-                                                }, CancellationToken.None);
-                                            });
-                                        });
-                                    }
+                                    var cloned = root.Clone();
+                                    uiApp.Invoke(() => onlineAdapter.HandleActionRequired(cloned));
                                 }
                                 else if (t == "lobby_chat_message")
                                 {
@@ -725,13 +612,16 @@ _ = Task.Run(async () =>
                 try { uiApp.Run(dlg); }
                 finally
                 {
-                    _ = Task.Run(async () =>
+                    if (activeOnlineGame is null)
                     {
-                        using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-                        await wsClient.CloseAsync(closeCts.Token);
-                        lobbyCts.Cancel();
-                        await wsClient.DisposeAsync();
-                    });
+                        _ = Task.Run(async () =>
+                        {
+                            using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                            await wsClient.CloseAsync(closeCts.Token);
+                            lobbyCts.Cancel();
+                            await wsClient.DisposeAsync();
+                        });
+                    }
                     dlg.Dispose();
                 }
             }
@@ -840,6 +730,7 @@ _ = Task.Run(async () =>
                 Action<string, bool>? appendChatWithOwner = null;
                 Action<string, int, IReadOnlyList<(string Name, bool IsReady)>, DateTimeOffset?>? showRoom = null;
                 Terminal.Gui.Views.Dialog? activeDlg = null;
+                var onlineAdapter = CreateOnlineAdapter(wsClient, () => activeDlg, lobbyCts.Token);
                 string? currentRoomId = null;
 
                 var users = new List<string>();
@@ -951,185 +842,21 @@ _ = Task.Run(async () =>
                                 }
                                 else if (t == "initialise_game")
                                 {
-                                    var initRoster = new List<(string? UserId, string Name, string Token, bool IsBot)>();
-                                    if (root.TryGetProperty("roster", out var rEl))
-                                    {
-                                        foreach (var s in rEl.EnumerateArray())
-                                        {
-                                            initRoster.Add((
-                                                s.TryGetProperty("userId", out var uid) ? uid.GetString() : null,
-                                                s.TryGetProperty("displayName", out var dn) ? dn.GetString() ?? "Player" : "Player",
-                                                s.TryGetProperty("token", out var tk) ? tk.GetString() ?? "🎩" : "🎩",
-                                                s.TryGetProperty("isBot", out var ib) && ib.GetBoolean()));
-                                        }
-                                    }
-                                    var initRules = new GameRules();
-                                    if (root.TryGetProperty("houseRules", out var hr))
-                                    {
-                                        initRules = new GameRules(
-                                            AuctionOnDecline: hr.TryGetProperty("auctionOnDecline", out var aod) && aod.GetBoolean(),
-                                            DoubleGoOnLanding: hr.TryGetProperty("doubleGoOnLanding", out var dgol) && dgol.GetBoolean(),
-                                            FreeParkingPot: !hr.TryGetProperty("freeParkingPot", out var fpp) || fpp.GetBoolean());
-                                    }
-                                    uiApp.Invoke(() =>
-                                    {
-                                        if (activeDlg is not null)
-                                        {
-                                            activeDlg.Visible = false;
-                                            activeDlg.RequestStop();
-                                        }
-                                        if (currentMenuDlg is not null)
-                                        {
-                                            currentMenuDlg.Visible = false;
-                                            currentMenuDlg.RequestStop();
-                                        }
-                                        app.SetDimmed(false);
-                                        onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                                        activeOnlineGame = onlineGameTcs.Task;
-                                        app.OnLeaveGame = () => onlineGameTcs?.TrySetResult();
-                                        lastOnlineDice = null;
-                                        var initEdition = EditionLoader.Load(currentSettings.Edition);
-                                        BoardView.ActiveEditionName = initEdition.Name;
-                                        BoardView.ActiveCurrencySymbol = initEdition.CurrencySymbol;
-                                        var initProps = initEdition.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
-                                        var initView = new GameView(0, AccountId.Bank, initEdition.Board.Tiles, [], initProps, 32, 12);
-                                        app.UpdateState(initView, "Starting online game...", null);
-                                    });
+                                    uiApp.Invoke(() => onlineAdapter.HandleInitialiseGame());
                                 }
                                 else if (t == "game_event")
                                 {
-                                    var turnNumber = root.TryGetProperty("turnNumber", out var tn) ? tn.GetInt32() : 0;
-                                    var freeParkingPot = root.TryGetProperty("freeParkingPot", out var fp) ? fp.GetInt32() : 0;
-                                    var summary = root.TryGetProperty("summary", out var sm) ? sm.GetString() : null;
-                                    var currentIdStr = root.TryGetProperty("currentPlayerId", out var cid) ? cid.GetString() : null;
-                                    var currentPlayerId = Guid.TryParse(currentIdStr, out var cGuid) ? new AccountId(cGuid) : AccountId.Bank;
-                                    var eventType = root.TryGetProperty("eventType", out var et) ? et.GetString() : null;
-                                    if (eventType == "TurnStarted")
-                                        lastOnlineDice = null;
-                                    if (root.TryGetProperty("dice", out var diceEl) && diceEl.ValueKind == System.Text.Json.JsonValueKind.Object)
-                                    {
-                                        lastOnlineDice = (
-                                            diceEl.GetProperty("die1").GetInt32(),
-                                            diceEl.GetProperty("die2").GetInt32(),
-                                            diceEl.GetProperty("isDouble").GetBoolean(),
-                                            diceEl.GetProperty("playerName").GetString() ?? "?");
-                                    }
-                                    var onlinePlayers = new List<AccountSnapshot>();
-                                    if (root.TryGetProperty("players", out var pls) && pls.ValueKind == System.Text.Json.JsonValueKind.Array)
-                                    {
-                                        foreach (var pEl in pls.EnumerateArray())
-                                        {
-                                            var pid = Guid.TryParse(pEl.GetProperty("id").GetString(), out var pGuid) ? new AccountId(pGuid) : new AccountId(Guid.NewGuid());
-                                            var pType = Enum.TryParse<AccountType>(pEl.GetProperty("type").GetString(), out var pt) ? pt : AccountType.Player;
-                                            var isBot = pEl.TryGetProperty("isBot", out var ib) && ib.GetBoolean();
-                                            var pName = pEl.GetProperty("name").GetString() ?? "?";
-                                            if (isBot) pName = $"{pName} 🤖";
-                                            onlinePlayers.Add(new AccountSnapshot(
-                                                pid,
-                                                pName,
-                                                pEl.GetProperty("token").GetString() ?? "",
-                                                pEl.GetProperty("cash").GetInt32(),
-                                                pEl.GetProperty("position").GetInt32(),
-                                                pEl.GetProperty("inJail").GetBoolean(),
-                                                pEl.GetProperty("jailTurns").GetInt32(),
-                                                0,
-                                                pEl.GetProperty("isBankrupt").GetBoolean(),
-                                                [],
-                                                Type: pType));
-                                        }
-                                    }
-                                    var onlineProps = new List<PropertySnapshot>();
-                                    if (root.TryGetProperty("properties", out var prEl) && prEl.ValueKind == System.Text.Json.JsonValueKind.Array)
-                                    {
-                                        foreach (var propEl in prEl.EnumerateArray())
-                                        {
-                                            var ownerStr = propEl.TryGetProperty("ownerId", out var oEl) && oEl.ValueKind == System.Text.Json.JsonValueKind.String ? oEl.GetString() : null;
-                                            AccountId? ownerId = Guid.TryParse(ownerStr, out var oGuid) ? new AccountId(oGuid) : null;
-                                            onlineProps.Add(new PropertySnapshot(
-                                                propEl.GetProperty("position").GetInt32(),
-                                                ownerId,
-                                                propEl.GetProperty("houses").GetInt32(),
-                                                propEl.GetProperty("isMortgaged").GetBoolean()));
-                                        }
-                                    }
-                                    var diceToShow = lastOnlineDice;
-                                    uiApp.Invoke(() =>
-                                    {
-                                        var ed = EditionLoader.Load(currentSettings.Edition);
-                                        var props = onlineProps.Count > 0
-                                            ? onlineProps
-                                            : ed.Board.Tiles.Select(tl => new PropertySnapshot(tl.Position, null, 0, false)).ToList();
-                                        var playersWithOwned = onlinePlayers.Select(p =>
-                                            p with { OwnedPositions = props.Where(pr => pr.OwnerId == p.Id).Select(pr => pr.Position).ToList() }).ToList();
-                                        var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
-                                        lastOnlineView = view;
-                                        app.UpdateState(view, summary, diceToShow);
-                                    });
+                                    var cloned = root.Clone();
+                                    uiApp.Invoke(() => onlineAdapter.HandleGameEvent(cloned));
                                 }
                                 else if (t == "game_ended")
                                 {
-                                    onlineGameTcs?.TrySetResult();
+                                    onlineAdapter.HandleGameEnded();
                                 }
                                 else if (t == "player_action_required")
                                 {
-                                    var actionRoomId = root.TryGetProperty("roomId", out var arid) ? arid.GetString() ?? "" : "";
-                                    var requestId = root.TryGetProperty("requestId", out var reqId) ? reqId.GetString() ?? "" : "";
-                                    var parsedActions = new List<GameAction>();
-                                    if (root.TryGetProperty("validActions", out var vaEl) && vaEl.ValueKind == System.Text.Json.JsonValueKind.Array)
-                                    {
-                                        foreach (var aEl in vaEl.EnumerateArray())
-                                        {
-                                            var kind = aEl.TryGetProperty("kind", out var k) ? k.GetString() ?? "EndTurn" : "EndTurn";
-                                            var pos = aEl.TryGetProperty("position", out var pEl) && pEl.ValueKind == System.Text.Json.JsonValueKind.Number ? pEl.GetInt32() : (int?)null;
-                                            var amt = aEl.TryGetProperty("amount", out var amEl) && amEl.ValueKind == System.Text.Json.JsonValueKind.Number ? amEl.GetInt32() : (int?)null;
-                                            parsedActions.Add(OnlineActionFormatter.ParseAction(kind, pos, amt));
-                                        }
-                                    }
-                                    if (parsedActions.Count > 0)
-                                    {
-                                        uiApp.Invoke(() =>
-                                        {
-                                            var viewForPrompt = lastOnlineView;
-                                            if (viewForPrompt is null) return;
-                                            if (activeDlg is not null)
-                                            {
-                                                activeDlg.Visible = false;
-                                                activeDlg.RequestStop();
-                                            }
-                                            if (currentMenuDlg is not null)
-                                            {
-                                                currentMenuDlg.Visible = false;
-                                                currentMenuDlg.RequestStop();
-                                            }
-                                            var chosenIdx = 0;
-                                            var (title, prompt) = TuiDialogs.GetPromptForActions(viewForPrompt, parsedActions);
-                                            var (dlg, _) = TuiDialogs.CreateActionDialog(
-                                                title,
-                                                prompt,
-                                                viewForPrompt,
-                                                parsedActions,
-                                                action =>
-                                                {
-                                                    var idx = parsedActions.IndexOf(action);
-                                                    chosenIdx = idx >= 0 ? idx : 0;
-                                                },
-                                                app.GetScheme(),
-                                                app.StatsTableBottomY);
-                                            try { uiApp.Run(dlg); }
-                                            finally { dlg.Dispose(); }
-
-                                            _ = Task.Run(async () =>
-                                            {
-                                                await wsClient.SendAsync(new
-                                                {
-                                                    type = "player_action_response",
-                                                    roomId = actionRoomId,
-                                                    requestId,
-                                                    actionIndex = chosenIdx,
-                                                }, CancellationToken.None);
-                                            });
-                                        });
-                                    }
+                                    var cloned = root.Clone();
+                                    uiApp.Invoke(() => onlineAdapter.HandleActionRequired(cloned));
                                 }
                                 else if (t == "lobby_chat_message")
                                 {
@@ -1191,12 +918,15 @@ _ = Task.Run(async () =>
                 try { uiApp.Run(dlg); }
                     finally
                     {
-                        _ = Task.Run(async () =>
+                        if (activeOnlineGame is null)
                         {
-                            using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-                            await wsClient.CloseAsync(closeCts.Token);
-                            lobbyCts.Cancel();
-                        });
+                            _ = Task.Run(async () =>
+                            {
+                                using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                                await wsClient.CloseAsync(closeCts.Token);
+                                lobbyCts.Cancel();
+                            });
+                        }
                         dlg.Dispose();
                         app.SetDimmed(false);
                     }
