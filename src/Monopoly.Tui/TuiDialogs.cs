@@ -186,6 +186,8 @@ public static partial class TuiDialogs
         var me = view.Players.FirstOrDefault(p => p.Id == view.CurrentPlayerId);
         var from = view.Players.FirstOrDefault(p => p.Id == trade.FromPlayerId);
         var myName = me?.Name ?? "You";
+        if (me is not null && BoardView.LocalPlayerId.HasValue && me.Id == BoardView.LocalPlayerId.Value)
+            myName = $"{myName} (me)";
         var fromName = from?.Name ?? "Opponent";
 
         var receivedProps = trade.OfferedPositions ?? [];
@@ -206,7 +208,7 @@ public static partial class TuiDialogs
         var totalReceived = trade.OfferedCash + receivedProps.Sum(p => view.Tiles[p].Price);
         var net = totalReceived - totalPaid;
         var pctText = totalPaid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / totalPaid)}%" : "";
-        var totalLine = $"Total: {BoardView.ActiveCurrencySymbol}{totalPaid} paid vs {BoardView.ActiveCurrencySymbol}{totalReceived} received ({(net >= 0 ? "+" : "-$")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pctText} to you)";
+        var totalLine = $"Total: {BoardView.ActiveCurrencySymbol}{totalPaid} paid vs {BoardView.ActiveCurrencySymbol}{totalReceived} received ({(net >= 0 ? "+" : "-")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pctText} to you)";
 
         var warningLines = new List<string>();
         if (me is not null && receivedProps.Count > 0)
@@ -271,7 +273,7 @@ public static partial class TuiDialogs
 
         rowY++;
         var totalPrefix = $"Total: {BoardView.ActiveCurrencySymbol}{totalPaid} paid vs {BoardView.ActiveCurrencySymbol}{totalReceived} received ";
-        var deltaText = $"({(net >= 0 ? "+" : "-$")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pctText} to you)";
+        var deltaText = $"({(net >= 0 ? "+" : "-")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pctText} to you)";
         AddRow(totalPrefix, normalAttr.Foreground, bg, x: 1);
         AddRow(deltaText, net > 0 ? Terminal.Gui.Drawing.Color.BrightGreen : net < 0 ? Terminal.Gui.Drawing.Color.BrightRed : Terminal.Gui.Drawing.Color.Gray, bg, x: 1 + totalPrefix.Length);
         rowY += 2;
@@ -468,7 +470,7 @@ public static partial class TuiDialogs
                 : net < 0
                     ? Terminal.Gui.Drawing.Color.BrightRed
                     : Terminal.Gui.Drawing.Color.Gray;
-            deltaLbl.Text = $"Total: {BoardView.ActiveCurrencySymbol}{paid} paid vs {BoardView.ActiveCurrencySymbol}{received} received ({(net >= 0 ? "+" : "-$")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pct} to you)";
+            deltaLbl.Text = $"Total: {BoardView.ActiveCurrencySymbol}{paid} paid vs {BoardView.ActiveCurrencySymbol}{received} received ({(net >= 0 ? "+" : "-")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pct} to you)";
             deltaLbl.SetScheme(new Terminal.Gui.Drawing.Scheme(
                 new Terminal.Gui.Drawing.Attribute(deltaColor, bg)));
             deltaLbl.SetNeedsDraw();
@@ -807,7 +809,7 @@ public static partial class TuiDialogs
                 var net = received - paid;
                 var pct = paid > 0 ? $" / {(net >= 0 ? "+" : "")}{(int)Math.Round(net * 100.0 / paid)}%" : "";
                 var prefix = $"Total: {BoardView.ActiveCurrencySymbol}{paid} paid vs {BoardView.ActiveCurrencySymbol}{received} received ";
-                var delta = $"({(net >= 0 ? "+" : "-$")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pct} to you)";
+                var delta = $"({(net >= 0 ? "+" : "-")}{BoardView.ActiveCurrencySymbol}{Math.Abs(net)}{pct} to you)";
                 AddSeg(prefix, normalAttr.Foreground, bg, 1);
                 AddSeg(delta, net > 0 ? Terminal.Gui.Drawing.Color.BrightGreen : net < 0 ? Terminal.Gui.Drawing.Color.BrightRed : Terminal.Gui.Drawing.Color.Gray, bg, 1 + prefix.Length);
                 rowY += 2;

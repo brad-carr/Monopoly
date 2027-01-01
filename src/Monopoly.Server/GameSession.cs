@@ -309,6 +309,36 @@ public sealed class GameSession
                         GameAction.PayIncomeTaxPercent x => x.Amount,
                         _ => null,
                     },
+                    fromPlayerId = a switch
+                    {
+                        GameAction.AcceptTrade x => x.FromPlayerId?.Value.ToString(),
+                        GameAction.RejectTrade x => x.FromPlayerId?.Value.ToString(),
+                        _ => null,
+                    },
+                    offeredCash = a switch
+                    {
+                        GameAction.AcceptTrade x => (int?)x.OfferedCash,
+                        GameAction.RejectTrade x => x.OfferedCash,
+                        _ => null,
+                    },
+                    requestedCash = a switch
+                    {
+                        GameAction.AcceptTrade x => (int?)x.RequestedCash,
+                        GameAction.RejectTrade x => x.RequestedCash,
+                        _ => null,
+                    },
+                    offeredPositions = a switch
+                    {
+                        GameAction.AcceptTrade x => x.OfferedPositions,
+                        GameAction.RejectTrade x => x.OfferedPositions,
+                        _ => null,
+                    },
+                    requestedPositions = a switch
+                    {
+                        GameAction.AcceptTrade x => x.RequestedPositions,
+                        GameAction.RejectTrade x => x.RequestedPositions,
+                        _ => null,
+                    },
                 }).ToList(),
             }, ct);
 

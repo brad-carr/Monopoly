@@ -38,7 +38,15 @@ public static class OnlineActionFormatter
         };
     }
 
-    public static GameAction ParseAction(string kind, int? position, int? amount) =>
+    public static GameAction ParseAction(
+        string kind,
+        int? position,
+        int? amount,
+        AccountId? fromPlayerId = null,
+        int offeredCash = 0,
+        int requestedCash = 0,
+        IReadOnlyList<int>? offeredPositions = null,
+        IReadOnlyList<int>? requestedPositions = null) =>
         kind switch
         {
             "BuyProperty" => new GameAction.BuyProperty(position ?? 0),
@@ -54,6 +62,8 @@ public static class OnlineActionFormatter
             "RollForJailDouble" => new GameAction.RollForJailDouble(),
             "PayIncomeTaxFlat" => new GameAction.PayIncomeTaxFlat(amount ?? 200),
             "PayIncomeTaxPercent" => new GameAction.PayIncomeTaxPercent(amount ?? 200),
+            "AcceptTrade" => new GameAction.AcceptTrade(fromPlayerId, offeredCash, requestedCash, offeredPositions, requestedPositions),
+            "RejectTrade" => new GameAction.RejectTrade(fromPlayerId, offeredCash, requestedCash, offeredPositions, requestedPositions),
             _ => new GameAction.EndTurnManagement(),
         };
 }

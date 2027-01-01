@@ -70,8 +70,6 @@ public sealed class OnlineGameAdapter
         var eventType = root.TryGetProperty("eventType", out var et) ? et.GetString() : null;
         if (eventType == "TurnStarted")
             LastDice = null;
-        if (eventType == "TradeRejected" && summary is not null)
-            _onTradeRejected?.Invoke(summary);
 
         if (root.TryGetProperty("dice", out var diceEl) && diceEl.ValueKind == JsonValueKind.Object)
         {
@@ -141,21 +139,23 @@ public sealed class OnlineGameAdapter
             .Select(p => p with { OwnedPositions = props.Where(pr => pr.OwnerId == p.Id).Select(pr => pr.Position).ToList() })
             .ToList();
 
-        if (summary is not null && summary.Contains("{player:", StringComparison.Ordinal))
+        if (summary is not null)
         {
-            foreach (var p in playersWithOwned)
-            {
-                var token = $"{{player:{p.Id.Value}}}";
-                if (!summary.Contains(token, StringComparison.Ordinal))
-                    continue;
-                var cleanName = p.Name.EndsWith(" 🤖", StringComparison.Ordinal)
-                    ? p.Name[..^" 🤖".Length]
-                    : p.Name;
-                var display = BoardView.LocalPlayerId.HasValue && p.Id == BoardView.LocalPlayerId.Value
-                    ? $"{cleanName} (me)"
-                    : cleanName;
-                summary = summary.Replace(token, display, StringComparison.Ordinal);
-            }
+            var playerNames = playersWithOwned.ToDictionary(
+                p => p.Id.Value.ToString(),
+                p =>
+                {
+                    var cleanName = p.Name.EndsWith(" 🤖", StringComparison.Ordinal)
+                        ? p.Name[..^" 🤖".Length]
+                        : p.Name;
+                    return BoardView.LocalPlayerId.HasValue && p.Id == BoardView.LocalPlayerId.Value
+                        ? $"{cleanName} (me)"
+                        : cleanName;
+                },
+                StringComparer.OrdinalIgnoreCase);
+            summary = MessageRenderer.Render(summary, ed.CurrencySymbol, playerNames: playerNames);
+            if (eventType == "TradeRejected")
+                _onTradeRejected?.Invoke(summary);
         }
 
         var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
@@ -183,7 +183,24 @@ public sealed class OnlineGameAdapter
                 var amt = aEl.TryGetProperty("amount", out var amEl) && amEl.ValueKind == JsonValueKind.Number
                     ? amEl.GetInt32()
                     : (int?)null;
-                parsedActions.Add(OnlineActionFormatter.ParseAction(kind, pos, amt));
+                var fromIdStr = aEl.TryGetProperty("fromPlayerId", out var fpEl) && fpEl.ValueKind == JsonValueKind.String
+                    ? fpEl.GetString()
+                    : null;
+                AccountId? fromPlayerId = Guid.TryParse(fromIdStr, out var fGuid) ? new AccountId(fGuid) : null;
+                var offeredCash = aEl.TryGetProperty("offeredCash", out var ocEl) && ocEl.ValueKind == JsonValueKind.Number
+                    ? ocEl.GetInt32()
+                    : 0;
+                var requestedCash = aEl.TryGetProperty("requestedCash", out var rcEl) && rcEl.ValueKind == JsonValueKind.Number
+                    ? rcEl.GetInt32()
+                    : 0;
+                IReadOnlyList<int>? offeredPositions = aEl.TryGetProperty("offeredPositions", out var opEl) && opEl.ValueKind == JsonValueKind.Array
+                    ? opEl.EnumerateArray().Select(x => x.GetInt32()).ToList()
+                    : null;
+                IReadOnlyList<int>? requestedPositions = aEl.TryGetProperty("requestedPositions", out var rpEl) && rpEl.ValueKind == JsonValueKind.Array
+                    ? rpEl.EnumerateArray().Select(x => x.GetInt32()).ToList()
+                    : null;
+                parsedActions.Add(OnlineActionFormatter.ParseAction(
+                    kind, pos, amt, fromPlayerId, offeredCash, requestedCash, offeredPositions, requestedPositions));
             }
         }
 
