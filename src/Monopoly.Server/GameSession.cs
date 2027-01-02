@@ -25,6 +25,7 @@ public sealed class GameSession
     private readonly Func<string, string, string, Task>? _onGameEnded;
     private readonly ConcurrentDictionary<string, (TaskCompletionSource<GameAction> Tcs, IReadOnlyList<GameAction> ValidActions)> _pendingActions = new();
     private readonly ConcurrentDictionary<string, bool> _replacedUsers = new();
+    private readonly CancellationTokenSource _sessionCts = new();
     private int _seq;
 
     public GameSession(
@@ -61,7 +62,12 @@ public sealed class GameSession
     public void MarkUserLeft(string userId)
     {
         _replacedUsers[userId] = true;
+        if (!HasRemainingHumans())
+            _sessionCts.Cancel();
     }
+
+    public bool HasRemainingHumans() =>
+        _seats.Any(s => !s.IsBot && s.UserId is not null && !_replacedUsers.ContainsKey(s.UserId));
 
     public async Task RunAsync(CancellationToken ct = default)
     {
@@ -84,7 +90,18 @@ public sealed class GameSession
             renderer,
             rules: _rules);
 
-        var winnerId = await engine.RunAsync(ct: ct);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, _sessionCts.Token);
+        AccountId winnerId;
+        try
+        {
+            winnerId = await engine.RunAsync(ct: linkedCts.Token);
+        }
+        catch (OperationCanceledException) when (_sessionCts.IsCancellationRequested)
+        {
+            if (_onGameEnded is not null)
+                await _onGameEnded(_roomId, _roomName, "No humans remaining");
+            return;
+        }
         if (_onGameEnded is not null)
         {
             await _onGameEnded(_roomId, _roomName, winnerId.Value.ToString());

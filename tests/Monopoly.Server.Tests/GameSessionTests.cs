@@ -48,4 +48,33 @@ public sealed class GameSessionTests
         Assert.False(session.TrySubmitAction("missing", 0));
         session.MarkUserLeft("u1");
     }
+
+    [Fact]
+    public async Task MarkUserLeft_EndsSessionOnlyWhenLastHumanLeaves()
+    {
+        string? endedWinner = null;
+        var seats = new[]
+        {
+            new RoomSeat("u1", "Brad", "Hat", IsBot: false, Connected: true, IsReady: true),
+            new RoomSeat("u2", "Alice", "Car", IsBot: false, Connected: true, IsReady: true),
+            new RoomSeat(null, "Bot", "Dog", IsBot: true, Connected: true, IsReady: true),
+        };
+        var session = new GameSession(
+            "r1",
+            "Room",
+            seats,
+            new GameRules(),
+            _ => null,
+            (_, _, winner) => { endedWinner = winner; return Task.CompletedTask; });
+
+        Assert.True(session.HasRemainingHumans());
+        session.MarkUserLeft("u1");
+        Assert.True(session.HasRemainingHumans());
+
+        session.MarkUserLeft("u2");
+        Assert.False(session.HasRemainingHumans());
+
+        await session.RunAsync();
+        Assert.Equal("No humans remaining", endedWinner);
+    }
 }

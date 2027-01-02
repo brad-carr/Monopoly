@@ -659,7 +659,12 @@ public static partial class TuiDialogs
 
         dialog.KeyDown += (_, e) =>
         {
-            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
+            if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Enter && step == 1 && !backBtn.HasFocus)
+            {
+                createBtn.InvokeCommand(Terminal.Gui.Input.Command.Accept);
+                e.Handled = true;
+            }
+            else if (e.KeyCode == Terminal.Gui.Drivers.KeyCode.Esc)
             {
                 if (step == 2) { onLeaveRoom?.Invoke(); SetStep(0); }
                 else if (step > 0) SetStep(0);
