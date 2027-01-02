@@ -570,7 +570,8 @@ public static partial class TuiDialogs
                 contentContainer.Add(partnerList);
                 rowY += Math.Max(1, opponents.Count) + 1;
                 partnerList.SetFocus();
-                backBtn.Visible = false;
+                backBtn.Visible = true;
+                backBtn.Enabled = false;
                 nextBtn.Text = "Next";
                 return;
             }

@@ -725,6 +725,36 @@ public sealed class TuiDialogsTests
     }
 
     [Fact]
+    public void ProposeTradeOpponentStep_ShowsDisabledBackButton()
+    {
+        var tiles = CreateView(cash: 900).Tiles;
+        var meId = new AccountId(Guid.NewGuid());
+        var aliceId = new AccountId(Guid.NewGuid());
+        var bobId = new AccountId(Guid.NewGuid());
+        var players = new List<AccountSnapshot>
+        {
+            new(meId, "Brad", "🎩", 1500, 0, false, 0, 0, false, [], Type: AccountType.Player),
+            new(aliceId, "Alice", "🚗", 1500, 1, false, 0, 0, false, [6], Type: AccountType.Player),
+            new(bobId, "Bob", "🚢", 1500, 2, false, 0, 0, false, [8], Type: AccountType.Player),
+        };
+        var props = tiles.Select(t => new PropertySnapshot(t.Position, t.Position switch
+        {
+            6 => aliceId,
+            8 => bobId,
+            _ => null,
+        }, 0, false)).ToList();
+        var view = new GameView(1, meId, tiles, players, props, 32, 12);
+        var seed = new GameAction.ProposeTrade(aliceId, 0, 0, [], []);
+        IReadOnlyList<GameAction> actions = [seed, new GameAction.EndTurnManagement()];
+
+        var (dialog, _) = TuiDialogs.CreateProposeTradeDialog(view, seed, actions, _ => { });
+        var backBtn = dialog.Buttons.Single(b => b.Text == "Back");
+
+        Assert.True(backBtn.Visible);
+        Assert.False(backBtn.Enabled);
+    }
+
+    [Fact]
     public void UnmortgageDialog_ShowsCantAffordAndIgnoresEnterWhenOverBudget()
     {
         var tiles = CreateView(cash: 200).Tiles;
