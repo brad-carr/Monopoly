@@ -331,6 +331,8 @@ public sealed class GameSession
         {
             if (_replacedByBot) return;
             _replacedByBot = true;
+            if (timedOut)
+                session.AddSpectator(userId);
             session._replacedUsers[userId] = true;
             var seq = Interlocked.Increment(ref session._seq);
             var msg = timedOut
