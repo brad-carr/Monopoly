@@ -85,4 +85,48 @@ public sealed class SmartBotUnitTests
         var roll = new GameAction.RollForJailDouble();
         Assert.Equal(card, await bot.ChooseActionAsync(MakeView(cash: 1500, inJail: true, jailCards: 1), [fine, roll, card]));
     }
+
+    [Fact]
+    public async Task ChooseActionAsync_IncomeTax_PicksCheaperOption()
+    {
+        var bot = new SmartBot("Shark", "Boot");
+        var view = MakeView(cash: 1500);
+        var flat = new GameAction.PayIncomeTaxFlat(200);
+        var pctLow = new GameAction.PayIncomeTaxPercent(150);
+        var pctHigh = new GameAction.PayIncomeTaxPercent(250);
+
+        Assert.Equal(pctLow, await bot.ChooseActionAsync(view, [flat, pctLow]));
+        Assert.Equal(flat, await bot.ChooseActionAsync(view, [flat, pctHigh]));
+        Assert.Equal(flat, await bot.ChooseActionAsync(view, [flat, new GameAction.PayIncomeTaxPercent(200)]));
+    }
+
+    [Fact]
+    public void EstimateLongTermValue_CoversRentlessNormalOrangeAndMonopoly()
+    {
+        var view = MakeView(cash: 1500);
+        var me = view.Players[0];
+
+        // Rentless tile returns base price
+        var goTile = view.Tiles[0];
+        Assert.Equal(goTile.Price, SmartBot.EstimateLongTermValue(view, me, goTile));
+
+        // Normal brown tile (position 1)
+        var oldKent = view.Tiles[1];
+        var normalVal = SmartBot.EstimateLongTermValue(view, me, oldKent, lookaheadTurns: 20);
+        Assert.True(normalVal > oldKent.Price);
+
+        // Orange tile (position 16) gets 1.25 traffic multiplier
+        var bowSt = view.Tiles[16];
+        var orangeVal = SmartBot.EstimateLongTermValue(view, me, bowSt, lookaheadTurns: 20);
+        Assert.Equal(bowSt.Price + (1 * 20 * (1.25 / Board.TileCount) * bowSt.Rent![0]), orangeVal, precision: 6);
+
+        // Completing a monopoly (own Whitechapel 3, evaluate Old Kent 1)
+        var props = view.Properties
+            .Select(p => p.Position == 3 ? p with { OwnerId = me.Id } : p)
+            .ToList();
+        var monopolyView = view with { Properties = props };
+        var monopolyVal = SmartBot.EstimateLongTermValue(monopolyView, me, oldKent, lookaheadTurns: 20);
+        var expectedLandings = 1 * 20 * (1.0 / Board.TileCount);
+        Assert.Equal((expectedLandings * oldKent.Rent![3]) - (oldKent.HouseCost * 1.5), monopolyVal, precision: 6);
+    }
 }
