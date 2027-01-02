@@ -245,6 +245,31 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                     ScheduleRoomCountdownIfNeeded(room);
                     break;
                 }
+                case "spectate_room":
+                {
+                    var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
+                    if (!activeSessions.TryGetValue(roomId, out var specSession))
+                    {
+                        await SendJsonAsync(ws, new
+                        {
+                            type = "error",
+                            serverTime = ServerTime.NowUnixNanos(),
+                            code = "ROOM_NOT_ACTIVE",
+                            message = "No active game found for this room.",
+                        }, ctx.RequestAborted);
+                        break;
+                    }
+                    specSession.AddSpectator(userId);
+                    await SendJsonAsync(ws, new
+                    {
+                        type = "initialise_game",
+                        serverTime = ServerTime.NowUnixNanos(),
+                        seq = 0,
+                        roomId,
+                        spectating = true,
+                    }, ctx.RequestAborted);
+                    break;
+                }
                 case "join_room":
                 {
                     var roomId = root.TryGetProperty("roomId", out var rid) ? rid.GetString() ?? "" : "";
