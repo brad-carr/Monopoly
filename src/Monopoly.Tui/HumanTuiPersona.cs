@@ -118,6 +118,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     defaultToWithdraw: defaultToWithdraw);
 
                 _activeAuctionDialog = auctionDialog;
+                auctionDialog.KeyDown += (_, _) => OnActivity?.Invoke(null);
                 _activeAuctionPos = incomingBid.Position;
                 _activeAuctionUpdate = update;
 
@@ -232,6 +233,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                                 hostApp.StatsTableBottomY,
                                 onHighlightChanged: map => hostApp.SetDimmed(true, map));
 
+                            dlg.KeyDown += (_, _) => OnActivity?.Invoke(null);
                             hostApp.SetDimmed(true);
                             try
                             {
@@ -285,6 +287,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                         _pendingActions.Enqueue(batch[i]);
                     tcs.TrySetResult(batch[0]);
                 });
+            dialog.KeyDown += (_, _) => OnActivity?.Invoke(null);
 
             Dictionary<int, Terminal.Gui.Drawing.Color>? highlighted = null;
             if (validActions.OfType<GameAction.AcceptTrade>().FirstOrDefault() is { } trade)
