@@ -102,91 +102,19 @@ if (scenarioIdx >= 0)
 using var uiApp = Application.Create().Init();
 var app = new MonopolyTuiApp();
 
-var auctionOnDecline = false;
-var doubleGoOnLanding = false;
-var freeParkingPot = true;
-var renderDelayMs = 150;
-int? configuredHumans = null;
-int? configuredBots = null;
-string[]? configuredNames = null;
-string[]? configuredBotPersonas = null;
 var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "monopoly", "config.toml");
-string? configuredTheme = null;
-string? configuredAlignment = null;
-string? configuredEdition = null;
-string? onlineRoomName = null;
-int onlineMaxPlayers = 4;
-int onlineBotCount = 1;
-int onlineMinRank = 0;
-bool? onlineAuctionOnDecline = null;
-bool? onlineDoubleGoOnLanding = null;
-bool? onlineFreeParkingPot = null;
-string[]? onlineBotPersonas = null;
-var hasOnlineSection = false;
-if (File.Exists(configPath))
-{
-    var section = "";
-    foreach (var raw in File.ReadAllLines(configPath))
-    {
-        var line = raw.Trim();
-        if (line.Length == 0 || line.StartsWith('#'))
-            continue;
-        if (line.StartsWith('[') && line.EndsWith(']'))
-        {
-            section = line[1..^1].Trim().ToLowerInvariant();
-            if (section == "online") hasOnlineSection = true;
-            continue;
-        }
-        var eq = line.IndexOf('=');
-        if (eq <= 0)
-            continue;
-        var key = line[..eq].Trim();
-        var val = line[(eq + 1)..].Trim().Trim('"');
-        if (section == "online")
-        {
-            switch (key)
-            {
-                case "room_name" when !string.IsNullOrWhiteSpace(val): onlineRoomName = val; break;
-                case "max_players" when int.TryParse(val, out var mp) && mp is >= 2 and <= 5: onlineMaxPlayers = mp; break;
-                case "bot_count" when int.TryParse(val, out var bc) && bc is >= 0 and <= 4: onlineBotCount = bc; break;
-                case "min_rank" when int.TryParse(val, out var mr) && mr >= 0: onlineMinRank = mr; break;
-                case "auction_on_decline" when bool.TryParse(val, out var b): onlineAuctionOnDecline = b; break;
-                case "double_go_on_landing" when bool.TryParse(val, out var b): onlineDoubleGoOnLanding = b; break;
-                case "free_parking_pot" when bool.TryParse(val, out var b): onlineFreeParkingPot = b; break;
-                case "bot_personas" when !string.IsNullOrWhiteSpace(val):
-                    onlineBotPersonas = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                    break;
-            }
-            continue;
-        }
-        switch (key)
-        {
-            case "auction_on_decline" when bool.TryParse(val, out var b): auctionOnDecline = b; break;
-            case "double_go_on_landing" when bool.TryParse(val, out var b): doubleGoOnLanding = b; break;
-            case "free_parking_pot" when bool.TryParse(val, out var b): freeParkingPot = b; break;
-            case "render_delay_ms" when int.TryParse(val, out var ms) && ms >= 0: renderDelayMs = ms; break;
-            case "human_players" when int.TryParse(val, out var hp) && hp is >= 0 and <= 1: configuredHumans = hp; break;
-            case "bot_players" when int.TryParse(val, out var bp) && bp is >= 0 and <= 5: configuredBots = bp; break;
-            case "human_player_name" when !string.IsNullOrWhiteSpace(val):
-                configuredNames = [val];
-                break;
-            case "bot_personas" when !string.IsNullOrWhiteSpace(val):
-                configuredBotPersonas = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                break;
-            case "theme" when !string.IsNullOrWhiteSpace(val):
-                configuredTheme = val;
-                app.ApplyTheme(val);
-                break;
-            case "alignment" when !string.IsNullOrWhiteSpace(val):
-                configuredAlignment = val;
-                app.ApplyAlignment(val);
-                break;
-            case "edition" when !string.IsNullOrWhiteSpace(val):
-                configuredEdition = val;
-                break;
-        }
-    }
-}
+var currentSettings = ConfigStore.Load(configPath);
+var auctionOnDecline = currentSettings.AuctionOnDecline;
+var doubleGoOnLanding = currentSettings.DoubleGoOnLanding;
+var freeParkingPot = currentSettings.FreeParkingPot;
+var renderDelayMs = currentSettings.RenderDelayMs;
+var configuredTheme = currentSettings.Theme;
+var configuredAlignment = currentSettings.Alignment;
+var configuredEdition = currentSettings.Edition;
+if (!string.IsNullOrWhiteSpace(configuredTheme))
+    app.ApplyTheme(configuredTheme);
+if (!string.IsNullOrWhiteSpace(configuredAlignment))
+    app.ApplyAlignment(configuredAlignment);
 
 var humanPersona = new HumanTuiPersona(uiApp, "Brad", "🎩", app);
 var renderer = new TuiGameRenderer(
@@ -227,32 +155,6 @@ IPlayerPersona[] personas =
     botFactories[1]("Charlie", "🐕"),
     botFactories[2]("Diana", "🚢"),
 ];
-
-var defaultHumans = configuredHumans ?? (configuredNames is { Length: > 0 } ? configuredNames.Length : 1);
-var defaultBots = configuredBots ?? Math.Max(0, 4 - defaultHumans);
-var currentSettings = new TuiDialogs.GameSettings(
-    HumanPlayers: defaultHumans,
-    BotPlayers: defaultBots,
-    AuctionOnDecline: auctionOnDecline,
-    DoubleGoOnLanding: doubleGoOnLanding,
-    FreeParkingPot: freeParkingPot,
-    Theme: configuredTheme,
-    Alignment: configuredAlignment,
-    RenderDelayMs: renderDelayMs,
-    HumanNames: configuredNames,
-    BotPersonas: configuredBotPersonas,
-    OnlineRoom: hasOnlineSection
-        ? new TuiDialogs.OnlineRoomSettings(
-            RoomName: onlineRoomName,
-            MaxPlayers: onlineMaxPlayers,
-            BotCount: onlineBotCount,
-            MinRank: onlineMinRank,
-            AuctionOnDecline: onlineAuctionOnDecline,
-            DoubleGoOnLanding: onlineDoubleGoOnLanding,
-            FreeParkingPot: onlineFreeParkingPot,
-            BotPersonas: onlineBotPersonas)
-        : null,
-    Edition: configuredEdition ?? EditionLoader.DetectDefaultEdition());
 
 using var cts = new CancellationTokenSource();
 var returnToLobby = false;
