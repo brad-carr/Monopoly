@@ -8,6 +8,12 @@ public static class ServerTime
         (DateTime.UtcNow.Ticks - DateTime.UnixEpoch.Ticks) * 100L;
 }
 
+public enum RoomStatus
+{
+    Waiting,
+    InProgress,
+}
+
 public sealed record OnlineUser(string UserId, string DisplayName, int Rank = 0, string? RoomId = null);
 
 public sealed record RoomSeat(string? UserId, string DisplayName, string Token, bool IsBot, bool Connected, bool IsReady = false);
