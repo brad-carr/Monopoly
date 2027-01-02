@@ -951,8 +951,26 @@ public sealed class MonopolyTuiApp : Window
     public void SetDiceSpinState((BoardView.DieSpinFrame D1, BoardView.DieSpinFrame D2)? state) =>
         _boardView.DiceSpinState = state;
 
-    public void SetPendingActivity(string? text, DateTimeOffset? expiresAt = null) =>
+    private object? _countdownTimerToken;
+
+    public void SetPendingActivity(string? text, DateTimeOffset? expiresAt = null)
+    {
         _boardView.SetPendingActivity(text, expiresAt);
+        SetNeedsDraw();
+        if (_boardView.HasActiveCountdown && _countdownTimerToken is null && App is { } a)
+        {
+            _countdownTimerToken = a.AddTimeout(TimeSpan.FromSeconds(1), () =>
+            {
+                if (!_boardView.HasActiveCountdown)
+                {
+                    _countdownTimerToken = null;
+                    return false;
+                }
+                _boardView.SetNeedsDraw();
+                return true;
+            });
+        }
+    }
 
     public void UpdateState(GameView view, string? eventLine, (int D1, int D2, bool IsDouble, string Roller)? dice)
     {

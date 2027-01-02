@@ -216,6 +216,8 @@ public sealed class BoardView : View
     private DateTimeOffset? _pendingExpiresAt;
     private (int D1, int D2, bool IsDouble, string Roller)? _lastDice;
 
+    public bool HasActiveCountdown => _pendingActivity is not null && _pendingExpiresAt is not null;
+
     public void SetPendingActivity(string? text, DateTimeOffset? expiresAt = null)
     {
         _pendingActivity = text;
