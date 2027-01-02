@@ -122,6 +122,7 @@ public static partial class TuiDialogs
         var sendBtn = new Button { X = Pos.AnchorEnd() - 1, Y = Pos.AnchorEnd(2), Text = "Send" };
 
         var roomIds = new List<string>();
+        var roomInProgress = new List<bool>();
         var chatLines = new List<string>();
         var chatEntries = new List<(string Text, bool IsOwn)>();
         var hasDuplicateSelf = false;
@@ -147,9 +148,14 @@ public static partial class TuiDialogs
         void UpdateJoinEnabled()
         {
             if (joinBtn is null) return;
-            joinBtn.Enabled = roomsList.SelectedItem is { } sel && sel >= 0 && sel < roomIds.Count;
-            joinBtn.CanFocus = joinBtn.Enabled;
-            joinBtn.IsDefault = joinBtn.Enabled;
+            var hasSel = roomsList.SelectedItem is { } sel && sel >= 0 && sel < roomIds.Count;
+            joinBtn.Enabled = hasSel;
+            joinBtn.CanFocus = hasSel;
+            joinBtn.IsDefault = hasSel;
+            if (hasSel && roomsList.SelectedItem is { } idx && idx < roomInProgress.Count)
+                joinBtn.Text = roomInProgress[idx] ? "Observe" : "Join Room";
+            else
+                joinBtn.Text = "Join Room";
             joinBtn.SetNeedsDraw();
         }
         roomsList.ValueChanged += (_, _) => UpdateJoinEnabled();
@@ -245,10 +251,15 @@ public static partial class TuiDialogs
             hasDuplicateSelf = users.Any(u => string.Equals(u, $"{playerName} (me)", StringComparison.OrdinalIgnoreCase));
             usersList.SetSource(new System.Collections.ObjectModel.ObservableCollection<string>(users));
             roomIds.Clear();
+            roomInProgress.Clear();
             var roomLabels = new List<string>();
             foreach (var (id, summary) in rooms)
             {
                 roomIds.Add(id);
+                roomInProgress.Add(
+                    summary.Contains("in progress", StringComparison.OrdinalIgnoreCase)
+                    || summary.Contains("in_progress", StringComparison.OrdinalIgnoreCase)
+                    || summary.Contains("playing", StringComparison.OrdinalIgnoreCase));
                 roomLabels.Add(summary);
             }
             if (roomLabels.Count == 0)
