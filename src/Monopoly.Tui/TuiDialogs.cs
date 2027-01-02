@@ -5,14 +5,33 @@ using Terminal.Gui.Views;
 
 namespace Monopoly.Tui;
 
+public enum DialogKind
+{
+    Auction,
+    ProposeTrade,
+    IncomingTrade,
+    BuyProperty,
+    RaiseFunds,
+    InJail,
+    IncomeTax,
+    ActionPicker,
+    BuildHouses,
+    Mortgage,
+    Unmortgage,
+    NewGame,
+    MainMenu,
+    Lobby,
+    Other,
+}
+
 public static partial class TuiDialogs
 {
-    public static Dictionary<string, (int X, int Y)> DialogPositions { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public static Action<string, int, int>? OnDialogMoved { get; set; }
+    public static Dictionary<DialogKind, (int X, int Y)> DialogPositions { get; } = [];
+    public static Action<DialogKind, int, int>? OnDialogMoved { get; set; }
 
-    public static void ApplySavedPosition(Dialog dialog, string dialogKey)
+    public static void ApplySavedPosition(Dialog dialog, DialogKind dialogKind)
     {
-        if (DialogPositions.TryGetValue(dialogKey, out var pos))
+        if (DialogPositions.TryGetValue(dialogKind, out var pos))
         {
             var x = Math.Max(0, pos.X);
             var y = Math.Max(0, pos.Y);
@@ -36,8 +55,8 @@ public static partial class TuiDialogs
             if (newX == lastX && newY == lastY) return;
             lastX = newX;
             lastY = newY;
-            DialogPositions[dialogKey] = (newX, newY);
-            OnDialogMoved?.Invoke(dialogKey, newX, newY);
+            DialogPositions[dialogKind] = (newX, newY);
+            OnDialogMoved?.Invoke(dialogKind, newX, newY);
         };
     }
 

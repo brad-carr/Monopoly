@@ -118,7 +118,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     defaultToWithdraw: defaultToWithdraw);
 
                 _activeAuctionDialog = auctionDialog;
-                TuiDialogs.ApplySavedPosition(auctionDialog, "Auction");
+                TuiDialogs.ApplySavedPosition(auctionDialog, DialogKind.Auction);
                 auctionDialog.KeyDown += (_, _) => OnActivity?.Invoke(null);
                 _activeAuctionPos = incomingBid.Position;
                 _activeAuctionUpdate = update;
@@ -178,7 +178,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     keepOpenOnSubmit: KeepTradeOpenOnSubmit);
 
                 _activeTradeDialog = rejDlg;
-                TuiDialogs.ApplySavedPosition(rejDlg, "ProposeTrade");
+                TuiDialogs.ApplySavedPosition(rejDlg, DialogKind.ProposeTrade);
                 rejDlg.KeyDown += (_, _) => OnActivity?.Invoke(null);
                 hostApp?.SetDimmed(true);
                 try
@@ -235,7 +235,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                                 hostApp.StatsTableBottomY,
                                 onHighlightChanged: map => hostApp.SetDimmed(true, map));
 
-                            TuiDialogs.ApplySavedPosition(dlg, "ProposeTrade");
+                            TuiDialogs.ApplySavedPosition(dlg, DialogKind.ProposeTrade);
                             dlg.KeyDown += (_, _) => OnActivity?.Invoke(null);
                             hostApp.SetDimmed(true);
                             try
@@ -290,7 +290,18 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                         _pendingActions.Enqueue(batch[i]);
                     tcs.TrySetResult(batch[0]);
                 });
-            TuiDialogs.ApplySavedPosition(dialog, title.Trim());
+            var kind = validActions switch
+            {
+                _ when validActions.Any(a => a is GameAction.AcceptTrade) => DialogKind.IncomingTrade,
+                _ when validActions.Any(a => a is GameAction.ProposeTrade) => DialogKind.ProposeTrade,
+                _ when validActions.Any(a => a is GameAction.PlaceBid) => DialogKind.Auction,
+                _ when validActions.Any(a => a is GameAction.DeclareBankruptcy { Shortfall: > 0 }) => DialogKind.RaiseFunds,
+                _ when validActions.Any(a => a is GameAction.BuyProperty) => DialogKind.BuyProperty,
+                _ when validActions.Any(a => a is GameAction.RollForJailDouble or GameAction.PayJailFine or GameAction.UseGetOutOfJailFreeCard) => DialogKind.InJail,
+                _ when validActions.Any(a => a is GameAction.PayIncomeTaxFlat or GameAction.PayIncomeTaxPercent) => DialogKind.IncomeTax,
+                _ => DialogKind.Other,
+            };
+            TuiDialogs.ApplySavedPosition(dialog, kind);
             dialog.KeyDown += (_, _) => OnActivity?.Invoke(null);
 
             Dictionary<int, Terminal.Gui.Drawing.Color>? highlighted = null;
