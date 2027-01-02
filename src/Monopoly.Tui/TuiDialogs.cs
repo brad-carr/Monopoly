@@ -60,6 +60,18 @@ public static partial class TuiDialogs
         };
     }
 
+    public static DialogKind GetDialogKind(IReadOnlyList<GameAction> actions) => actions switch
+    {
+        _ when actions.Any(a => a is GameAction.AcceptTrade) => DialogKind.IncomingTrade,
+        _ when actions.Any(a => a is GameAction.ProposeTrade) => DialogKind.ProposeTrade,
+        _ when actions.Any(a => a is GameAction.PlaceBid) => DialogKind.Auction,
+        _ when actions.Any(a => a is GameAction.DeclareBankruptcy { Shortfall: > 0 }) => DialogKind.RaiseFunds,
+        _ when actions.Any(a => a is GameAction.BuyProperty) => DialogKind.BuyProperty,
+        _ when actions.Any(a => a is GameAction.RollForJailDouble or GameAction.PayJailFine or GameAction.UseGetOutOfJailFreeCard) => DialogKind.InJail,
+        _ when actions.Any(a => a is GameAction.PayIncomeTaxFlat or GameAction.PayIncomeTaxPercent) => DialogKind.IncomeTax,
+        _ => DialogKind.Other,
+    };
+
     public static string DescribeAction(GameAction action, GameView view)
     {
         string TileName(int pos) => view.Tiles[pos].Name;

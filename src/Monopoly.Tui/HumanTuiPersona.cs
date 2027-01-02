@@ -290,18 +290,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                         _pendingActions.Enqueue(batch[i]);
                     tcs.TrySetResult(batch[0]);
                 });
-            var kind = validActions switch
-            {
-                _ when validActions.Any(a => a is GameAction.AcceptTrade) => DialogKind.IncomingTrade,
-                _ when validActions.Any(a => a is GameAction.ProposeTrade) => DialogKind.ProposeTrade,
-                _ when validActions.Any(a => a is GameAction.PlaceBid) => DialogKind.Auction,
-                _ when validActions.Any(a => a is GameAction.DeclareBankruptcy { Shortfall: > 0 }) => DialogKind.RaiseFunds,
-                _ when validActions.Any(a => a is GameAction.BuyProperty) => DialogKind.BuyProperty,
-                _ when validActions.Any(a => a is GameAction.RollForJailDouble or GameAction.PayJailFine or GameAction.UseGetOutOfJailFreeCard) => DialogKind.InJail,
-                _ when validActions.Any(a => a is GameAction.PayIncomeTaxFlat or GameAction.PayIncomeTaxPercent) => DialogKind.IncomeTax,
-                _ => DialogKind.Other,
-            };
-            TuiDialogs.ApplySavedPosition(dialog, kind);
+            TuiDialogs.ApplySavedPosition(dialog, TuiDialogs.GetDialogKind(validActions));
             dialog.KeyDown += (_, _) => OnActivity?.Invoke(null);
 
             Dictionary<int, Terminal.Gui.Drawing.Color>? highlighted = null;
