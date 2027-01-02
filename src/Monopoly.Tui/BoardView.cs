@@ -919,10 +919,20 @@ public sealed class BoardView : View
         var startIdx = _eventScrollTop < 0 ? maxTop : _eventScrollTop;
         var recent = _events.Skip(startIdx).Take(maxStaticEvents).ToList();
         var evWidth = Math.Max(10, width - 28);
+        var localPlayerName = LocalPlayerId.HasValue
+            ? _view?.Players.FirstOrDefault(p => p.Id == LocalPlayerId.Value)?.Name
+            : null;
+        if (localPlayerName is not null && localPlayerName.EndsWith(" 🤖", StringComparison.Ordinal))
+            localPlayerName = localPlayerName[..^" 🤖".Length];
         foreach (var line in recent)
         {
             var trimmed = line.Length > evWidth ? line[..(evWidth - 1)] + "…" : line;
-            SetAttribute(defaultAttr);
+            var affectsMyLedger = !string.IsNullOrEmpty(localPlayerName)
+                && line.Contains(ActiveCurrencySymbol, StringComparison.Ordinal)
+                && line.Contains(localPlayerName, StringComparison.Ordinal);
+            SetAttribute(affectsMyLedger
+                ? new Attribute(MonopolyTheme.Gold, defaultAttr.Background)
+                : defaultAttr);
             Move(startX + 4, y++);
             AddStr($"• {trimmed}");
         }
