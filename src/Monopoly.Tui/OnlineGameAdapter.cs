@@ -20,6 +20,7 @@ public sealed class OnlineGameAdapter
     private readonly Action? _onGameStarted;
     private readonly Action? _onGameEnded;
     private readonly Action<string>? _onTradeRejected;
+    private readonly Action<string>? _onTradeAccepted;
     private readonly Func<string?>? _getLocalUserId;
 
     public OnlineGameAdapter(
@@ -31,7 +32,8 @@ public sealed class OnlineGameAdapter
         Action? onGameEnded = null,
         Action<string, string, int, GameAction>? sendExplicitAction = null,
         Action<string>? onTradeRejected = null,
-        Func<string?>? getLocalUserId = null)
+        Func<string?>? getLocalUserId = null,
+        Action<string>? onTradeAccepted = null)
     {
         _loadEdition = loadEdition;
         _updateBoard = updateBoard;
@@ -42,6 +44,7 @@ public sealed class OnlineGameAdapter
         _sendExplicitAction = sendExplicitAction;
         _onTradeRejected = onTradeRejected;
         _getLocalUserId = getLocalUserId;
+        _onTradeAccepted = onTradeAccepted;
     }
 
     public GameView? LastView { get; private set; }
@@ -156,6 +159,8 @@ public sealed class OnlineGameAdapter
             summary = MessageRenderer.Render(summary, ed.CurrencySymbol, playerNames: playerNames);
             if (eventType == "TradeRejected")
                 _onTradeRejected?.Invoke(summary);
+            else if (eventType == "TradeAccepted")
+                _onTradeAccepted?.Invoke(summary);
         }
 
         var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
