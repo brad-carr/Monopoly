@@ -49,10 +49,12 @@ public sealed class OnlineGameAdapter
 
     public GameView? LastView { get; private set; }
     public (int Die1, int Die2, bool IsDouble, string PlayerName)? LastDice { get; private set; }
+    private Dictionary<string, string>? _cachedPlayerNames;
 
     public void HandleInitialiseGame()
     {
         LastDice = null;
+        _cachedPlayerNames = null;
         var ed = _loadEdition();
         var props = ed.Board.Tiles
             .Select(tl => new PropertySnapshot(tl.Position, null, 0, false))
@@ -144,19 +146,28 @@ public sealed class OnlineGameAdapter
 
         if (summary is not null)
         {
-            var playerNames = playersWithOwned.ToDictionary(
-                p => p.Id.Value.ToString(),
-                p =>
-                {
-                    var cleanName = p.Name.EndsWith(" 🤖", StringComparison.Ordinal)
-                        ? p.Name[..^" 🤖".Length]
-                        : p.Name;
-                    return BoardView.LocalPlayerId.HasValue && p.Id == BoardView.LocalPlayerId.Value
-                        ? $"{cleanName} (me)"
-                        : cleanName;
-                },
-                StringComparer.OrdinalIgnoreCase);
-            summary = MessageRenderer.Render(summary, ed.CurrencySymbol, playerNames: playerNames);
+            if (_cachedPlayerNames is null && playersWithOwned.Count > 0)
+            {
+                var nameCounts = playersWithOwned
+                    .Select(p => p.Name.EndsWith(" 🤖", StringComparison.Ordinal) ? p.Name[..^" 🤖".Length] : p.Name)
+                    .GroupBy(n => n, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+                _cachedPlayerNames = playersWithOwned.ToDictionary(
+                    p => p.Id.Value.ToString(),
+                    p =>
+                    {
+                        var cleanName = p.Name.EndsWith(" 🤖", StringComparison.Ordinal)
+                            ? p.Name[..^" 🤖".Length]
+                            : p.Name;
+                        var isDuplicate = nameCounts.GetValueOrDefault(cleanName, 0) > 1;
+                        return isDuplicate && BoardView.LocalPlayerId.HasValue && p.Id == BoardView.LocalPlayerId.Value
+                            ? $"{cleanName} (me)"
+                            : cleanName;
+                    },
+                    StringComparer.OrdinalIgnoreCase);
+            }
+            summary = MessageRenderer.Render(summary, ed.CurrencySymbol, playerNames: _cachedPlayerNames);
             if (eventType == "TradeRejected")
                 _onTradeRejected?.Invoke(summary);
             else if (eventType == "TradeAccepted")

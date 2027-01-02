@@ -336,7 +336,7 @@ public sealed class OnlineGameAdapterTests
         }
         """));
 
-        Assert.Equal("Arthur rejected trade from Brad (me)", rejectedSummary);
+        Assert.Equal("Arthur rejected trade from Brad", rejectedSummary);
     }
 
     [Fact]

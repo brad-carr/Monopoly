@@ -327,17 +327,6 @@ public static partial class TuiDialogs
         };
 
         var rejectAction = actions.FirstOrDefault(a => a is GameAction.RejectTrade) ?? actions[^1];
-        var neverBtn = new Button
-        {
-            Text = "Never",
-        };
-        neverBtn.Accepting += (_, e) =>
-        {
-            onSelected(rejectAction);
-            dialog.RequestStop();
-            e.Handled = true;
-        };
-
         var rejectBtn = new Button
         {
             Text = "Reject",
@@ -349,7 +338,6 @@ public static partial class TuiDialogs
             e.Handled = true;
         };
 
-        dialog.AddButton(neverBtn);
         dialog.AddButton(rejectBtn);
         dialog.AddButton(acceptBtn);
 
@@ -366,7 +354,8 @@ public static partial class TuiDialogs
         Terminal.Gui.Drawing.Scheme? scheme = null,
         int minTop = 0,
         Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null,
-        string? rejectionMessage = null)
+        string? rejectionMessage = null,
+        bool keepOpenOnSubmit = false)
     {
         var opponents = view.Players
             .Where(p => p.Id != view.CurrentPlayerId && !p.IsBankrupt && p.Type == AccountType.Player)
@@ -992,6 +981,22 @@ public static partial class TuiDialogs
                     RequestedCash: requestedCash,
                     OfferedPositions: selectedOffer.ToList(),
                     RequestedPositions: selectedRequest.ToList()));
+                if (keepOpenOnSubmit)
+                {
+                    dialog.RemoveAll();
+                    dialog.Add(new Label
+                    {
+                        X = 1,
+                        Y = 1,
+                        Width = Dim.Fill(1),
+                        Height = 1,
+                        Text = $"Waiting for {targetName} to respond...",
+                    });
+                    dialog.Buttons = [];
+                    dialog.SetNeedsLayout();
+                    dialog.SetNeedsDraw();
+                    return;
+                }
                 dialog.RequestStop();
             }
         }
