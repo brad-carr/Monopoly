@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main, feat/multiplayer-websocket]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+          dotnet-quality: 'preview'
+
+      - name: Restore
+        run: dotnet restore Monopoly.slnx
+
+      - name: Build
+        run: dotnet build --no-restore --disable-build-servers Monopoly.slnx
+
+      - name: Test
+        run: dotnet test --no-build --disable-build-servers Monopoly.slnx
