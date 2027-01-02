@@ -699,7 +699,13 @@ _ = Task.Run(async () =>
             }
 
             var menuTcs = new TaskCompletionSource<TuiDialogs.MainMenuChoice>(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var menuCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+            var menuCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+            var menuCtsCancelled = 0;
+            void CancelMenuCtsOnce()
+            {
+                if (Interlocked.Exchange(ref menuCtsCancelled, 1) == 0)
+                    menuCts.Cancel();
+            }
             _ = Task.Run(async () =>
             {
                 using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(400) };
@@ -749,7 +755,8 @@ _ = Task.Run(async () =>
                 finally
                 {
                     currentMenuDlg = null;
-                    menuCts.Cancel();
+                    CancelMenuCtsOnce();
+                    menuCts.Dispose();
                     menuDlg.Dispose();
                     app.SetDimmed(false);
                 }
