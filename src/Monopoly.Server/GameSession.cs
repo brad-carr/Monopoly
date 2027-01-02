@@ -70,16 +70,16 @@ public sealed class GameSession
     public void RemoveSpectator(string userId)
     {
         _spectators.TryRemove(userId, out _);
-        if (!HasRemainingViewers())
+        if (!HasHumanInterest())
             _sessionCts.Cancel();
     }
 
-    public bool HasRemainingViewers() => HasRemainingHumans() || !_spectators.IsEmpty;
+    public bool HasHumanInterest() => HasRemainingHumans() || !_spectators.IsEmpty;
 
     public void MarkUserLeft(string userId)
     {
         _replacedUsers[userId] = true;
-        if (!HasRemainingViewers())
+        if (!HasHumanInterest())
             _sessionCts.Cancel();
     }
 

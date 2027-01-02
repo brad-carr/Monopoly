@@ -155,12 +155,12 @@ public sealed class GameSessionTests
         // Last human leaves, but spectator is still watching -> game stays alive
         session.MarkUserLeft("u1");
         Assert.False(session.HasRemainingHumans());
-        Assert.True(session.HasRemainingViewers());
+        Assert.True(session.HasHumanInterest());
 
         // Last spectator leaves -> game ends cleanly
         session.RemoveSpectator("spec1");
         Assert.Equal(0, session.SpectatorCount);
-        Assert.False(session.HasRemainingViewers());
+        Assert.False(session.HasHumanInterest());
 
         await session.RunAsync();
         Assert.Equal("No humans remaining", endedWinner);
