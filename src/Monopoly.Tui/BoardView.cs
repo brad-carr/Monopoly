@@ -212,13 +212,24 @@ public sealed class BoardView : View
         return pos == _currentPlayerPos ? _currentPlayerColor : null;
     }
     private readonly List<string> _events = [];
+    private string? _pendingActivity;
+    private DateTimeOffset? _pendingExpiresAt;
     private (int D1, int D2, bool IsDouble, string Roller)? _lastDice;
+
+    public void SetPendingActivity(string? text, DateTimeOffset? expiresAt = null)
+    {
+        _pendingActivity = text;
+        _pendingExpiresAt = expiresAt;
+        SetNeedsDraw();
+    }
 
     public void UpdateState(GameView view, string? eventLine, (int D1, int D2, bool IsDouble, string Roller)? dice)
     {
         _view = view;
         if (eventLine is not null)
         {
+            _pendingActivity = null;
+            _pendingExpiresAt = null;
             _events.Add(eventLine);
             if (_events.Count > 100)
             {
@@ -895,19 +906,32 @@ public sealed class BoardView : View
         // Recent events
         var maxEvents = Math.Max(0, (startY + height - 2) - y - 1);
         _lastMaxEvents = maxEvents;
-        var maxTop = Math.Max(0, _events.Count - maxEvents);
+        var hasPending = !string.IsNullOrEmpty(_pendingActivity) && maxEvents > 0;
+        var maxStaticEvents = hasPending ? Math.Max(0, maxEvents - 1) : maxEvents;
+        var maxTop = Math.Max(0, _events.Count - maxStaticEvents);
         if (_eventScrollTop > maxTop)
             _eventScrollTop = -1;
         SetAttribute(new Attribute(Color.Gray, defaultAttr.Background));
         Move(startX + 2, y++);
         AddStr(_eventScrollTop >= 0 ? "Recent events (scrolled):" : "Recent events:");
         var startIdx = _eventScrollTop < 0 ? maxTop : _eventScrollTop;
-        var recent = _events.Skip(startIdx).Take(maxEvents).ToList();
+        var recent = _events.Skip(startIdx).Take(maxStaticEvents).ToList();
         var evWidth = Math.Max(10, width - 28);
         foreach (var line in recent)
         {
             var trimmed = line.Length > evWidth ? line[..(evWidth - 1)] + "…" : line;
             SetAttribute(defaultAttr);
+            Move(startX + 4, y++);
+            AddStr($"• {trimmed}");
+        }
+        if (hasPending)
+        {
+            var suffix = _pendingExpiresAt is { } exp
+                ? $" ({Math.Max(0, (int)Math.Ceiling((exp - DateTimeOffset.UtcNow).TotalSeconds))}s)"
+                : "";
+            var live = $"{_pendingActivity}{suffix}";
+            var trimmed = live.Length > evWidth ? live[..(evWidth - 1)] + "…" : live;
+            SetAttribute(new Attribute(Color.BrightCyan, defaultAttr.Background));
             Move(startX + 4, y++);
             AddStr($"• {trimmed}");
         }

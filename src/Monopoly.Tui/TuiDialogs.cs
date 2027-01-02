@@ -355,7 +355,8 @@ public static partial class TuiDialogs
         int minTop = 0,
         Action<IReadOnlyDictionary<int, Terminal.Gui.Drawing.Color>>? onHighlightChanged = null,
         string? rejectionMessage = null,
-        bool keepOpenOnSubmit = false)
+        bool keepOpenOnSubmit = false,
+        Action<string>? onStepChanged = null)
     {
         var opponents = view.Players
             .Where(p => p.Id != view.CurrentPlayerId && !p.IsBankrupt && p.Type == AccountType.Player)
@@ -478,6 +479,15 @@ public static partial class TuiDialogs
 
         void RenderStep()
         {
+            onStepChanged?.Invoke(step switch
+            {
+                -1 => "choosing trade partner",
+                0 => "selecting offer",
+                1 => "selecting request",
+                2 => "setting cash",
+                3 => "confirming trade",
+                _ => "composing trade",
+            });
             contentContainer.RemoveAll();
             var rowY = 0;
 

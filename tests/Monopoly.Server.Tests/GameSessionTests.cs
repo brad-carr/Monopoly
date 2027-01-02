@@ -1,3 +1,4 @@
+using Monopoly.Core.Abstractions;
 using Monopoly.Core.Model;
 using Monopoly.Server;
 
@@ -88,5 +89,19 @@ public sealed class GameSessionTests
 
         Assert.Subset(seenTypes, new HashSet<string> { "SmartBot", "AlwaysBuyBot", "CautiousBot" });
         Assert.True(seenTypes.Count >= 2, $"Expected multiple bot personas across 60 draws, got: {string.Join(", ", seenTypes)}");
+    }
+
+    [Fact]
+    public void DescribePendingAction_ReturnsSpecificActivityLabels()
+    {
+        var id = new AccountId(Guid.NewGuid());
+        Assert.Equal("responding to trade", GameSession.DescribePendingAction([new GameAction.AcceptTrade(id, 0, 0, [], [])]));
+        Assert.Equal("bidding in auction", GameSession.DescribePendingAction([new GameAction.PlaceBid(1, 10)]));
+        Assert.Equal("deciding to buy", GameSession.DescribePendingAction([new GameAction.BuyProperty(1)]));
+        Assert.Equal("deciding jail move", GameSession.DescribePendingAction([new GameAction.PayJailFine()]));
+        Assert.Equal("choosing income tax", GameSession.DescribePendingAction([new GameAction.PayIncomeTaxFlat(200)]));
+        Assert.Equal("raising funds", GameSession.DescribePendingAction([new GameAction.DeclareBankruptcy(50)]));
+        Assert.Equal("taking turn", GameSession.DescribePendingAction([new GameAction.EndTurnManagement()]));
+        Assert.Equal("thinking", GameSession.DescribePendingAction([]));
     }
 }

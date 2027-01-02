@@ -262,6 +262,25 @@ public sealed class GameSession
 
     public static TimeSpan ActionTimeout { get; set; } = TimeSpan.FromSeconds(60);
 
+    public static string DescribePendingAction(IReadOnlyList<GameAction> validActions)
+    {
+        if (validActions.Any(a => a is GameAction.AcceptTrade or GameAction.RejectTrade))
+            return "responding to trade";
+        if (validActions.Any(a => a is GameAction.PlaceBid or GameAction.PassAuction))
+            return "bidding in auction";
+        if (validActions.Any(a => a is GameAction.BuyProperty))
+            return "deciding to buy";
+        if (validActions.Any(a => a is GameAction.RollForJailDouble or GameAction.PayJailFine or GameAction.UseGetOutOfJailFreeCard))
+            return "deciding jail move";
+        if (validActions.Any(a => a is GameAction.PayIncomeTaxFlat or GameAction.PayIncomeTaxPercent))
+            return "choosing income tax";
+        if (validActions.Any(a => a is GameAction.DeclareBankruptcy { Shortfall: > 0 }))
+            return "raising funds";
+        if (validActions.Any(a => a is GameAction.EndTurnManagement))
+            return "taking turn";
+        return "thinking";
+    }
+
     public static IPlayerPersona CreateRandomBot(string name, string token) => Random.Shared.Next(3) switch
     {
         0 => new SmartBot(name, token),
@@ -314,6 +333,22 @@ public sealed class GameSession
             var tcs = new TaskCompletionSource<GameAction>(TaskCreationOptions.RunContinuationsAsynchronously);
             session._pendingActions[requestId] = (tcs, validActions);
             using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
+
+            var expiresAt = DateTimeOffset.UtcNow.Add(ActionTimeout);
+            var activity = DescribePendingAction(validActions);
+            var waitSeq = Interlocked.Increment(ref session._seq);
+            await session.BroadcastAsync(
+                new
+                {
+                    type = "game_event",
+                    serverTime = ServerTime.NowUnixNanos(),
+                    seq = waitSeq,
+                    roomId = session._roomId,
+                    eventType = "WaitingForPlayer",
+                    summary = $"Waiting for {{player:{userId}}} — {activity}",
+                    expiresAt,
+                },
+                ct);
 
             await SendAsync(ws, new
             {

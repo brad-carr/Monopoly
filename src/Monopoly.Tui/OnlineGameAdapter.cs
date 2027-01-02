@@ -21,6 +21,7 @@ public sealed class OnlineGameAdapter
     private readonly Action? _onGameEnded;
     private readonly Action<string>? _onTradeRejected;
     private readonly Action<string>? _onTradeAccepted;
+    private readonly Action<string, DateTimeOffset?>? _onPendingActivity;
     private readonly Func<string?>? _getLocalUserId;
 
     public OnlineGameAdapter(
@@ -33,7 +34,8 @@ public sealed class OnlineGameAdapter
         Action<string, string, int, GameAction>? sendExplicitAction = null,
         Action<string>? onTradeRejected = null,
         Func<string?>? getLocalUserId = null,
-        Action<string>? onTradeAccepted = null)
+        Action<string>? onTradeAccepted = null,
+        Action<string, DateTimeOffset?>? onPendingActivity = null)
     {
         _loadEdition = loadEdition;
         _updateBoard = updateBoard;
@@ -45,6 +47,7 @@ public sealed class OnlineGameAdapter
         _onTradeRejected = onTradeRejected;
         _getLocalUserId = getLocalUserId;
         _onTradeAccepted = onTradeAccepted;
+        _onPendingActivity = onPendingActivity;
     }
 
     public GameView? LastView { get; private set; }
@@ -168,6 +171,15 @@ public sealed class OnlineGameAdapter
                     StringComparer.OrdinalIgnoreCase);
             }
             summary = MessageRenderer.Render(summary, ed.CurrencySymbol, playerNames: _cachedPlayerNames);
+            if (eventType == "WaitingForPlayer")
+            {
+                DateTimeOffset? expiresAt = root.TryGetProperty("expiresAt", out var expEl)
+                    && DateTimeOffset.TryParse(expEl.GetString(), out var parsedExp)
+                    ? parsedExp
+                    : null;
+                _onPendingActivity?.Invoke(summary, expiresAt);
+                return;
+            }
             if (eventType == "TradeRejected")
                 _onTradeRejected?.Invoke(summary);
             else if (eventType == "TradeAccepted")

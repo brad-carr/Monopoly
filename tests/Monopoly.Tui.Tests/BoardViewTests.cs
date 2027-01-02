@@ -546,4 +546,29 @@ public sealed class BoardViewTests
         var after = RenderHeadless(bv, cols: 130, rows: 45);
         Assert.DoesNotContain("Alice rolled 7", after);
     }
+
+    [Fact]
+    public void SetPendingActivity_RendersLiveCountdownAndClearsOnNextEvent()
+    {
+        var view = CreateSampleGameView();
+        var bv = new BoardView();
+        bv.UpdateState(view, "Turn 1: Alice", null);
+        bv.SetPendingActivity("Waiting for Alice — deciding to buy", DateTimeOffset.UtcNow.AddSeconds(42));
+
+        var waiting = RenderHeadless(bv, cols: 130, rows: 45);
+        Assert.Contains("Waiting for Alice — deciding to buy (", waiting);
+        Assert.Contains("s)", waiting);
+
+        // Mutating in place replaces the previous line
+        bv.SetPendingActivity("Waiting for Alice — choosing partner", DateTimeOffset.UtcNow.AddSeconds(58));
+        var mutated = RenderHeadless(bv, cols: 130, rows: 45);
+        Assert.DoesNotContain("deciding to buy", mutated);
+        Assert.Contains("choosing partner", mutated);
+
+        // Next real event clears the live line
+        bv.UpdateState(view, "Alice bought Old Kent Road", null);
+        var cleared = RenderHeadless(bv, cols: 130, rows: 45);
+        Assert.DoesNotContain("choosing partner", cleared);
+        Assert.Contains("Alice bought Old Kent Road", cleared);
+    }
 }
