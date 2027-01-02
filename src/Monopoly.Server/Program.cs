@@ -38,8 +38,7 @@ void ScheduleRoomCountdownIfNeeded(RoomSummary? room)
     {
         try
         {
-            var humanCount = room.Seats.Count(s => !s.IsBot);
-            var delay = humanCount <= 1 ? TimeSpan.Zero : deadline - DateTimeOffset.UtcNow;
+            var delay = LobbyManager.GetCountdownDelay(room, DateTimeOffset.UtcNow);
             if (delay > TimeSpan.Zero)
                 await Task.Delay(delay, cts.Token);
             if (cts.IsCancellationRequested) return;

@@ -327,4 +327,50 @@ public sealed class LobbyManagerTests
         // Already in progress -> cannot start again
         Assert.False(lobby.StartGame(roomId).Ok);
     }
+
+    [Fact]
+    public void GetCountdownDelay_ReturnsZeroForSoloHumanWithBots()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var room = new RoomSummary(
+            "r1",
+            "Bots",
+            "u1",
+            "waiting",
+            MaxPlayers: 2,
+            BotCount: 1,
+            MinRank: 0,
+            Seats:
+            [
+                new RoomSeat("u1", "Brad", "🎩", IsBot: false, Connected: true, IsReady: true),
+                new RoomSeat(null, "Arthur", "🤖", IsBot: true, Connected: true, IsReady: true),
+            ],
+            StartDeadline: now.AddSeconds(5));
+
+        Assert.Equal(TimeSpan.Zero, LobbyManager.GetCountdownDelay(room, now));
+    }
+
+    [Fact]
+    public void GetCountdownDelay_ReturnsRemainingTimeForMultipleHumans()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var room = new RoomSummary(
+            "r2",
+            "Humans",
+            "u1",
+            "waiting",
+            MaxPlayers: 2,
+            BotCount: 0,
+            MinRank: 0,
+            Seats:
+            [
+                new RoomSeat("u1", "Brad", "🎩", IsBot: false, Connected: true, IsReady: true),
+                new RoomSeat("u2", "Alice", "🚗", IsBot: false, Connected: true, IsReady: true),
+            ],
+            StartDeadline: now.AddSeconds(5));
+
+        Assert.Equal(TimeSpan.FromSeconds(5), LobbyManager.GetCountdownDelay(room, now));
+        Assert.Equal(TimeSpan.Zero, LobbyManager.GetCountdownDelay(room with { StartDeadline = now.AddSeconds(-1) }, now));
+        Assert.Equal(TimeSpan.Zero, LobbyManager.GetCountdownDelay(room with { StartDeadline = null }, now));
+    }
 }

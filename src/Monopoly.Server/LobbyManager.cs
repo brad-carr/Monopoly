@@ -250,6 +250,16 @@ public sealed class LobbyManager
         }
     }
 
+    public static TimeSpan GetCountdownDelay(RoomSummary room, DateTimeOffset now)
+    {
+        if (room.StartDeadline is not { } deadline)
+            return TimeSpan.Zero;
+        if (room.Seats.Count(s => !s.IsBot) <= 1)
+            return TimeSpan.Zero;
+        var remaining = deadline - now;
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
     public LobbySnapshotPayload GetSnapshot() =>
         new(
             OnlineUsers: _users.Values.OrderBy(u => u.DisplayName).ToList(),
