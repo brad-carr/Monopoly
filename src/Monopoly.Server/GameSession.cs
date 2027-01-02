@@ -26,6 +26,7 @@ public sealed class GameSession
     private readonly Func<string, string, string, Task>? _onGameEnded;
     private readonly ConcurrentDictionary<string, (TaskCompletionSource<GameAction> Tcs, IReadOnlyList<GameAction> ValidActions)> _pendingActions = new();
     private readonly ConcurrentDictionary<string, bool> _replacedUsers = new();
+    private readonly ConcurrentDictionary<string, bool> _spectators = new();
     private readonly CancellationTokenSource _sessionCts = new();
     private int _seq;
 
@@ -62,10 +63,23 @@ public sealed class GameSession
         return false;
     }
 
+    public int SpectatorCount => _spectators.Count;
+
+    public void AddSpectator(string userId) => _spectators[userId] = true;
+
+    public void RemoveSpectator(string userId)
+    {
+        _spectators.TryRemove(userId, out _);
+        if (!HasRemainingViewers())
+            _sessionCts.Cancel();
+    }
+
+    public bool HasRemainingViewers() => HasRemainingHumans() || !_spectators.IsEmpty;
+
     public void MarkUserLeft(string userId)
     {
         _replacedUsers[userId] = true;
-        if (!HasRemainingHumans())
+        if (!HasRemainingViewers())
             _sessionCts.Cancel();
     }
 
@@ -117,6 +131,12 @@ public sealed class GameSession
         {
             if (seat.UserId is null || _replacedUsers.ContainsKey(seat.UserId)) continue;
             var ws = _getSocket(seat.UserId);
+            if (ws is { State: WebSocketState.Open })
+                yield return ws;
+        }
+        foreach (var specId in _spectators.Keys)
+        {
+            var ws = _getSocket(specId);
             if (ws is { State: WebSocketState.Open })
                 yield return ws;
         }

@@ -133,4 +133,36 @@ public sealed class GameSessionTests
             GameSession.MinHumansForTimeout = original;
         }
     }
+
+    [Fact]
+    public async Task Spectators_KeepGameRunningAfterAllHumansLeave()
+    {
+        string? endedWinner = null;
+        var seats = new[]
+        {
+            new RoomSeat("u1", "Alice", "Hat", IsBot: false, Connected: true, IsReady: true),
+            new RoomSeat(null, "Bot", "Dog", IsBot: true, Connected: true, IsReady: true),
+        };
+        var session = new GameSession("r1", "Room", seats, new GameRules(), _ => null, (_, _, winner) =>
+        {
+            endedWinner = winner;
+            return Task.CompletedTask;
+        });
+
+        session.AddSpectator("spec1");
+        Assert.Equal(1, session.SpectatorCount);
+
+        // Last human leaves, but spectator is still watching -> game stays alive
+        session.MarkUserLeft("u1");
+        Assert.False(session.HasRemainingHumans());
+        Assert.True(session.HasRemainingViewers());
+
+        // Last spectator leaves -> game ends cleanly
+        session.RemoveSpectator("spec1");
+        Assert.Equal(0, session.SpectatorCount);
+        Assert.False(session.HasRemainingViewers());
+
+        await session.RunAsync();
+        Assert.Equal("No humans remaining", endedWinner);
+    }
 }
