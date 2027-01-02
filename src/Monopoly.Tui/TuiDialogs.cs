@@ -7,6 +7,40 @@ namespace Monopoly.Tui;
 
 public static partial class TuiDialogs
 {
+    public static Dictionary<string, (int X, int Y)> DialogPositions { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public static Action<string, int, int>? OnDialogMoved { get; set; }
+
+    public static void ApplySavedPosition(Dialog dialog, string dialogKey)
+    {
+        if (DialogPositions.TryGetValue(dialogKey, out var pos))
+        {
+            var x = Math.Max(0, pos.X);
+            var y = Math.Max(0, pos.Y);
+            if (dialog.App?.Screen is { Width: > 0, Height: > 0 } screen)
+            {
+                var w = Math.Max(1, dialog.Frame.Width);
+                var h = Math.Max(1, dialog.Frame.Height);
+                x = Math.Clamp(x, 0, Math.Max(0, screen.Width - w));
+                y = Math.Clamp(y, 0, Math.Max(0, screen.Height - h));
+            }
+            dialog.X = x;
+            dialog.Y = y;
+        }
+
+        var lastX = -1;
+        var lastY = -1;
+        dialog.FrameChanged += (_, _) =>
+        {
+            var newX = Math.Max(0, dialog.Frame.X);
+            var newY = Math.Max(0, dialog.Frame.Y);
+            if (newX == lastX && newY == lastY) return;
+            lastX = newX;
+            lastY = newY;
+            DialogPositions[dialogKey] = (newX, newY);
+            OnDialogMoved?.Invoke(dialogKey, newX, newY);
+        };
+    }
+
     public static string DescribeAction(GameAction action, GameView view)
     {
         string TileName(int pos) => view.Tiles[pos].Name;

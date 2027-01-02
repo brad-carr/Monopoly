@@ -118,6 +118,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     defaultToWithdraw: defaultToWithdraw);
 
                 _activeAuctionDialog = auctionDialog;
+                TuiDialogs.ApplySavedPosition(auctionDialog, "Auction");
                 auctionDialog.KeyDown += (_, _) => OnActivity?.Invoke(null);
                 _activeAuctionPos = incomingBid.Position;
                 _activeAuctionUpdate = update;
@@ -177,6 +178,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     keepOpenOnSubmit: KeepTradeOpenOnSubmit);
 
                 _activeTradeDialog = rejDlg;
+                TuiDialogs.ApplySavedPosition(rejDlg, "ProposeTrade");
                 rejDlg.KeyDown += (_, _) => OnActivity?.Invoke(null);
                 hostApp?.SetDimmed(true);
                 try
@@ -233,6 +235,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                                 hostApp.StatsTableBottomY,
                                 onHighlightChanged: map => hostApp.SetDimmed(true, map));
 
+                            TuiDialogs.ApplySavedPosition(dlg, "ProposeTrade");
                             dlg.KeyDown += (_, _) => OnActivity?.Invoke(null);
                             hostApp.SetDimmed(true);
                             try
@@ -287,6 +290,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                         _pendingActions.Enqueue(batch[i]);
                     tcs.TrySetResult(batch[0]);
                 });
+            TuiDialogs.ApplySavedPosition(dialog, title.Trim());
             dialog.KeyDown += (_, _) => OnActivity?.Invoke(null);
 
             Dictionary<int, Terminal.Gui.Drawing.Color>? highlighted = null;
