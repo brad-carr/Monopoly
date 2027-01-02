@@ -77,4 +77,16 @@ public sealed class GameSessionTests
         await session.RunAsync();
         Assert.Equal("No humans remaining", endedWinner);
     }
+
+    [Fact]
+    public void CreateRandomBot_ReturnsSupportedPersonaTypes()
+    {
+        var seenTypes = Enumerable.Range(0, 60)
+            .Select(_ => GameSession.CreateRandomBot("Bot", "🎩"))
+            .Select(b => b.GetType().Name)
+            .ToHashSet();
+
+        Assert.Subset(seenTypes, new HashSet<string> { "SmartBot", "AlwaysBuyBot", "CautiousBot" });
+        Assert.True(seenTypes.Count >= 2, $"Expected multiple bot personas across 60 draws, got: {string.Join(", ", seenTypes)}");
+    }
 }

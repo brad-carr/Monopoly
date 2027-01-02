@@ -260,13 +260,20 @@ public sealed class GameSession
         };
     }
 
+    public static IPlayerPersona CreateRandomBot(string name, string token) => Random.Shared.Next(3) switch
+    {
+        0 => new SmartBot(name, token),
+        1 => new AlwaysBuyBot(name, token),
+        _ => new CautiousBot(name, token),
+    };
+
     private sealed class RemotePlayerPersona(
         GameSession session,
         string userId,
         string name,
         string token) : IPlayerPersona
     {
-        private readonly SmartBot _fallbackBot = new(name, token);
+        private readonly IPlayerPersona _fallbackBot = CreateRandomBot(name, token);
         private bool _replacedByBot;
 
         public string Name { get; } = name;
