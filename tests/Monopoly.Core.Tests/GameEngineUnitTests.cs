@@ -76,4 +76,83 @@ public sealed class GameEngineUnitTests
         Assert.Equal(1800, engine.CreateView().GetPlayer(aliceId).Cash);
         Assert.Equal(0, engine.CreateView().FreeParkingPot);
     }
+
+    [Fact]
+    public void Constructor_ThrowsForTooFewOrTooManyPlayers()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var chance = new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1));
+        var chest = new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1));
+        var p = new FuncPersona("Solo", "Hat", (_, a) => a[0]);
+
+        var exFew = Assert.Throws<ArgumentException>(() =>
+            new GameEngine(board, chance, chest, [p], new FixedRoller(new DiceRoll(1, 2)), NoOpRenderer.Instance));
+        Assert.NotEmpty(exFew.Message);
+
+        var many = Enumerable.Range(1, 6)
+            .Select(i => new FuncPersona($"P{i}", "Hat", (_, a) => a[0]))
+            .ToList();
+        var exMany = Assert.Throws<ArgumentException>(() =>
+            new GameEngine(board, chance, chest, many, new FixedRoller(new DiceRoll(1, 2)), NoOpRenderer.Instance));
+        Assert.NotEmpty(exMany.Message);
+    }
+
+    [Fact]
+    public async Task JailTurn_PayJailFine_ReleasesPlayerAndDeductsFine()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var renderer = Substitute.For<IGameRenderer>();
+        var alice = new FuncPersona("Alice", "Hat", (_, a) =>
+            a.FirstOrDefault(x => x is GameAction.PayJailFine) ?? a[0]);
+        var bob = new FuncPersona("Bob", "Car", (_, a) => a[0]);
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new FixedRoller(new DiceRoll(1, 2)),
+            renderer);
+
+        var aliceId = engine.CreateView().Players[0].Id;
+        var custodian = (Custodian)typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(engine)!;
+        custodian.SendToJail(aliceId);
+
+        var handleJail = typeof(GameEngine).GetMethod("HandleJailTurnAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var released = await (Task<bool>)handleJail.Invoke(engine, [aliceId, CancellationToken.None])!;
+
+        Assert.True(released);
+        Assert.False(engine.CreateView().GetPlayer(aliceId).InJail);
+        Assert.Equal(1450, engine.CreateView().GetPlayer(aliceId).Cash);
+    }
+
+    [Fact]
+    public async Task JailTurn_UseGetOutOfJailFreeCard_ReleasesPlayer()
+    {
+        var board = UkEditionLoader.LoadBoard();
+        var renderer = Substitute.For<IGameRenderer>();
+        var alice = new FuncPersona("Alice", "Hat", (_, a) =>
+            a.FirstOrDefault(x => x is GameAction.UseGetOutOfJailFreeCard) ?? a[0]);
+        var bob = new FuncPersona("Bob", "Car", (_, a) => a[0]);
+        var engine = new GameEngine(
+            board,
+            new Deck(DeckType.Chance, UkEditionLoader.LoadChanceCards(), new Random(1)),
+            new Deck(DeckType.CommunityChest, UkEditionLoader.LoadCommunityChestCards(), new Random(1)),
+            [alice, bob],
+            new FixedRoller(new DiceRoll(1, 2)),
+            renderer);
+
+        var aliceId = engine.CreateView().Players[0].Id;
+        var custodian = (Custodian)typeof(GameEngine).GetField("_custodian", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(engine)!;
+        var card = UkEditionLoader.LoadChanceCards().First(c => c.Effect == CardEffect.GetOutOfJailFree);
+        Assert.True(custodian.TryApply(new LedgerCommand.TransferCard(AccountId.Bank, aliceId, card)).Succeeded);
+        custodian.SendToJail(aliceId);
+
+        var handleJail = typeof(GameEngine).GetMethod("HandleJailTurnAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var released = await (Task<bool>)handleJail.Invoke(engine, [aliceId, CancellationToken.None])!;
+
+        Assert.True(released);
+        Assert.False(engine.CreateView().GetPlayer(aliceId).InJail);
+        Assert.Equal(1500, engine.CreateView().GetPlayer(aliceId).Cash);
+        Assert.Equal(0, engine.CreateView().GetPlayer(aliceId).GetOutOfJailFreeCards);
+    }
 }
