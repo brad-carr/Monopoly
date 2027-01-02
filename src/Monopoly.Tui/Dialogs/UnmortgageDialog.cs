@@ -223,17 +223,30 @@ public static partial class TuiDialogs
         string[]? BotPersonas = null);
 
     public sealed record GameSettings(
+        [property: ConfigSetting("offline", "human_players", 1, "Number of local human players (1-5).")]
         int HumanPlayers = 1,
+        [property: ConfigSetting("offline", "bot_players", 3, "Number of bot players in offline games (0-5).")]
         int BotPlayers = 3,
+        [property: ConfigSetting("offline", "auction_on_decline", false, "Start an auction when a player declines to buy a property.")]
         bool AuctionOnDecline = false,
+        [property: ConfigSetting("offline", "double_go_on_landing", false, "Award double salary for landing exactly on GO.")]
         bool DoubleGoOnLanding = false,
+        [property: ConfigSetting("offline", "free_parking_pot", true, "Collect taxes and fines in Free Parking pot.")]
         bool FreeParkingPot = true,
+        [property: ConfigSetting("", "render_delay_ms", 150, "Delay between animated events in milliseconds.")]
         int RenderDelayMs = 150,
+        [property: ConfigSetting("", "human_player_name", null, "Display name for the local human player.")]
         string[]? HumanNames = null,
+        [property: ConfigSetting("", "theme", null, "Color theme name.")]
         string? Theme = null,
+        [property: ConfigSetting("", "alignment", "Top Left", "Board alignment (Top Left, Centre, etc.).")]
         string? Alignment = null,
+        [property: ConfigSetting("offline", "bot_personas", null, "Comma-separated bot persona names for offline games.")]
         string[]? BotPersonas = null,
         OnlineRoomSettings? OnlineRoom = null,
-        string Edition = "uk");
+        [property: ConfigSetting("", "edition", "uk", "Board edition code (uk, us, fr, de, lt, ch).")]
+        string Edition = "uk",
+        [property: ConfigSetting("development", "min_humans_for_timeout", 2, "Minimum human players required before action timeouts are enforced.")]
+        int MinHumansForTimeout = 2);
 
 }

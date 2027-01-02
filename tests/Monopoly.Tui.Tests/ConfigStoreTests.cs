@@ -62,4 +62,28 @@ public sealed class ConfigStoreTests
                 Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void Load_FromTextReader_UsesAttributeDefaultsAndAppliesOverrides()
+    {
+        var defaults = ConfigStore.Load(new StringReader(""));
+        Assert.Equal(2, defaults.MinHumansForTimeout);
+        Assert.Equal(150, defaults.RenderDelayMs);
+        Assert.True(defaults.FreeParkingPot);
+        Assert.False(defaults.AuctionOnDecline);
+
+        using var reader = new StringReader("""
+            # comment line
+            render_delay_ms = 50
+            edition = "fr"
+
+            [development]
+            min_humans_for_timeout = 1
+            """);
+        var loaded = ConfigStore.Load(reader);
+        Assert.Equal(50, loaded.RenderDelayMs);
+        Assert.Equal("fr", loaded.Edition);
+        Assert.Equal(1, loaded.MinHumansForTimeout);
+        Assert.True(loaded.FreeParkingPot);
+    }
 }

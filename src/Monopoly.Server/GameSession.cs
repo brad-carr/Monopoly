@@ -261,6 +261,11 @@ public sealed class GameSession
     }
 
     public static TimeSpan ActionTimeout { get; set; } = TimeSpan.FromSeconds(60);
+    public static int MinHumansForTimeout { get; set; } =
+        int.TryParse(Environment.GetEnvironmentVariable("MONOPOLY_MIN_HUMANS_FOR_TIMEOUT"), out var n) ? n : 2;
+
+    public bool ShouldEnforceTimeout() =>
+        _seats.Count(s => !s.IsBot && s.UserId is not null && !_replacedUsers.ContainsKey(s.UserId)) >= MinHumansForTimeout;
 
     public static string DescribePendingAction(IReadOnlyList<GameAction> validActions)
     {
@@ -334,7 +339,8 @@ public sealed class GameSession
             session._pendingActions[requestId] = (tcs, validActions);
             using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
 
-            var expiresAt = DateTimeOffset.UtcNow.Add(ActionTimeout);
+            var enforceTimeout = session.ShouldEnforceTimeout();
+            DateTimeOffset? expiresAt = enforceTimeout ? DateTimeOffset.UtcNow.Add(ActionTimeout) : null;
             var activity = DescribePendingAction(validActions);
             var waitSeq = Interlocked.Increment(ref session._seq);
             await session.BroadcastAsync(
@@ -413,7 +419,9 @@ public sealed class GameSession
 
             try
             {
-                return await tcs.Task.WaitAsync(ActionTimeout, ct);
+                return enforceTimeout
+                    ? await tcs.Task.WaitAsync(ActionTimeout, ct)
+                    : await tcs.Task.WaitAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {

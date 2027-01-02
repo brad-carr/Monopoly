@@ -1,4 +1,18 @@
+using System.Reflection;
+
 namespace Monopoly.Tui;
+
+/// <summary>
+/// Declares the TOML section, key name, and documentation comment for a configuration property.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class ConfigSettingAttribute(string section, string key, object? defaultValue, string description) : Attribute
+{
+    public string Section { get; } = section;
+    public string Key { get; } = key;
+    public object? DefaultValue { get; } = defaultValue;
+    public string Description { get; } = description;
+}
 
 /// <summary>
 /// Loads and saves user configuration in TOML format with separate [offline] and [online] sections.
@@ -7,138 +21,146 @@ public static class ConfigStore
 {
     public static TuiDialogs.GameSettings Load(string configPath)
     {
-        var auctionOnDecline = false;
-        var doubleGoOnLanding = false;
-        var freeParkingPot = true;
-        var renderDelayMs = 150;
-        int? configuredHumans = null;
-        int? configuredBots = null;
-        string[]? configuredNames = null;
-        string[]? configuredBotPersonas = null;
-        string? configuredTheme = null;
-        string? configuredAlignment = null;
-        string? configuredEdition = null;
+        if (!File.Exists(configPath))
+            return Load(TextReader.Null);
+        using var reader = File.OpenText(configPath);
+        return Load(reader);
+    }
 
-        string? onlineRoomName = null;
-        var onlineMaxPlayers = 4;
-        var onlineBotCount = 1;
-        var onlineMinRank = 0;
-        bool? onlineAuctionOnDecline = null;
-        bool? onlineDoubleGoOnLanding = null;
-        bool? onlineFreeParkingPot = null;
-        string[]? onlineBotPersonas = null;
+    public static TuiDialogs.GameSettings Load(TextReader reader)
+    {
+        var values = new Dictionary<(string Section, string Key), string>();
         var hasOnlineSection = false;
 
-        if (File.Exists(configPath))
+        var section = "";
+        while (reader.ReadLine() is { } raw)
         {
-            var section = "";
-            foreach (var raw in File.ReadAllLines(configPath))
+            var line = raw.Trim();
+            if (line.Length == 0 || line.StartsWith('#'))
+                continue;
+            if (line.StartsWith('[') && line.EndsWith(']'))
             {
-                var line = raw.Trim();
-                if (line.Length == 0 || line.StartsWith('#'))
-                    continue;
-                if (line.StartsWith('[') && line.EndsWith(']'))
-                {
-                    section = line[1..^1].Trim().ToLowerInvariant();
-                    if (section == "online") hasOnlineSection = true;
-                    continue;
-                }
-                var eq = line.IndexOf('=');
-                if (eq <= 0)
-                    continue;
-                var key = line[..eq].Trim();
-                var val = line[(eq + 1)..].Trim().Trim('"');
-                if (section == "online")
-                {
-                    switch (key)
-                    {
-                        case "room_name" when !string.IsNullOrWhiteSpace(val): onlineRoomName = val; break;
-                        case "max_players" when int.TryParse(val, out var mp) && mp is >= 2 and <= 5: onlineMaxPlayers = mp; break;
-                        case "bot_count" when int.TryParse(val, out var bc) && bc is >= 0 and <= 4: onlineBotCount = bc; break;
-                        case "min_rank" when int.TryParse(val, out var mr) && mr >= 0: onlineMinRank = mr; break;
-                        case "auction_on_decline" when bool.TryParse(val, out var b): onlineAuctionOnDecline = b; break;
-                        case "double_go_on_landing" when bool.TryParse(val, out var b): onlineDoubleGoOnLanding = b; break;
-                        case "free_parking_pot" when bool.TryParse(val, out var b): onlineFreeParkingPot = b; break;
-                        case "bot_personas" when !string.IsNullOrWhiteSpace(val):
-                            onlineBotPersonas = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                            break;
-                    }
-                    continue;
-                }
-                switch (key)
-                {
-                    case "auction_on_decline" when bool.TryParse(val, out var b): auctionOnDecline = b; break;
-                    case "double_go_on_landing" when bool.TryParse(val, out var b): doubleGoOnLanding = b; break;
-                    case "free_parking_pot" when bool.TryParse(val, out var b): freeParkingPot = b; break;
-                    case "render_delay_ms" when int.TryParse(val, out var ms) && ms >= 0: renderDelayMs = ms; break;
-                    case "human_players" when int.TryParse(val, out var hp) && hp is >= 0 and <= 1: configuredHumans = hp; break;
-                    case "bot_players" when int.TryParse(val, out var bp) && bp is >= 0 and <= 5: configuredBots = bp; break;
-                    case "human_player_name" when !string.IsNullOrWhiteSpace(val):
-                        configuredNames = [val];
-                        break;
-                    case "bot_personas" when !string.IsNullOrWhiteSpace(val):
-                        configuredBotPersonas = val.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                        break;
-                    case "theme" when !string.IsNullOrWhiteSpace(val):
-                        configuredTheme = val;
-                        break;
-                    case "alignment" when !string.IsNullOrWhiteSpace(val):
-                        configuredAlignment = val;
-                        break;
-                    case "edition" when !string.IsNullOrWhiteSpace(val):
-                        configuredEdition = val;
-                        break;
-                }
+                section = line[1..^1].Trim().ToLowerInvariant();
+                if (section == "online") hasOnlineSection = true;
+                continue;
             }
+            var eq = line.IndexOf('=');
+            if (eq <= 0)
+                continue;
+            var key = line[..eq].Trim().ToLowerInvariant();
+            var val = line[(eq + 1)..].Trim().Trim('"');
+            values[(section, key)] = val;
         }
 
-        var defaultHumans = configuredHumans ?? (configuredNames is { Length: > 0 } ? configuredNames.Length : 1);
-        var defaultBots = configuredBots ?? Math.Max(0, 4 - defaultHumans);
-        return new TuiDialogs.GameSettings(
-            HumanPlayers: defaultHumans,
-            BotPlayers: defaultBots,
-            AuctionOnDecline: auctionOnDecline,
-            DoubleGoOnLanding: doubleGoOnLanding,
-            FreeParkingPot: freeParkingPot,
-            Theme: configuredTheme,
-            Alignment: configuredAlignment,
-            RenderDelayMs: renderDelayMs,
-            HumanNames: configuredNames,
-            BotPersonas: configuredBotPersonas,
-            OnlineRoom: hasOnlineSection
-                ? new TuiDialogs.OnlineRoomSettings(
-                    RoomName: onlineRoomName,
-                    MaxPlayers: onlineMaxPlayers,
-                    BotCount: onlineBotCount,
-                    MinRank: onlineMinRank,
-                    AuctionOnDecline: onlineAuctionOnDecline,
-                    DoubleGoOnLanding: onlineDoubleGoOnLanding,
-                    FreeParkingPot: onlineFreeParkingPot,
-                    BotPersonas: onlineBotPersonas)
-                : null,
-            Edition: configuredEdition ?? Monopoly.Core.Data.EditionLoader.DetectDefaultEdition());
+        object? ConvertValue(Type targetType, string raw, object? fallback)
+        {
+            var underlying = Nullable.GetUnderlyingType(targetType) ?? targetType;
+            if (underlying == typeof(int))
+                return int.TryParse(raw, out var i) ? i : fallback;
+            if (underlying == typeof(bool))
+                return bool.TryParse(raw, out var b) ? b : fallback;
+            if (underlying == typeof(string[]))
+                return string.IsNullOrWhiteSpace(raw)
+                    ? fallback
+                    : raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (underlying == typeof(string))
+                return string.IsNullOrWhiteSpace(raw) ? fallback : raw;
+            return fallback;
+        }
+
+        TuiDialogs.OnlineRoomSettings? onlineRoom = null;
+        if (hasOnlineSection)
+        {
+            var onlineMaxPlayers = values.TryGetValue(("online", "max_players"), out var mpRaw) && int.TryParse(mpRaw, out var mp) && mp is >= 2 and <= 5 ? mp : 4;
+            var onlineBotCount = values.TryGetValue(("online", "bot_count"), out var bcRaw) && int.TryParse(bcRaw, out var bc) && bc is >= 0 and <= 4 ? bc : 1;
+            var onlineMinRank = values.TryGetValue(("online", "min_rank"), out var mrRaw) && int.TryParse(mrRaw, out var mr) && mr >= 0 ? mr : 0;
+            bool? onlineAuctionOnDecline = values.TryGetValue(("online", "auction_on_decline"), out var oaRaw) && bool.TryParse(oaRaw, out var oa) ? oa : null;
+            bool? onlineDoubleGoOnLanding = values.TryGetValue(("online", "double_go_on_landing"), out var odRaw) && bool.TryParse(odRaw, out var od) ? od : null;
+            bool? onlineFreeParkingPot = values.TryGetValue(("online", "free_parking_pot"), out var ofRaw) && bool.TryParse(ofRaw, out var ofp) ? ofp : null;
+            string[]? onlineBotPersonas = values.TryGetValue(("online", "bot_personas"), out var obpRaw) && !string.IsNullOrWhiteSpace(obpRaw)
+                ? obpRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                : null;
+            string? onlineRoomName = values.TryGetValue(("online", "room_name"), out var rnRaw) && !string.IsNullOrWhiteSpace(rnRaw) ? rnRaw : null;
+
+            onlineRoom = new TuiDialogs.OnlineRoomSettings(
+                RoomName: onlineRoomName,
+                MaxPlayers: onlineMaxPlayers,
+                BotCount: onlineBotCount,
+                MinRank: onlineMinRank,
+                AuctionOnDecline: onlineAuctionOnDecline,
+                DoubleGoOnLanding: onlineDoubleGoOnLanding,
+                FreeParkingPot: onlineFreeParkingPot,
+                BotPersonas: onlineBotPersonas);
+        }
+
+        var settingsType = typeof(TuiDialogs.GameSettings);
+        var ctor = settingsType.GetConstructors().First();
+        var parameters = ctor.GetParameters();
+        var args = new object?[parameters.Length];
+
+        for (var idx = 0; idx < parameters.Length; idx++)
+        {
+            var param = parameters[idx];
+            if (param.Name == nameof(TuiDialogs.GameSettings.OnlineRoom))
+            {
+                args[idx] = onlineRoom;
+                continue;
+            }
+
+            var prop = settingsType.GetProperty(param.Name!, BindingFlags.Public | BindingFlags.Instance);
+            var attr = prop?.GetCustomAttribute<ConfigSettingAttribute>();
+            if (attr is null)
+            {
+                args[idx] = param.HasDefaultValue ? param.DefaultValue : null;
+                continue;
+            }
+
+            if (values.TryGetValue((attr.Section, attr.Key), out var rawVal))
+                args[idx] = ConvertValue(param.ParameterType, rawVal, attr.DefaultValue);
+            else
+                args[idx] = attr.DefaultValue;
+        }
+
+        var loaded = (TuiDialogs.GameSettings)ctor.Invoke(args);
+        if (!values.ContainsKey(("", "edition")))
+            loaded = loaded with { Edition = Monopoly.Core.Data.EditionLoader.DetectDefaultEdition() };
+        if (!values.ContainsKey(("offline", "human_players")) && loaded.HumanNames is { Length: > 0 })
+            loaded = loaded with { HumanPlayers = loaded.HumanNames.Length };
+        if (!values.ContainsKey(("offline", "bot_players")))
+            loaded = loaded with { BotPlayers = Math.Max(0, 4 - loaded.HumanPlayers) };
+        return loaded;
     }
 
     public static void Save(string configPath, TuiDialogs.GameSettings saved)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-        var lines = new List<string>
+        var docs = typeof(TuiDialogs.GameSettings)
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Select(p => p.GetCustomAttribute<ConfigSettingAttribute>())
+            .Where(a => a is not null)
+            .ToDictionary(a => (a!.Section, a.Key), a => a!.Description);
+
+        void AddSetting(List<string> target, string section, string key, string value)
         {
-            "# Monopoly — User Configuration",
-            $"edition = \"{saved.Edition}\"",
-            $"human_player_name = \"{saved.HumanNames?.FirstOrDefault() ?? Environment.UserName}\"",
-            $"render_delay_ms = {saved.RenderDelayMs}",
-            $"theme = \"{saved.Theme ?? MonopolyTheme.Current.Name}\"",
-            $"alignment = \"{saved.Alignment ?? "Top Left"}\"",
-            "",
-            "[offline]",
-            $"human_players = {saved.HumanPlayers}",
-            $"bot_players = {saved.BotPlayers}",
-            $"bot_personas = \"{string.Join(", ", saved.BotPersonas ?? [])}\"",
-            $"free_parking_pot = {saved.FreeParkingPot.ToString().ToLowerInvariant()}",
-            $"auction_on_decline = {saved.AuctionOnDecline.ToString().ToLowerInvariant()}",
-            $"double_go_on_landing = {saved.DoubleGoOnLanding.ToString().ToLowerInvariant()}",
-        };
+            if (docs.TryGetValue((section, key), out var doc) && !string.IsNullOrWhiteSpace(doc))
+                target.Add($"# {doc}");
+            target.Add($"{key} = {value}");
+        }
+
+        var lines = new List<string> { "# Monopoly — User Configuration" };
+        AddSetting(lines, "", "edition", $"\"{saved.Edition}\"");
+        AddSetting(lines, "", "human_player_name", $"\"{saved.HumanNames?.FirstOrDefault() ?? Environment.UserName}\"");
+        AddSetting(lines, "", "render_delay_ms", saved.RenderDelayMs.ToString());
+        AddSetting(lines, "", "theme", $"\"{saved.Theme ?? MonopolyTheme.Current.Name}\"");
+        AddSetting(lines, "", "alignment", $"\"{saved.Alignment ?? "Top Left"}\"");
+        lines.Add("");
+        lines.Add("[offline]");
+        AddSetting(lines, "offline", "human_players", saved.HumanPlayers.ToString());
+        AddSetting(lines, "offline", "bot_players", saved.BotPlayers.ToString());
+        AddSetting(lines, "offline", "bot_personas", $"\"{string.Join(", ", saved.BotPersonas ?? [])}\"");
+        AddSetting(lines, "offline", "free_parking_pot", saved.FreeParkingPot.ToString().ToLowerInvariant());
+        AddSetting(lines, "offline", "auction_on_decline", saved.AuctionOnDecline.ToString().ToLowerInvariant());
+        AddSetting(lines, "offline", "double_go_on_landing", saved.DoubleGoOnLanding.ToString().ToLowerInvariant());
         if (saved.OnlineRoom is { } o)
         {
             lines.Add("");
@@ -151,6 +173,12 @@ public static class ConfigStore
             lines.Add($"double_go_on_landing = {(o.DoubleGoOnLanding ?? saved.DoubleGoOnLanding).ToString().ToLowerInvariant()}");
             lines.Add($"free_parking_pot = {(o.FreeParkingPot ?? saved.FreeParkingPot).ToString().ToLowerInvariant()}");
             lines.Add($"bot_personas = \"{string.Join(", ", o.BotPersonas ?? [])}\"");
+        }
+        if (saved.MinHumansForTimeout != 2)
+        {
+            lines.Add("");
+            lines.Add("[development]");
+            AddSetting(lines, "development", "min_humans_for_timeout", saved.MinHumansForTimeout.ToString());
         }
         File.WriteAllLines(configPath, lines);
     }

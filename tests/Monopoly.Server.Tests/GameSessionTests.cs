@@ -104,4 +104,33 @@ public sealed class GameSessionTests
         Assert.Equal("taking turn", GameSession.DescribePendingAction([new GameAction.EndTurnManagement()]));
         Assert.Equal("thinking", GameSession.DescribePendingAction([]));
     }
+
+    [Fact]
+    public void ShouldEnforceTimeout_RespectsMinHumansForTimeout()
+    {
+        var original = GameSession.MinHumansForTimeout;
+        try
+        {
+            GameSession.MinHumansForTimeout = 2;
+            var seats = new[]
+            {
+                new RoomSeat("u1", "Alice", "Hat", IsBot: false, Connected: true, IsReady: true),
+                new RoomSeat("u2", "Bob", "Car", IsBot: false, Connected: true, IsReady: true),
+            };
+            var session = new GameSession("r1", "Room", seats, new GameRules(), _ => null, (_, _, _) => Task.CompletedTask);
+
+            Assert.True(session.ShouldEnforceTimeout());
+
+            session.MarkUserLeft("u2");
+            Assert.False(session.ShouldEnforceTimeout());
+
+            // Override for single-human testing
+            GameSession.MinHumansForTimeout = 1;
+            Assert.True(session.ShouldEnforceTimeout());
+        }
+        finally
+        {
+            GameSession.MinHumansForTimeout = original;
+        }
+    }
 }
