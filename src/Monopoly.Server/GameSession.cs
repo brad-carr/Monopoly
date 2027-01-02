@@ -342,9 +342,12 @@ public sealed class GameSession
             using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
 
             var enforceTimeout = session.ShouldEnforceTimeout();
-            DateTimeOffset? expiresAt = enforceTimeout ? DateTimeOffset.UtcNow.Add(ActionTimeout) : null;
+            long? expiresAt = enforceTimeout
+                ? ServerTime.NowUnixNanos() + (long)(ActionTimeout.TotalMilliseconds * 1_000_000)
+                : null;
             var activity = DescribePendingAction(validActions);
             var waitSeq = Interlocked.Increment(ref session._seq);
+            var actingAccountId = view.Players.FirstOrDefault(p => p.Name == Name)?.Id ?? view.CurrentPlayerId;
             await session.BroadcastAsync(
                 new
                 {
@@ -353,7 +356,7 @@ public sealed class GameSession
                     seq = waitSeq,
                     roomId = session._roomId,
                     eventType = "WaitingForPlayer",
-                    summary = $"Waiting for {{player:{userId}}} — {activity}",
+                    summary = $"Waiting for {{player:{actingAccountId.Value}}} — {activity}",
                     expiresAt,
                 },
                 ct);

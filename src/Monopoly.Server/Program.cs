@@ -489,7 +489,7 @@ app.Map("/ws/rooms/{roomId}", async (HttpContext ctx, string roomId) =>
                         serverTime = ServerTime.NowUnixNanos(),
                         requestId,
                         accountId = connId,
-                        expiresAt = DateTimeOffset.UtcNow.AddSeconds(60),
+                        expiresAt = ServerTime.NowUnixNanos() + 60_000_000_000L,
                         activity,
                     }, ctx.RequestAborted);
                     break;

@@ -174,8 +174,9 @@ public sealed class OnlineGameAdapter
             if (eventType == "WaitingForPlayer")
             {
                 DateTimeOffset? expiresAt = root.TryGetProperty("expiresAt", out var expEl)
-                    && DateTimeOffset.TryParse(expEl.GetString(), out var parsedExp)
-                    ? parsedExp
+                    && expEl.ValueKind == JsonValueKind.Number
+                    && expEl.TryGetInt64(out var unixNanos)
+                    ? DateTimeOffset.FromUnixTimeMilliseconds(unixNanos / 1_000_000)
                     : null;
                 _onPendingActivity?.Invoke(summary, expiresAt);
                 return;

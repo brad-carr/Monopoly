@@ -351,7 +351,7 @@ components:
           type: { const: action_deadline_updated }
           requestId: { type: string }
           accountId: { type: string }
-          expiresAt: { type: string, format: date-time }
+          expiresAt: { type: integer, format: int64, description: Unix timestamp in nanoseconds }
           activity: { type: string }
 
     PlaceAuctionBid:
@@ -456,7 +456,7 @@ components:
           requestId: { type: string }
           targetAccountId: { type: string }
           timeoutSeconds: { type: [integer, 'null'], minimum: 5, description: Optional turn/action idle timeout in seconds }
-          expiresAt: { type: [string, 'null'], format: date-time, description: UTC deadline; omitted in offline mode }
+          expiresAt: { type: [integer, 'null'], format: int64, description: Unix timestamp in nanoseconds; null/omitted when timeouts are not enforced }
           validActions:
             type: array
             items: { $ref: '#/components/schemas/GameAction' }
