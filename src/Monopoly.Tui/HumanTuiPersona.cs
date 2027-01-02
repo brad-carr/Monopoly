@@ -10,12 +10,24 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
     public string Token { get; } = token;
 
     private Terminal.Gui.Views.Dialog? _activeAuctionDialog;
+    private Terminal.Gui.Views.Dialog? _activeTradeDialog;
     private int _activeAuctionPos = -1;
     private int _lastDeclinedPos = -1;
     private Action<GameView, GameAction.PlaceBid, IReadOnlyList<GameAction>, Action<GameAction>>? _activeAuctionUpdate;
     private GameAction.ProposeTrade? _pendingRejectedTrade;
     private string? _pendingRejectedBy;
     private readonly Queue<GameAction> _pendingActions = new();
+
+    public bool KeepTradeOpenOnSubmit { get; set; }
+
+    public void CloseActiveTrade()
+    {
+        if (_activeTradeDialog is { } d)
+        {
+            _activeTradeDialog = null;
+            uiApp.Invoke(() => d.RequestStop());
+        }
+    }
 
     public void NotifyTradeRejected(GameAction.ProposeTrade trade, string rejectedByName)
     {
@@ -159,8 +171,10 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     hostApp?.GetScheme(),
                     hostApp?.StatsTableBottomY ?? 0,
                     onHighlightChanged: map => hostApp?.SetDimmed(true, map),
-                    rejectionMessage: msg);
+                    rejectionMessage: msg,
+                    keepOpenOnSubmit: KeepTradeOpenOnSubmit);
 
+                _activeTradeDialog = rejDlg;
                 hostApp?.SetDimmed(true);
                 try
                 {
@@ -168,6 +182,8 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                 }
                 finally
                 {
+                    if (_activeTradeDialog == rejDlg)
+                        _activeTradeDialog = null;
                     rejDlg.Dispose();
                     hostApp?.SetDimmed(false);
                 }

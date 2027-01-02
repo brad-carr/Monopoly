@@ -328,6 +328,7 @@ _ = Task.Run(async () =>
                         if (dlgRef is not null) { dlgRef.Visible = false; dlgRef.RequestStop(); }
                         if (currentMenuDlg is not null) { currentMenuDlg.Visible = false; currentMenuDlg.RequestStop(); }
                         app.SetDimmed(false);
+                        humanPersona.KeepTradeOpenOnSubmit = true;
                         onlineGameTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                         activeOnlineGame = onlineGameTcs.Task;
                         app.OnLeaveGame = () =>
@@ -344,7 +345,12 @@ _ = Task.Run(async () =>
                             onlineGameTcs?.TrySetResult();
                         };
                     },
-                    onGameEnded: () => onlineGameTcs?.TrySetResult(),
+                    onGameEnded: () =>
+                    {
+                        humanPersona.KeepTradeOpenOnSubmit = false;
+                        humanPersona.CloseActiveTrade();
+                        onlineGameTcs?.TrySetResult();
+                    },
                     sendExplicitAction: (roomId, requestId, actionIndex, action) =>
                     {
                         if (action is GameAction.ProposeTrade sentTrade)
@@ -386,6 +392,7 @@ _ = Task.Run(async () =>
                     },
                     onTradeRejected: summary =>
                     {
+                        humanPersona.CloseActiveTrade();
                         if (lastProposedTrade is { } trade)
                         {
                             var marker = summary.IndexOf(" rejected ", StringComparison.Ordinal);
@@ -393,6 +400,11 @@ _ = Task.Run(async () =>
                             humanPersona.NotifyTradeRejected(trade, rejectedBy);
                             lastProposedTrade = null;
                         }
+                    },
+                    onTradeAccepted: _ =>
+                    {
+                        humanPersona.CloseActiveTrade();
+                        lastProposedTrade = null;
                     },
                     getLocalUserId: getLocalUserId);
 
