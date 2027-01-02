@@ -373,4 +373,93 @@ public sealed class LobbyManagerTests
         Assert.Equal(TimeSpan.Zero, LobbyManager.GetCountdownDelay(room with { StartDeadline = now.AddSeconds(-1) }, now));
         Assert.Equal(TimeSpan.Zero, LobbyManager.GetCountdownDelay(room with { StartDeadline = null }, now));
     }
+
+    [Fact]
+    public void LeaveRoom_AndDisconnect_ReassignsHostOnlyWhenHostLeaves()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Host");
+        lobby.Identify("u2", "GuestA");
+        lobby.Identify("u3", "GuestB");
+
+        var created = lobby.CreateRoom("u1", "Host Test", maxPlayers: 3);
+        var roomId = created.Room!.RoomId;
+        lobby.JoinRoom("u2", roomId);
+        lobby.JoinRoom("u3", roomId);
+
+        // Non-host leaves -> host stays u1
+        var afterGuestLeave = lobby.LeaveRoom("u2", roomId);
+        Assert.True(afterGuestLeave.Ok);
+        Assert.Equal("u1", afterGuestLeave.Room!.HostUserId);
+
+        // Host leaves -> host becomes u3 (remaining human)
+        var afterHostLeave = lobby.LeaveRoom("u1", roomId);
+        Assert.True(afterHostLeave.Ok);
+        Assert.Equal("u3", afterHostLeave.Room!.HostUserId);
+
+        // Disconnect non-host vs host
+        lobby.JoinRoom("u1", roomId);
+        lobby.RemoveUser("u1");
+        Assert.Equal("u3", lobby.GetSnapshot().Rooms.Single(r => r.RoomId == roomId).HostUserId);
+
+        lobby.JoinRoom("u2", roomId);
+        lobby.RemoveUser("u3");
+        Assert.Equal("u2", lobby.GetSnapshot().Rooms.Single(r => r.RoomId == roomId).HostUserId);
+    }
+
+    [Fact]
+    public void RoomOperations_ReturnErrorsForMissingOrInvalidState()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Alice");
+        lobby.Identify("u2", "Bob");
+
+        Assert.False(lobby.LeaveRoom("u1", "missing").Ok);
+        Assert.NotEmpty(lobby.LeaveRoom("u1", "missing").Error!);
+
+        Assert.False(lobby.SetPlayerReady("u1", "missing", true).Ok);
+        Assert.NotEmpty(lobby.SetPlayerReady("u1", "missing", true).Error!);
+
+        Assert.False(lobby.StartGame("missing").Ok);
+        Assert.NotEmpty(lobby.StartGame("missing").Error!);
+
+        var roomId = lobby.CreateRoom("u1", "Active", maxPlayers: 2).Room!.RoomId;
+        Assert.False(lobby.SetPlayerReady("u2", roomId, true).Ok);
+        Assert.NotEmpty(lobby.SetPlayerReady("u2", roomId, true).Error!);
+
+        lobby.JoinRoom("u2", roomId);
+        lobby.SetPlayerReady("u2", roomId, true);
+        var roomAfterReady = lobby.GetSnapshot().Rooms.Single(r => r.RoomId == roomId);
+        Assert.True(roomAfterReady.Seats.Single(s => s.UserId == "u1").IsReady);
+        Assert.True(roomAfterReady.Seats.Single(s => s.UserId == "u2").IsReady);
+
+        // Toggle u2 back to false -> u1 must stay true
+        lobby.SetPlayerReady("u2", roomId, false);
+        var roomAfterUnready = lobby.GetSnapshot().Rooms.Single(r => r.RoomId == roomId);
+        Assert.True(roomAfterUnready.Seats.Single(s => s.UserId == "u1").IsReady);
+        Assert.False(roomAfterUnready.Seats.Single(s => s.UserId == "u2").IsReady);
+
+        lobby.SetPlayerReady("u2", roomId, true);
+        Assert.True(lobby.StartGame(roomId).Ok);
+
+        // Cannot join room in progress
+        lobby.Identify("u3", "Charlie");
+        var joinStarted = lobby.JoinRoom("u3", roomId);
+        Assert.False(joinStarted.Ok);
+        Assert.NotEmpty(joinStarted.Error!);
+    }
+
+    [Fact]
+    public void GetSnapshot_SortsUsersAndRoomsAscending()
+    {
+        var lobby = new LobbyManager();
+        lobby.Identify("u1", "Zara");
+        lobby.Identify("u2", "Aaron");
+        lobby.CreateRoom("u1", "Zulu Room", maxPlayers: 2);
+        lobby.CreateRoom("u2", "Alpha Room", maxPlayers: 2);
+
+        var snap = lobby.GetSnapshot();
+        Assert.Equal(["Aaron", "Zara"], snap.OnlineUsers.Select(u => u.DisplayName).ToArray());
+        Assert.Equal(["Alpha Room", "Zulu Room"], snap.Rooms.Select(r => r.Name).ToArray());
+    }
 }
