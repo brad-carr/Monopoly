@@ -260,6 +260,8 @@ public sealed class GameSession
         };
     }
 
+    public static TimeSpan ActionTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
     public static IPlayerPersona CreateRandomBot(string name, string token) => Random.Shared.Next(3) switch
     {
         0 => new SmartBot(name, token),
@@ -376,7 +378,12 @@ public sealed class GameSession
 
             try
             {
-                return await tcs.Task;
+                return await tcs.Task.WaitAsync(ActionTimeout, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                session._pendingActions.TryRemove(requestId, out _);
+                throw;
             }
             catch
             {
