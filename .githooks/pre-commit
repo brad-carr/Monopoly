@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Collect staged production C# files (excluding Generated/bin/obj)
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR -- 'src/**/*.cs' | grep -vE '(/Generated/|/bin/|/obj/)' || true)
+
+if [[ -z "$staged_files" ]]; then
+  exit 0
+fi
+
+echo "Running Stryker mutation tests on staged production files..."
+
+run_stryker() {
+  local test_proj="$1"
+  local target_proj="$2"
+  local pattern="$3"
+  echo "  -> $test_proj ($target_proj: $pattern)"
+  (cd "$test_proj" && dotnet stryker --project "$target_proj" --mutate "$pattern")
+}
+
+declare -A proj_files=()
+declare -A proj_targets=(
+  ["tests/Monopoly.Core.Tests"]="Monopoly.Core.csproj"
+  ["tests/Monopoly.Tui.Tests"]="Monopoly.Tui.csproj"
+  ["tests/Monopoly.Server.Tests"]="Monopoly.Server.csproj"
+)
+
+while IFS= read -r file; do
+  [[ -z "$file" ]] && continue
+  if [[ "$file" == src/Monopoly.Core/* ]]; then
+    rel="${file#src/Monopoly.Core/}"
+    proj_files["tests/Monopoly.Core.Tests"]+="${proj_files["tests/Monopoly.Core.Tests"]:+,}**/$rel"
+  elif [[ "$file" == src/Monopoly.Tui/* ]]; then
+    rel="${file#src/Monopoly.Tui/}"
+    proj_files["tests/Monopoly.Tui.Tests"]+="${proj_files["tests/Monopoly.Tui.Tests"]:+,}**/$rel"
+  elif [[ "$file" == src/Monopoly.Server/* ]]; then
+    rel="${file#src/Monopoly.Server/}"
+    proj_files["tests/Monopoly.Server.Tests"]+="${proj_files["tests/Monopoly.Server.Tests"]:+,}**/$rel"
+  fi
+done <<< "$staged_files"
+
+for test_proj in "${!proj_files[@]}"; do
+  run_stryker "$test_proj" "${proj_targets[$test_proj]}" "${proj_files[$test_proj]}"
+done
