@@ -21,6 +21,7 @@ public sealed class GameSession
     private readonly string _roomName;
     private readonly Func<string, WebSocket?> _getSocket;
     private readonly IReadOnlyList<RoomSeat> _seats;
+    private readonly int _minHumansForTimeout;
     private readonly GameRules _rules;
     private readonly Func<string, string, string, Task>? _onGameEnded;
     private readonly ConcurrentDictionary<string, (TaskCompletionSource<GameAction> Tcs, IReadOnlyList<GameAction> ValidActions)> _pendingActions = new();
@@ -34,7 +35,8 @@ public sealed class GameSession
         IReadOnlyList<RoomSeat> seats,
         GameRules rules,
         Func<string, WebSocket?> getSocket,
-        Func<string, string, string, Task>? onGameEnded = null)
+        Func<string, string, string, Task>? onGameEnded = null,
+        int? minHumansForTimeout = null)
     {
         _roomId = roomId;
         _roomName = roomName;
@@ -42,6 +44,7 @@ public sealed class GameSession
         _rules = rules;
         _getSocket = getSocket;
         _onGameEnded = onGameEnded;
+        _minHumansForTimeout = minHumansForTimeout ?? MinHumansForTimeout;
     }
 
     public string RoomId => _roomId;
@@ -261,11 +264,10 @@ public sealed class GameSession
     }
 
     public static TimeSpan ActionTimeout { get; set; } = TimeSpan.FromSeconds(60);
-    public static int MinHumansForTimeout { get; set; } =
-        int.TryParse(Environment.GetEnvironmentVariable("MONOPOLY_MIN_HUMANS_FOR_TIMEOUT"), out var n) ? n : 2;
+    public static int MinHumansForTimeout { get; set; } = 2;
 
     public bool ShouldEnforceTimeout() =>
-        _seats.Count(s => !s.IsBot && s.UserId is not null && !_replacedUsers.ContainsKey(s.UserId)) >= MinHumansForTimeout;
+        _seats.Count(s => !s.IsBot && s.UserId is not null && !_replacedUsers.ContainsKey(s.UserId)) >= _minHumansForTimeout;
 
     public static string DescribePendingAction(IReadOnlyList<GameAction> validActions)
     {

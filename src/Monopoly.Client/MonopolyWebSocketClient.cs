@@ -35,8 +35,9 @@ public sealed class MonopolyWebSocketClient : IAsyncDisposable
         bool auctionOnDecline = false,
         bool doubleGoOnLanding = false,
         bool freeParkingPot = true,
+        int minHumansForTimeout = 2,
         CancellationToken ct = default) =>
-        SendAsync(new { type = "create_room", name, maxPlayers, botCount, minRank, auctionOnDecline, doubleGoOnLanding, freeParkingPot }, ct);
+        SendAsync(new { type = "create_room", name, maxPlayers, botCount, minRank, auctionOnDecline, doubleGoOnLanding, freeParkingPot, minHumansForTimeout }, ct);
 
     public Task JoinRoomAsync(string roomId, string? preferredToken = null, CancellationToken ct = default) =>
         SendAsync(new { type = "join_room", roomId, preferredToken }, ct);

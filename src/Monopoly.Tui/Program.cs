@@ -406,6 +406,7 @@ _ = Task.Run(async () =>
                         humanPersona.CloseActiveTrade();
                         lastProposedTrade = null;
                     },
+                    onPendingActivity: (text, expiresAt) => app.SetPendingActivity(text, expiresAt),
                     getLocalUserId: getLocalUserId);
 
             void SaveConfig(TuiDialogs.GameSettings saved)
@@ -680,6 +681,7 @@ _ = Task.Run(async () =>
                         auctionOnDecline: currentSettings.OnlineRoom?.AuctionOnDecline ?? currentSettings.AuctionOnDecline,
                         doubleGoOnLanding: currentSettings.OnlineRoom?.DoubleGoOnLanding ?? currentSettings.DoubleGoOnLanding,
                         freeParkingPot: currentSettings.OnlineRoom?.FreeParkingPot ?? currentSettings.FreeParkingPot,
+                        minHumansForTimeout: currentSettings.MinHumansForTimeout,
                         ct: lobbyCts.Token),
                     onJoinRoom: rid => _ = wsClient.JoinRoomAsync(rid, ct: lobbyCts.Token),
                     out updateLobby,
@@ -990,6 +992,7 @@ _ = Task.Run(async () =>
                         auctionOnDecline: currentSettings.OnlineRoom?.AuctionOnDecline ?? currentSettings.AuctionOnDecline,
                         doubleGoOnLanding: currentSettings.OnlineRoom?.DoubleGoOnLanding ?? currentSettings.DoubleGoOnLanding,
                         freeParkingPot: currentSettings.OnlineRoom?.FreeParkingPot ?? currentSettings.FreeParkingPot,
+                        minHumansForTimeout: currentSettings.MinHumansForTimeout,
                         ct: lobbyCts.Token),
                         onJoinRoom: rid => _ = wsClient.JoinRoomAsync(rid, ct: lobbyCts.Token),
                         out updateLobby,

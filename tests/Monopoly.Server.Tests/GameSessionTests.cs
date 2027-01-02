@@ -124,9 +124,9 @@ public sealed class GameSessionTests
             session.MarkUserLeft("u2");
             Assert.False(session.ShouldEnforceTimeout());
 
-            // Override for single-human testing
-            GameSession.MinHumansForTimeout = 1;
-            Assert.True(session.ShouldEnforceTimeout());
+            // Override for single-human testing via per-room option
+            var soloSession = new GameSession("r2", "Solo", [seats[0]], new GameRules(), _ => null, (_, _, _) => Task.CompletedTask, minHumansForTimeout: 1);
+            Assert.True(soloSession.ShouldEnforceTimeout());
         }
         finally
         {

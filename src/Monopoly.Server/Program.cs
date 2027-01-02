@@ -108,7 +108,8 @@ void ScheduleRoomCountdownIfNeeded(RoomSummary? room)
                             room = resetRoom,
                         }, CancellationToken.None);
                     }
-                });
+                },
+                minHumansForTimeout: started.MinHumansForTimeout);
             activeSessions[roomId] = session;
             _ = Task.Run(async () =>
             {
@@ -222,7 +223,8 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
                     var auctionOnDecline = root.TryGetProperty("auctionOnDecline", out var aod) && aod.GetBoolean();
                     var doubleGoOnLanding = root.TryGetProperty("doubleGoOnLanding", out var dgol) && dgol.GetBoolean();
                     var freeParkingPot = !root.TryGetProperty("freeParkingPot", out var fpp) || fpp.GetBoolean();
-                    var (ok, room, err) = lobby.CreateRoom(userId, name, maxPlayers, botCount, minRank, auctionOnDecline: auctionOnDecline, doubleGoOnLanding: doubleGoOnLanding, freeParkingPot: freeParkingPot);
+                    var minHumansForTimeout = root.TryGetProperty("minHumansForTimeout", out var mh) && mh.TryGetInt32(out var mhVal) && mhVal >= 1 ? mhVal : 2;
+                    var (ok, room, err) = lobby.CreateRoom(userId, name, maxPlayers, botCount, minRank, auctionOnDecline: auctionOnDecline, doubleGoOnLanding: doubleGoOnLanding, freeParkingPot: freeParkingPot, minHumansForTimeout: minHumansForTimeout);
                     if (!ok)
                     {
                         await SendJsonAsync(ws, new

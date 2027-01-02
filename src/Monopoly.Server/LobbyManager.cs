@@ -24,7 +24,8 @@ public sealed record RoomSummary(
     DateTimeOffset? StartDeadline = null,
     bool AuctionOnDecline = false,
     bool DoubleGoOnLanding = false,
-    bool FreeParkingPot = true);
+    bool FreeParkingPot = true,
+    int MinHumansForTimeout = 2);
 
 public sealed record LobbySnapshotPayload(
     IReadOnlyList<OnlineUser> OnlineUsers,
@@ -89,7 +90,8 @@ public sealed class LobbyManager
         string preferredToken = "Top Hat",
         bool auctionOnDecline = false,
         bool doubleGoOnLanding = false,
-        bool freeParkingPot = true)
+        bool freeParkingPot = true,
+        int minHumansForTimeout = 2)
     {
         lock (_lock)
         {
@@ -132,7 +134,8 @@ public sealed class LobbyManager
                 AuctionOnDecline: auctionOnDecline,
                 DoubleGoOnLanding: doubleGoOnLanding,
                 FreeParkingPot: freeParkingPot,
-                StartDeadline: startDeadline);
+                StartDeadline: startDeadline,
+                MinHumansForTimeout: minHumansForTimeout);
 
             _rooms[roomId] = room;
             _users[hostUserId] = host with { RoomId = roomId };
