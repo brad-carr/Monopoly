@@ -13,9 +13,13 @@ echo "Running Stryker mutation tests on staged production files..."
 run_stryker() {
   local test_proj="$1"
   local target_proj="$2"
-  local pattern="$3"
-  echo "  -> $test_proj ($target_proj: $pattern)"
-  (cd "$test_proj" && dotnet stryker --project "$target_proj" --mutate "$pattern")
+  local raw_files="$3"
+  local args=()
+  for f in $raw_files; do
+    args+=("--mutate" "$f")
+  done
+  echo "  -> $test_proj ($target_proj: $raw_files)"
+  (cd "$test_proj" && dotnet stryker --project "$target_proj" "${args[@]}")
 }
 
 declare -A proj_files=()
@@ -29,13 +33,13 @@ while IFS= read -r file; do
   [[ -z "$file" ]] && continue
   if [[ "$file" == src/Monopoly.Core/* ]]; then
     rel="${file#src/Monopoly.Core/}"
-    proj_files["tests/Monopoly.Core.Tests"]+="${proj_files["tests/Monopoly.Core.Tests"]:+,}**/$rel"
+    proj_files["tests/Monopoly.Core.Tests"]+="${proj_files["tests/Monopoly.Core.Tests"]:+ }**/$rel"
   elif [[ "$file" == src/Monopoly.Tui/* ]]; then
     rel="${file#src/Monopoly.Tui/}"
-    proj_files["tests/Monopoly.Tui.Tests"]+="${proj_files["tests/Monopoly.Tui.Tests"]:+,}**/$rel"
+    proj_files["tests/Monopoly.Tui.Tests"]+="${proj_files["tests/Monopoly.Tui.Tests"]:+ }**/$rel"
   elif [[ "$file" == src/Monopoly.Server/* ]]; then
     rel="${file#src/Monopoly.Server/}"
-    proj_files["tests/Monopoly.Server.Tests"]+="${proj_files["tests/Monopoly.Server.Tests"]:+,}**/$rel"
+    proj_files["tests/Monopoly.Server.Tests"]+="${proj_files["tests/Monopoly.Server.Tests"]:+ }**/$rel"
   fi
 done <<< "$staged_files"
 
