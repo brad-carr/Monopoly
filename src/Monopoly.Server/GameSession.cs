@@ -262,7 +262,7 @@ public sealed class GameSession
             session._replacedUsers[userId] = true;
             var seq = Interlocked.Increment(ref session._seq);
             await session.BroadcastAsync(
-                session.CreateGameEventPayload(seq, "PlayerReplacedByBot", $"{Name} left — replaced by bot", null, view),
+                session.CreateGameEventPayload(seq, "PlayerReplacedByBot", $"{Name} left — replaced by 🤖", null, view),
                 ct);
         }
 
