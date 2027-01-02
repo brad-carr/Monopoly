@@ -206,8 +206,21 @@ public sealed class MonopolyTuiApp : Window
 
     public Action? OnLeaveGame { get; set; }
 
+    public bool IsObserving { get; set; }
+
     private void ConfirmQuit()
     {
+        if (IsObserving)
+        {
+            IsObserving = false;
+            if (OnLeaveGame is { } leave)
+            {
+                leave();
+                return;
+            }
+            App?.RequestStop();
+            return;
+        }
         var dialog = new Dialog
         {
             Title = " Leave Game? ",

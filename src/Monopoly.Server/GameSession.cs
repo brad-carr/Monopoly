@@ -307,14 +307,17 @@ public sealed class GameSession
         public string Name { get; } = name;
         public string Token { get; } = token;
 
-        private async Task ReplaceWithBotAsync(GameView view, CancellationToken ct)
+        private async Task ReplaceWithBotAsync(GameView view, CancellationToken ct, bool timedOut = false)
         {
             if (_replacedByBot) return;
             _replacedByBot = true;
             session._replacedUsers[userId] = true;
             var seq = Interlocked.Increment(ref session._seq);
+            var msg = timedOut
+                ? $"{Name} timed out — evicted & replaced by 🤖"
+                : $"{Name} left — replaced by 🤖";
             await session.BroadcastAsync(
-                session.CreateGameEventPayload(seq, "PlayerReplacedByBot", $"{Name} left — replaced by 🤖", null, view),
+                session.CreateGameEventPayload(seq, "PlayerReplacedByBot", msg, null, view),
                 ct);
         }
 
@@ -436,7 +439,7 @@ public sealed class GameSession
             catch
             {
                 session._pendingActions.TryRemove(requestId, out _);
-                await ReplaceWithBotAsync(view, ct);
+                await ReplaceWithBotAsync(view, ct, timedOut: true);
                 return await _fallbackBot.ChooseActionAsync(view, validActions, ct);
             }
         }
