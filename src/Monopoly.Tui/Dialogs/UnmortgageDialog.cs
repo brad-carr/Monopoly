@@ -213,13 +213,21 @@ public static partial class TuiDialogs
     }
 
     public sealed record OnlineRoomSettings(
+        [property: ConfigSetting("online", "room_name", null, "Default room name when creating an online game.")]
         string? RoomName = null,
+        [property: ConfigSetting("online", "max_players", 4, "Maximum number of players in the room (2-5).")]
         int MaxPlayers = 4,
+        [property: ConfigSetting("online", "bot_count", 1, "Number of bots to fill empty seats (0-4).")]
         int BotCount = 1,
+        [property: ConfigSetting("online", "min_rank", 0, "Minimum player rank required to join.")]
         int MinRank = 0,
+        [property: ConfigSetting("online", "auction_on_decline", null, "Start an auction when a player declines to buy a property.")]
         bool? AuctionOnDecline = null,
+        [property: ConfigSetting("online", "double_go_on_landing", null, "Award double salary for landing exactly on GO.")]
         bool? DoubleGoOnLanding = null,
+        [property: ConfigSetting("online", "free_parking_pot", null, "Collect taxes and fines in Free Parking pot.")]
         bool? FreeParkingPot = null,
+        [property: ConfigSetting("online", "bot_personas", null, "Comma-separated bot persona names for online rooms.", typeof(BotPersonaKind))]
         string[]? BotPersonas = null);
 
     public sealed record GameSettings(
@@ -233,20 +241,20 @@ public static partial class TuiDialogs
         bool DoubleGoOnLanding = false,
         [property: ConfigSetting("offline", "free_parking_pot", true, "Collect taxes and fines in Free Parking pot.")]
         bool FreeParkingPot = true,
-        [property: ConfigSetting("", "render_delay_ms", 150, "Delay between animated events in milliseconds.")]
+        [property: ConfigSetting("global", "render_delay_ms", 150, "Delay between animated events in milliseconds.")]
         int RenderDelayMs = 150,
-        [property: ConfigSetting("", "human_player_name", null, "Display name for the local human player.")]
+        [property: ConfigSetting("global", "human_player_name", null, "Display name for the local human player.")]
         string[]? HumanNames = null,
-        [property: ConfigSetting("", "theme", null, "Color theme name.")]
+        [property: ConfigSetting("global", "theme", null, "Color theme name.")]
         string? Theme = null,
-        [property: ConfigSetting("", "alignment", "Top Left", "Board alignment (Top Left, Centre, etc.).")]
+        [property: ConfigSetting("global", "alignment", "Top Left", "Board alignment.", typeof(BoardAlignment))]
         string? Alignment = null,
-        [property: ConfigSetting("offline", "bot_personas", null, "Comma-separated bot persona names for offline games.")]
+        [property: ConfigSetting("offline", "bot_personas", null, "Comma-separated bot persona names for offline games.", typeof(BotPersonaKind))]
         string[]? BotPersonas = null,
         OnlineRoomSettings? OnlineRoom = null,
-        [property: ConfigSetting("", "edition", "uk", "Board edition code (uk, us, fr, de, lt, ch).")]
+        [property: ConfigSetting("global", "edition", "uk", "Board edition code (uk, us, fr, de, lt, ch).")]
         string Edition = "uk",
-        [property: ConfigSetting("development", "min_humans_for_timeout", 2, "Minimum human players required before action timeouts are enforced.")]
+        [property: ConfigSetting("online", "min_humans_for_timeout", 2, "Minimum human players required before action timeouts are enforced.")]
         int MinHumansForTimeout = 2);
 
 }

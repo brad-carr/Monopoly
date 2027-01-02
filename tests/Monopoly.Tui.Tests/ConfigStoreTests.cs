@@ -19,7 +19,7 @@ public sealed class ConfigStoreTests
                 HumanNames: ["Alice"],
                 Theme: "Midnight",
                 Alignment: "Center",
-                BotPersonas: ["Del-boy", "MrBean"],
+                BotPersonas: ["DelBoy", "Scrooge"],
                 OnlineRoom: new TuiDialogs.OnlineRoomSettings(
                     RoomName: "Friday Night",
                     MaxPlayers: 5,
@@ -28,10 +28,19 @@ public sealed class ConfigStoreTests
                     AuctionOnDecline: false,
                     DoubleGoOnLanding: true,
                     FreeParkingPot: false,
-                    BotPersonas: ["Scrooge", "Del-boy"]),
+                    BotPersonas: ["Scrooge", "DelBoy"]),
                 Edition: "us");
 
             ConfigStore.Save(configPath, expected);
+            var writtenLines = File.ReadAllLines(configPath);
+            for (var i = 0; i < writtenLines.Length; i++)
+            {
+                if (writtenLines[i].Contains('='))
+                    Assert.True(i > 0 && writtenLines[i - 1].StartsWith("# "), $"Expected doc comment above '{writtenLines[i]}'");
+            }
+            var fullText = string.Join('\n', writtenLines);
+            Assert.Contains("#   - DelBoy : Del-boy — The Broker.", fullText);
+            Assert.Contains("#   - Centre     : Center board in the terminal.", fullText);
             var actual = ConfigStore.Load(configPath);
 
             Assert.Equal(expected.HumanPlayers, actual.HumanPlayers);
@@ -54,7 +63,7 @@ public sealed class ConfigStoreTests
             Assert.False(actual.OnlineRoom.AuctionOnDecline);
             Assert.True(actual.OnlineRoom.DoubleGoOnLanding);
             Assert.False(actual.OnlineRoom.FreeParkingPot);
-            Assert.Equal(["Scrooge", "Del-boy"], actual.OnlineRoom.BotPersonas);
+            Assert.Equal(["Scrooge", "DelBoy"], actual.OnlineRoom.BotPersonas);
         }
         finally
         {
@@ -77,7 +86,7 @@ public sealed class ConfigStoreTests
             render_delay_ms = 50
             edition = "fr"
 
-            [development]
+            [online]
             min_humans_for_timeout = 1
             """);
         var loaded = ConfigStore.Load(reader);

@@ -1,17 +1,49 @@
+using System.ComponentModel;
 using System.Reflection;
 
 namespace Monopoly.Tui;
 
+public enum BoardAlignment
+{
+    [Description("Align board to the top-left corner.")]
+    TopLeft,
+    [Description("Align board to the top-right corner.")]
+    TopRight,
+    [Description("Center board in the terminal.")]
+    Centre,
+    [Description("Align board to the bottom-left corner.")]
+    BottomLeft,
+    [Description("Align board to the bottom-right corner.")]
+    BottomRight,
+}
+
+public enum BotPersonaKind
+{
+    [Description("Del-boy — The Broker.")]
+    DelBoy,
+    [Description("Ebenezer Scrooge — The Shark.")]
+    Scrooge,
+    [Description("Fantastic Mr Fox — The Dealmaker.")]
+    MrFox,
+    [Description("Suggs — The Builder.")]
+    Suggs,
+    [Description("Wallace — The Wildcard.")]
+    Wallace,
+    [Description("Sméagol — The Hoarder.")]
+    Smeagol,
+}
+
 /// <summary>
-/// Declares the TOML section, key name, and documentation comment for a configuration property.
+/// Declares the TOML section, key name, default value, documentation comment, and optional enum type for a configuration property.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
-public sealed class ConfigSettingAttribute(string section, string key, object? defaultValue, string description) : Attribute
+public sealed class ConfigSettingAttribute(string section, string key, object? defaultValue, string description, Type? enumType = null) : Attribute
 {
     public string Section { get; } = section;
     public string Key { get; } = key;
     public object? DefaultValue { get; } = defaultValue;
     public string Description { get; } = description;
+    public Type? EnumType { get; } = enumType;
 }
 
 /// <summary>
@@ -19,6 +51,8 @@ public sealed class ConfigSettingAttribute(string section, string key, object? d
 /// </summary>
 public static class ConfigStore
 {
+    public const int CurrentVersion = 1;
+
     public static TuiDialogs.GameSettings Load(string configPath)
     {
         if (!File.Exists(configPath))
@@ -115,14 +149,15 @@ public static class ConfigStore
                 continue;
             }
 
-            if (values.TryGetValue((attr.Section, attr.Key), out var rawVal))
+            if (values.TryGetValue((attr.Section, attr.Key), out var rawVal)
+                || (attr.Section == "global" && values.TryGetValue(("", attr.Key), out rawVal)))
                 args[idx] = ConvertValue(param.ParameterType, rawVal, attr.DefaultValue);
             else
                 args[idx] = attr.DefaultValue;
         }
 
         var loaded = (TuiDialogs.GameSettings)ctor.Invoke(args);
-        if (!values.ContainsKey(("", "edition")))
+        if (!values.ContainsKey(("global", "edition")) && !values.ContainsKey(("", "edition")))
             loaded = loaded with { Edition = Monopoly.Core.Data.EditionLoader.DetectDefaultEdition() };
         if (!values.ContainsKey(("offline", "human_players")) && loaded.HumanNames is { Length: > 0 })
             loaded = loaded with { HumanPlayers = loaded.HumanNames.Length };
@@ -136,23 +171,49 @@ public static class ConfigStore
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
         var docs = typeof(TuiDialogs.GameSettings)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Concat(typeof(TuiDialogs.OnlineRoomSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance))
             .Select(p => p.GetCustomAttribute<ConfigSettingAttribute>())
             .Where(a => a is not null)
-            .ToDictionary(a => (a!.Section, a.Key), a => a!.Description);
+            .ToDictionary(a => (a!.Section, a.Key), a => a!);
 
         void AddSetting(List<string> target, string section, string key, string value)
         {
-            if (docs.TryGetValue((section, key), out var doc) && !string.IsNullOrWhiteSpace(doc))
-                target.Add($"# {doc}");
+            if (docs.TryGetValue((section, key), out var attr) && !string.IsNullOrWhiteSpace(attr.Description))
+            {
+                if (attr.EnumType is { IsEnum: true } enumType)
+                {
+                    target.Add($"# {attr.Description} Supported values:");
+                    var names = Enum.GetNames(enumType);
+                    var maxLen = names.Max(n => n.Length);
+                    foreach (var name in names)
+                    {
+                        var field = enumType.GetField(name);
+                        var desc = field?.GetCustomAttribute<DescriptionAttribute>()?.Description;
+                        target.Add(desc is not null ? $"#   - {name.PadRight(maxLen)}: {desc}" : $"#   - {name}");
+                    }
+                }
+                else
+                {
+                    target.Add($"# {attr.Description}");
+                }
+            }
             target.Add($"{key} = {value}");
+            target.Add("");
         }
 
-        var lines = new List<string> { "# Monopoly — User Configuration" };
-        AddSetting(lines, "", "edition", $"\"{saved.Edition}\"");
-        AddSetting(lines, "", "human_player_name", $"\"{saved.HumanNames?.FirstOrDefault() ?? Environment.UserName}\"");
-        AddSetting(lines, "", "render_delay_ms", saved.RenderDelayMs.ToString());
-        AddSetting(lines, "", "theme", $"\"{saved.Theme ?? MonopolyTheme.Current.Name}\"");
-        AddSetting(lines, "", "alignment", $"\"{saved.Alignment ?? "Top Left"}\"");
+        var lines = new List<string>
+        {
+            "# Monopoly — User Configuration",
+            "# Schema version for future config migrations.",
+            $"config_version = {CurrentVersion}",
+            "",
+            "[global]",
+        };
+        AddSetting(lines, "global", "edition", $"\"{saved.Edition}\"");
+        AddSetting(lines, "global", "human_player_name", $"\"{saved.HumanNames?.FirstOrDefault() ?? Environment.UserName}\"");
+        AddSetting(lines, "global", "render_delay_ms", saved.RenderDelayMs.ToString());
+        AddSetting(lines, "global", "theme", $"\"{saved.Theme ?? MonopolyTheme.Current.Name}\"");
+        AddSetting(lines, "global", "alignment", $"\"{saved.Alignment ?? "Top Left"}\"");
         lines.Add("");
         lines.Add("[offline]");
         AddSetting(lines, "offline", "human_players", saved.HumanPlayers.ToString());
@@ -165,20 +226,16 @@ public static class ConfigStore
         {
             lines.Add("");
             lines.Add("[online]");
-            lines.Add($"room_name = \"{o.RoomName ?? ""}\"");
-            lines.Add($"max_players = {o.MaxPlayers}");
-            lines.Add($"bot_count = {o.BotCount}");
-            lines.Add($"min_rank = {o.MinRank}");
-            lines.Add($"auction_on_decline = {(o.AuctionOnDecline ?? saved.AuctionOnDecline).ToString().ToLowerInvariant()}");
-            lines.Add($"double_go_on_landing = {(o.DoubleGoOnLanding ?? saved.DoubleGoOnLanding).ToString().ToLowerInvariant()}");
-            lines.Add($"free_parking_pot = {(o.FreeParkingPot ?? saved.FreeParkingPot).ToString().ToLowerInvariant()}");
-            lines.Add($"bot_personas = \"{string.Join(", ", o.BotPersonas ?? [])}\"");
-        }
-        if (saved.MinHumansForTimeout != 2)
-        {
-            lines.Add("");
-            lines.Add("[development]");
-            AddSetting(lines, "development", "min_humans_for_timeout", saved.MinHumansForTimeout.ToString());
+            AddSetting(lines, "online", "room_name", $"\"{o.RoomName ?? ""}\"");
+            AddSetting(lines, "online", "max_players", o.MaxPlayers.ToString());
+            AddSetting(lines, "online", "bot_count", o.BotCount.ToString());
+            AddSetting(lines, "online", "min_rank", o.MinRank.ToString());
+            AddSetting(lines, "online", "auction_on_decline", (o.AuctionOnDecline ?? saved.AuctionOnDecline).ToString().ToLowerInvariant());
+            AddSetting(lines, "online", "double_go_on_landing", (o.DoubleGoOnLanding ?? saved.DoubleGoOnLanding).ToString().ToLowerInvariant());
+            AddSetting(lines, "online", "free_parking_pot", (o.FreeParkingPot ?? saved.FreeParkingPot).ToString().ToLowerInvariant());
+            AddSetting(lines, "online", "bot_personas", $"\"{string.Join(", ", o.BotPersonas ?? [])}\"");
+            if (saved.MinHumansForTimeout != 2)
+                AddSetting(lines, "online", "min_humans_for_timeout", saved.MinHumansForTimeout.ToString());
         }
         File.WriteAllLines(configPath, lines);
     }
