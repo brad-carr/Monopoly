@@ -8,7 +8,7 @@ namespace Monopoly.Client.Generated
     private const string type = "action_deadline_updated";
     private string requestId;
     private string accountId;
-    private System.DateTimeOffset expiresAt;
+    private long expiresAt;
     private string? activity;
     private Dictionary<string, dynamic>? additionalProperties;
 
@@ -29,7 +29,7 @@ namespace Monopoly.Client.Generated
       set { this.accountId = value; }
     }
 
-    public System.DateTimeOffset ExpiresAt 
+    public long ExpiresAt 
     {
       get { return expiresAt; }
       set { this.expiresAt = value; }

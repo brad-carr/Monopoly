@@ -9,7 +9,7 @@ namespace Monopoly.Client.Generated
     private string requestId;
     private string targetAccountId;
     private int? timeoutSeconds;
-    private System.DateTimeOffset? expiresAt;
+    private long? expiresAt;
     private GameAction[] validActions;
     private GameView view;
     private Dictionary<string, dynamic>? additionalProperties;
@@ -37,7 +37,7 @@ namespace Monopoly.Client.Generated
       set { this.timeoutSeconds = value; }
     }
 
-    public System.DateTimeOffset? ExpiresAt 
+    public long? ExpiresAt 
     {
       get { return expiresAt; }
       set { this.expiresAt = value; }
