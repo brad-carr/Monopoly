@@ -19,6 +19,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
     private readonly Queue<GameAction> _pendingActions = new();
 
     public bool KeepTradeOpenOnSubmit { get; set; }
+    public Action<string?>? OnActivity { get; set; }
 
     public void CloseActiveTrade()
     {
@@ -175,6 +176,7 @@ public sealed class HumanTuiPersona(IApplication uiApp, string name, string toke
                     keepOpenOnSubmit: KeepTradeOpenOnSubmit);
 
                 _activeTradeDialog = rejDlg;
+                rejDlg.KeyDown += (_, _) => OnActivity?.Invoke(null);
                 hostApp?.SetDimmed(true);
                 try
                 {

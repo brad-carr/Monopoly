@@ -51,7 +51,9 @@ public sealed class OnlineGameAdapter
     }
 
     public GameView? LastView { get; private set; }
+    public string? ActiveRequestId { get; private set; }
     public (int Die1, int Die2, bool IsDouble, string PlayerName)? LastDice { get; private set; }
+    private string? _lastPendingActivity;
     private Dictionary<string, string>? _cachedPlayerNames;
 
     public void HandleInitialiseGame()
@@ -178,6 +180,7 @@ public sealed class OnlineGameAdapter
                     && expEl.TryGetInt64(out var unixNanos)
                     ? DateTimeOffset.FromUnixTimeMilliseconds(unixNanos / 1_000_000)
                     : null;
+                _lastPendingActivity = summary;
                 _onPendingActivity?.Invoke(summary, expiresAt);
                 return;
             }
@@ -190,6 +193,26 @@ public sealed class OnlineGameAdapter
         var view = new GameView(turnNumber, currentPlayerId, ed.Board.Tiles, playersWithOwned, props, 32, 12);
         LastView = view;
         _updateBoard(view, summary, LastDice);
+    }
+
+    public void HandleActionDeadlineUpdated(JsonElement root)
+    {
+        DateTimeOffset? expiresAt = root.TryGetProperty("expiresAt", out var expEl)
+            && expEl.ValueKind == JsonValueKind.Number
+            && expEl.TryGetInt64(out var unixNanos)
+            ? DateTimeOffset.FromUnixTimeMilliseconds(unixNanos / 1_000_000)
+            : null;
+        var activity = root.TryGetProperty("activity", out var actEl) && actEl.ValueKind == JsonValueKind.String
+            ? actEl.GetString()
+            : null;
+        var label = !string.IsNullOrWhiteSpace(activity)
+            ? activity
+            : _lastPendingActivity;
+        if (!string.IsNullOrWhiteSpace(label))
+        {
+            _lastPendingActivity = label;
+            _onPendingActivity?.Invoke(label, expiresAt);
+        }
     }
 
     public void HandleActionRequired(JsonElement root)
@@ -235,8 +258,11 @@ public sealed class OnlineGameAdapter
 
         if (parsedActions.Count == 0) return;
 
+        ActiveRequestId = requestId;
         _showActionPrompt(viewForPrompt, parsedActions, action =>
         {
+            if (ActiveRequestId == requestId)
+                ActiveRequestId = null;
             var idx = parsedActions.IndexOf(action);
             var safeIdx = idx >= 0 ? idx : 0;
             if (_sendExplicitAction is not null)

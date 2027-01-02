@@ -500,6 +500,11 @@ _ = Task.Run(async () =>
                                     var cloned = root.Clone();
                                     uiApp.Invoke(() => onlineAdapter.HandleGameEvent(cloned));
                                 }
+                                else if (t == "action_deadline_updated")
+                                {
+                                    var cloned = root.Clone();
+                                    uiApp.Invoke(() => onlineAdapter.HandleActionDeadlineUpdated(cloned));
+                                }
                                 else if (t == "game_ended")
                                 {
                                     onlineAdapter.HandleGameEnded();
@@ -807,6 +812,11 @@ _ = Task.Run(async () =>
                                 {
                                     var cloned = root.Clone();
                                     uiApp.Invoke(() => onlineAdapter.HandleGameEvent(cloned));
+                                }
+                                else if (t == "action_deadline_updated")
+                                {
+                                    var cloned = root.Clone();
+                                    uiApp.Invoke(() => onlineAdapter.HandleActionDeadlineUpdated(cloned));
                                 }
                                 else if (t == "game_ended")
                                 {
