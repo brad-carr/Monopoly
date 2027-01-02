@@ -532,4 +532,18 @@ public sealed class BoardViewTests
         Assert.Contains("❶", goLine5);
         Assert.Contains("❺", goLine5);
     }
+
+    [Fact]
+    public void UpdateState_TurnStartedClearsStaleDice()
+    {
+        var view = CreateSampleGameView();
+        var bv = new BoardView();
+        bv.UpdateState(view, "Alice rolled 4+3", (4, 3, false, "Alice"));
+        var before = RenderHeadless(bv, cols: 130, rows: 45);
+        Assert.Contains("Alice rolled 7", before);
+
+        bv.UpdateState(view, "Turn 2: Bob", null);
+        var after = RenderHeadless(bv, cols: 130, rows: 45);
+        Assert.DoesNotContain("Alice rolled 7", after);
+    }
 }

@@ -229,6 +229,8 @@ public sealed class BoardView : View
         }
         if (dice is not null)
             _lastDice = dice;
+        else if (eventLine is not null && eventLine.StartsWith("Turn ", StringComparison.Ordinal))
+            _lastDice = null;
 
         SetNeedsDraw();
     }
