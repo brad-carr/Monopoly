@@ -183,11 +183,12 @@ app.Map("/ws/lobby", async (HttpContext ctx) =>
     }, ctx.RequestAborted);
 
     var buffer = new byte[8192];
+    using var socketCts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted, app.Lifetime.ApplicationStopping);
     try
     {
-        while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
+        while (ws.State == WebSocketState.Open && !socketCts.IsCancellationRequested)
         {
-            var result = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
+            var result = await ws.ReceiveAsync(buffer, socketCts.Token);
             if (result.MessageType == WebSocketMessageType.Close)
                 break;
 
@@ -446,11 +447,12 @@ app.Map("/ws/rooms/{roomId}", async (HttpContext ctx, string roomId) =>
     }, ctx.RequestAborted);
 
     var buffer = new byte[8192];
+    using var socketCts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted, app.Lifetime.ApplicationStopping);
     try
     {
-        while (ws.State == WebSocketState.Open && !ctx.RequestAborted.IsCancellationRequested)
+        while (ws.State == WebSocketState.Open && !socketCts.IsCancellationRequested)
         {
-            var result = await ws.ReceiveAsync(buffer, ctx.RequestAborted);
+            var result = await ws.ReceiveAsync(buffer, socketCts.Token);
             if (result.MessageType == WebSocketMessageType.Close)
                 break;
 

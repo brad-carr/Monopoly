@@ -179,7 +179,7 @@ public sealed class GameEngine
             case GameAction.PayJailFine when Player(playerId).Cash >= JailFine:
                 TryApplyAndLog(new LedgerCommand.TransferCash(playerId, null, JailFine, "Jail fine"));
                 _custodian.ReleaseFromJail(playerId);
-                await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(playerId, "Paid £50 fine"), CreateView(), ct);
+                await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(playerId, $"Paid {JailFine} fine"), CreateView(), ct);
                 return true;
 
             default:
@@ -200,7 +200,7 @@ public sealed class GameEngine
                     if (!Player(playerId).IsBankrupt)
                     {
                         _custodian.ReleaseFromJail(playerId);
-                        await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(playerId, "Paid £50 after 3 turns"), CreateView(), ct);
+                        await _renderer.OnEventAsync(new GameEvent.ReleasedFromJail(playerId, $"Paid {JailFine} after 3 turns"), CreateView(), ct);
                         await MovePlayerAsync(playerId, roll.Total, roll.Total, ct);
                     }
                 }
